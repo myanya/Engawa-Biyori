@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=p=>readFileSync(p,'utf8')
-const app=['brain','life','town','daybook','sim','experiment','save','diary','poses','shops','view','notebook','homeview','daypanel','study','app'].map(p=>read('src/'+p+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+const app=['brain','life','town','range','daybook','sim','experiment','save','diary','poses','shops','view','notebook','rangeview','homeview','daypanel','study','app'].map(p=>read('src/'+p+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
 const declared=new Set()
 for(const [,name] of app.matchAll(/^function (\w+)\(/gm)){
   if(declared.has(name))throw Error('duplicate function: '+name)

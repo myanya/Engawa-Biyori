@@ -14,7 +14,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12:integer(k,8,11))
+  return integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -197,6 +197,14 @@ function checkHome(w){
   const h=w.home,a=w.actors[keeper]
   valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
   valid(integer(h.tier,0,stages.length-1))
+  valid(list(h.ranges,2))
+  for(const r of h.ranges){
+    valid(integer(r.nest,0,87)&&list(r.visits,88)&&r.visits.every(n=>integer(n,0,w.tick)))
+    valid(list(r.taste,2)&&r.taste.every(n=>numeric(n,0,1))&&list(r.meals,2)&&r.meals.every(n=>integer(n,0,w.tick)))
+    valid(list(r.path,0,30)&&r.path.every(i=>integer(i,0,87)))
+    valid([r.grooms,r.basks,r.checks].every(n=>integer(n,0,w.tick)))
+    valid([r.lastGroom,r.lastBask,r.lastCheck].every(n=>integer(n,-120,w.tick)))
+  }
   for(const id of [2,3]){
     const p=id===keeper?h:h.sato,who=w.actors[id]
     valid(record(p)&&[p.money,p.income,p.spent,p.worked,p.missed,p.until,p.arrival,p.breaks,p.expenses,p.bought,p.shared].every(v=>integer(v)))

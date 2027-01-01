@@ -446,3 +446,15 @@ test('the bookseller opens his own notebook, takes over in his shop and sees his
  dispatch({act:'14'})
  assert.match($('manualHint').textContent,/おやつ 1袋/)
 })
+test('each cat can open a route and pick a still without advancing the clock',()=>{
+ const {$,click,dispatch,cb}=boot(2)
+ for(let i=0;i<95;i++)cb()
+ const now=$('tick').textContent
+ click('life');click('dayFinance')
+ assert.match($('content').html,/rangeMap/)
+ dispatch({snapshot:'69'})
+ assert.match($('content').html,/日向ぼっこ/)
+ dispatch({dayPerson:'1'})
+ assert.match($('content').html,/T 69/)
+ assert.equal($('tick').textContent,now)
+})

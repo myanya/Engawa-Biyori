@@ -1,10 +1,11 @@
+import {homeRange,catActions,catFeatures,catStep} from './range.js'
 import {stages,personalFunds,duty,extraMenu,humanActions,humanFeatures,townStep} from './town.js'
 import {startDay,noteDay} from './daybook.js'
 import {household,keeper,gate,workWindow,lifeInputs,lifeMenu,lifeStep,footDue,observeBeds,keepLife} from './life.js'
 import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
 export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す']
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す']
 export function actionName(a,k){
   if(k===14&&a.id===3)return 'おやつを買う'
   if(k===18)return a.id===2?'お茶を飲む':'本を読む'
@@ -19,7 +20,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-export const gardenFormat=Object.freeze({format:'engawa-9',rules:6,rng:'split'})
+export const gardenFormat=Object.freeze({format:'engawa-10',rules:7,rng:'split'})
 export function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
   const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
@@ -27,7 +28,7 @@ export function create(seed=447,tier=stages.length-1){
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   if(!Number.isInteger(tier)||!stages[tier])throw Error('invalid stage')
-  Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3)})
+  Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3),ranges:[homeRange(0),homeRange(1)]})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
@@ -148,13 +149,13 @@ function options(w,a,obs,forced=false){
   const nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
   const outside=lifeMenu(w,a)||extraMenu(w,a),late=duty(w,a),onDuty=!outside&&late>=0
-  const extra=humanActions(w,a,obs)
+  const extra=a.cat?catActions(w,a):humanActions(w,a,obs)
   for(let k=0;k<actions.length;k++){
     if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
-    if(k===19&&!close||k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
+    if((k===19||k===5)&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
     if(k===8&&(a.cat||raised||a.crouch))continue
     if(k===9&&(a.cat||raised||!close))continue
     if(k===10&&!raised&&!a.crouch)continue
@@ -166,11 +167,12 @@ function options(w,a,obs,forced=false){
     const o=obs.odor
     const life=lifeInputs(w,a,k,!!g.sound?.gate)
     const daily=humanFeatures(w,a,k,late)
+    const local=catFeatures(w,a,p,k,g.food)
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x]
     // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
@@ -178,7 +180,7 @@ function options(w,a,obs,forced=false){
     if(k===9)prior+=.18*a.s
     if(k===5||k===11)prior+=.1*a.s
     if(raised&&k===0)prior+=.04
-    prior+=life.prior+daily.prior
+    prior+=life.prior+daily.prior+local.prior
     if(a.cat&&g.bed?.bed!=null){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
@@ -281,7 +283,7 @@ function recordSenses(w,a){
 }
 export function captureFrame(w){
   return {
-    tick:w.tick,foot:w.foot,items:w.items.map(o=>({...o})),
+    tick:w.tick,tier:w.home.tier,foot:w.foot,items:w.items.map(o=>({...o})),
     actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,away,bag})=>
       ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,...(away?{away}:{}),...(bag?{bag}:{})})),
     pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
@@ -463,17 +465,18 @@ export function step(w,control={},measure=null){
     const tendency=progress(b,a,goal.food)*b.h*.28+progress(b,a,goal.bed)*b.f*.17+
       progress(b,a,goal.friend)*(b.s*a.traits.desire*.29-a.body.stress*.3)+
       (a.cat&&levelAt(w,a)===2?.026:0)
+    const roaming=catStep(w,b,ate,recordEvent)
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
     const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
-    const life=income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
+    const life=roaming+income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
     const reward=clamp(joy-conflict+tendency+food+rest-cost+life,-1.5,1.5)
     a.last={reward,joy,conflict,food,rest,cost,tendency,life,manual:b.manual,peer,
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
     samples.push({tick:w.tick,x:c.x,action:k,peer,y:[reward,a.h-b.h,a.f-b.f,a.s-b.s,+moved,+!!touching.length],
       alternatives:b.list.map(e=>({k:e.k,x:e.x}))})
     if(k===7&&!b.sleep&&!(a.cat&&w.items.some(o=>o.bed!=null&&at(o,a))))recordEvent(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
-    if(ate&&b.h>.38)recordEvent(w,'food',a.name+'がごはんを食べた。',[a.id])
+    if(ate&&b.h>.38&&(!a.cat||w.home.tier<2))recordEvent(w,'food',a.name+'がごはんを食べた。',[a.id])
     if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))recordEvent(w,'hide',a.name+'が段ボールに入った。',[a.id])
   }
   // Observe the resulting state before updating any network.

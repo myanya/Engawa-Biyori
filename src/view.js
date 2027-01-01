@@ -1,3 +1,5 @@
+import {sunny} from './range.js'
+import {ornaments} from './rangeview.js'
 import {bookArt} from './shops.js'
 import {keeper,awayLabels,bedNames} from './life.js'
 import {drawPose,stage,poseNames} from './poses.js'
@@ -82,6 +84,11 @@ export function scene(w,chosen,ui={}){
   const time=(480+w.tick*.4)%1440
   if(time>=1080||time<360)out+='<rect width="1536" height="1024" fill="#1f2455" opacity=".43"/>'
   else if(time>=990||time<420)out+='<rect width="1536" height="1024" fill="#f58a44" opacity=".2"/>'
+  if((w.home?.tier??w.tier)>=2)for(let j=2;j<=6;j++)for(let i=0;i<=10;i++){
+    if(!sunny(w.tick,{x:i,y:j}))continue
+    const [x,y]=center(i,j)
+    out+='<rect x="'+(x-53)+'" y="'+(y-42)+'" width="106" height="84" fill="#fff299" opacity=".26"/>'
+  }
   if(ui.manual)out+='<rect width="1536" height="1024" fill="#132d35" opacity=".19"/>'
   if(ui.manual||ui.view||ui.grid||ui.tool||ui.ears)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const [X,Y]=center(x,y)
@@ -143,7 +150,7 @@ export function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
-    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+'</g>')
+    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+ornaments(a,x,top)+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
     const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*(a.cat?59:65):x
