@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {create,clone,step,choices,edit,resizeBrain,History,clock,visible} from '../src/sim.js'
+import {span} from '../src/district.js'
 import {FEATURE_COUNT} from '../src/brain.js'
 import {scene,center,cell} from '../src/view.js'
 const wait={0:0,1:0,2:0,3:0}
@@ -10,7 +11,7 @@ function closePair(){
  Object.assign(w.actors[2],{x:5,y:5})
  return w
 }
-test('four fully independent networks, observations have correct dimensions',()=>{
+test('independent networks, observations have correct dimensions',()=>{
  const w=create(),[a,b]=w.actors
  assert.notEqual(a.nn.q.a[0],b.nn.q.a[0])
  assert.notDeepEqual(a.nn.q.a,b.nn.q.a)
@@ -74,7 +75,7 @@ test('network width is separate from personality and memory',()=>{
  assert.deepEqual(w.actors[0].traits,traits);assert.deepEqual(w.actors[0].memory,memory)
 })
 test('hiding and private visibility, editor does not overwrite personal memory',()=>{
- const w=create(),[a]=w.actors
+ const w=create(447,4),[a]=w.actors
  assert.ok(!visible(w,a,{x:2,y:2}))
  assert.ok(edit(w,0,'erase',3,3));assert.ok(visible(w,a,{x:2,y:2}))
  assert.ok(edit(w,1,'move',8,5));assert.ok(!visible(w,a,w.actors[1]))
@@ -113,7 +114,7 @@ test('long run: no overlap, normalised policy, bounded history, finite independe
   const inside=w.actors.filter(a=>!a.away)
   assert.equal(new Set(inside.map(a=>[a.x,a.y].join('/'))).size,inside.length)
   for(const a of w.actors){
-   assert.ok(a.x>=0&&a.x<11&&a.y>=0&&a.y<8)
+   assert.ok(a.x>=0&&a.x<span(w)&&a.y>=0&&a.y<8)
    assert.ok(Math.abs(a.last.probs.reduce((sum,o)=>sum+o[1],0)-1)<1e-8)
    assert.ok(a.nn.buffer.length<=a.mind.memory)
   }

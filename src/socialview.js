@@ -1,3 +1,4 @@
+import {localX,multi,area} from './district.js'
 import {places,region} from './routines.js'
 import {clock} from './sim.js'
 import {tipTTL} from './social.js'
@@ -17,19 +18,21 @@ export function socialPage(w,id){
  const notice='<p class="muted">数字は本人から見た親しみ（−1 〜 ＋1）。気づいたふれあいや、あいさつの経験から変わります。</p>'
  if(a?.cat)return back+members+notice+
     '<div class="bookhead"><b>まばたきであいさつ　'+m.greetings+'回</b><b>隣で眠った回数　'+m.rests+'回</b></div>'+
-    (w.coNap?'<button class="napLink" id="pairedNap">初めて並んでお昼寝　'+stampPost(w.coNap.t)+'　›</button>':'')+
+    (w.coNap?'<button class="napLink" id="pairedNap">初めて並んでお昼寝　'+w.coNap.sleepers.map(i=>w.actors[i].name).join('と')+'　'+stampPost(w.coNap.t)+'　›</button>':'')+
     '<p>近くの猫にゆっくりまばたき。目の合う距離にいて、相手が起きていればあいさつが届きます。</p>'+links+
     '<p class="muted">隣同士の眠りは観察者の記録です。眠っている間に相手の姿を覚えることはありません。</p>'
  const stats=all?'<p>観察者の記録。投稿を読んだ人が自分の目で確かめた結果を表示します。</p>':
-   '<div class="bookhead"><b>'+w.actors[5-id].name+'の情報への信頼　'+Math.round(m.trust*100)+'%</b><span>一致 '+m.good+'回　場所違い '+m.miss+'回</span></div>'+
+   '<div class="bookhead">'+w.actors.filter(v=>!v.cat&&v.id!==id).map(v=>'<b>'+v.name+'の情報への信頼　'+Math.round(m.trustBy[v.id]*100)+'%</b>').join('')+'<span>一致 '+m.good+'回　場所違い '+m.miss+'回</span></div>'+
    '<p>投稿 '+m.posted+'回　内緒 '+m.kept+'回　読んだ投稿 '+m.read+'件</p>'+links
- const posts=team.board.filter(p=>all||p.from===id||p.read!==null)
+ const posts=team.board.filter(p=>all||p.from===id||p.receipts[id])
  const feed=posts.map(p=>{
    const own=p.from===id
-   const state=own?'自分の投稿':p.hit===true?'同じ場所にいた':p.hit===false?'場所が違った':w.tick-p.seen>tipTTL?'確認できず':p.read===null?'未読':'未確認'
-   const by=own?'':p.checked!==null?'　確認 '+clock(p.checked).time:p.read!==null?'　既読 '+clock(p.read).time:''
+   const readers=Object.entries(p.receipts).map(([i,r])=>w.actors[i].name+' '+(r.hit===true?'一致':r.hit===false?'場所違い':'既読')).join('　')
+   if(!all&&!own)p={...p,...p.receipts[id]}
+   const state=all?(readers?'既読 '+Object.keys(p.receipts).length:'未読'):own?'自分の投稿':p.hit===true?'同じ場所にいた':p.hit===false?'場所が違った':w.tick-p.seen>tipTTL?'確認できず':p.read===null?'未読':'未確認'
+   const by=all?(readers?'　'+readers:''):own?'':p.checked!==null?'　確認 '+clock(p.checked).time:p.read!==null?'　既読 '+clock(p.read).time:''
    return '<article>'+portrait(w.actors[p.from])+'<div><small>'+stampPost(p.posted)+'　'+w.actors[p.from].name+'の投稿'+by+'</small>'+
-     '<b>'+clock(p.seen).time+'　'+places[region(p)]+'（'+(p.x+1)+'列 '+(p.y+1)+'行）で'+w.actors[p.cat].name+'を見たよ</b></div><span class="tag">'+state+'</span></article>'
+     '<b>'+clock(p.seen).time+'　'+(multi(w)&&area(p)===0?'田中家の':'')+places[region(p)]+'（'+(localX(p)+1)+'列 '+(p.y+1)+'行）で'+w.actors[p.cat].name+'を見たよ</b></div><span class="tag">'+state+'</span></article>'
  }).join('')
  return back+members+stats+'<h3>猫友掲示板</h3><div class="boardFeed">'+(feed||'<p>まだ投稿がありません。</p>')+'</div>'+
    '<div class="lifeNote">直近12件のうち、本人には自分の投稿と読んだ投稿が表示されます。マスは左上を１列１行として数えます。目撃から42手以内に確かめると信頼を更新します。猫は途中で移動することもあります。</div>'+(all?'':notice)

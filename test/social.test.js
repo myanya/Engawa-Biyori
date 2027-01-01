@@ -9,12 +9,12 @@ const still={0:0,1:0,2:0,3:0}
 const people=w=>w.home.social.members
 const reload=w=>loadWorld(JSON.stringify(w))
 test('a private sighting is not a publication and the recipient cannot act on a simultaneous post',()=>{
- const w=create()
+ const w=create(447,4)
  step(w,{...still,2:24})
  assert.equal(w.home.social.board.length,0)
  assert.equal(people(w)[2].kept,1)
  assert.equal(diaryLine(w.events.find(e=>e.activity==='keep'),3).known,false)
- const b=create()
+ const b=create(447,4)
  step(b,{...still,2:23,3:25})
  assert.equal(people(b)[2].posted,1);assert.equal(people(b)[3].read,0)
  assert.ok(!socialPage(b,3).includes('田中さんの投稿'))
@@ -24,7 +24,7 @@ test('a private sighting is not a publication and the recipient cannot act on a 
  assert.ok(!choices(b,b.actors[0],true).some(o=>[23,24,25].includes(o.k)))
 })
 test('report is hearsay on read, verifiable only on a later turn, and does not replace sight',()=>{
- const h=new History(create())
+ const h=new History(create(447,4))
  h.advance({...still,2:23});h.advance({...still,3:25})
  const w=h.w,first=people(w)[3],f=captureFrame(w)
  assert.equal(first.trust,.5)
@@ -48,7 +48,7 @@ test('report is hearsay on read, verifiable only on a later turn, and does not r
  assert.throws(()=>reload(bad))
 })
 test('time out or a sleeping observer cannot downgrade trust; frozen learning leaves it unchanged',()=>{
- const w=create()
+ const w=create(447,4)
  step(w,{...still,2:23});step(w,{...still,3:25})
  const frozen=clone(w)
  frozen.actors[3].mind.learn=false
@@ -59,7 +59,7 @@ test('time out or a sleeping observer cannot downgrade trust; frozen learning le
  assert.equal(people(w)[3].miss,0)
 })
 test('a visible blink is a social encounter, a nap together does not reveal identities',()=>{
- const w=create()
+ const w=create(447,4)
  Object.assign(w.actors[1],{x:5,y:4})
  step(w,{...still,0:26})
  assert.equal(people(w)[0].greetings,1)
@@ -72,7 +72,7 @@ test('a visible blink is a social encounter, a nap together does not reveal iden
  assert.equal(w.catch,0)
  assert.equal(reload(w).coNap.t,2)
  assert.equal(w.coNap.frame.senses[0].seen.length,0)
- const h=new History(create())
+ const h=new History(create(447,4))
  Object.assign(h.w.actors[1],{x:5,y:4});h.mark()
  h.advance({...still,0:7,1:7})
  assert.ok(h.w.coNap)
@@ -81,7 +81,7 @@ test('a visible blink is a social encounter, a nap together does not reveal iden
  assert.equal(h.archive.w.coNap.t,1)
 })
 test('the new garden actually generates posts, silence, sleepy neighbours and sightings from partial information',()=>{
- const w=create()
+ const w=create(447,4)
  while(w.tick<1725)step(w)
  const state=reload(w)
  assert.equal(state.home.social.board.length,12)

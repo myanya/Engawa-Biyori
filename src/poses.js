@@ -1,3 +1,4 @@
+import {gap} from './district.js'
 // Each rectangle in the two sheets encloses one complete, right-facing pose.
 // Last number is height in garden units. Sleepers and jumps have lower profiles.
 const standing=[[51,424,372,343,86],[457,444,348,322,86],[882,196,294,581,160],[1306,193,284,586,160]]
@@ -29,6 +30,8 @@ export const poseNames={
 }
 export const poseKeys=cat=>Object.keys(cat?catPoses:humanPoses)
 export function artwork(id,pose){
+  if(id===4)id=1
+  if(id===5)id=2
   const cat=id<2
   const [bx,by,bw,bh,h]=pose==='stand'?standing[id]:(cat?catPoses:humanPoses)[pose][id%2]
   return {sheet:pose==='stand'?'friends':cat?'cats':'humans',box:[bx,by,bw,bh].join(' '),w:h*bw/bh,h}
@@ -37,9 +40,11 @@ export function artwork(id,pose){
 // used for the outer garden, small diary cards and large portraits.
 export function drawPose(id,pose,x,y,left=false,height){
   const art=artwork(id,pose),h=height||art.h,w=art.w*h/art.h
-  return '<g data-pose="'+pose+'" transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)">'+
+  const tint=id===4?' filter="url(#kinako)"':id===5?' filter="url(#mori)"':''
+  const camera=id===5&&pose==='stand'?'<g transform="scale('+(h/160)+')" stroke="#3b303c" stroke-width="2"><path d="M-3-98 9-65 18-97" fill="none"/><path d="M-3-72H19V-58H-3Z" fill="#57576b"/><circle cx="10" cy="-65" r="6" fill="#c3dfd2"/><circle cx="11" cy="-65" r="3" fill="#547c87"/></g>':''
+  return '<g data-pose="'+pose+'" transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)"'+tint+'>'+
     '<svg x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'" overflow="hidden" viewBox="'+art.box+'">'+
-    '<use href="#'+art.sheet+'"/></svg></g>'
+    '<use href="#'+art.sheet+'"/></svg>'+camera+'</g>'
 }
 
 // Read only observable actions. The display never consults a reward or NN.
@@ -143,7 +148,7 @@ export function stage(w,camera,center,levelAt,focus,editor=false){
   for(const d of cast){
     if(d.pose==='leap')d.y-=14
     if(d.pose==='eat'&&d.a.cat){
-      const bowl=w.items.find(o=>o.type==='food'&&Math.abs(o.x-d.a.x)+Math.abs(o.y-d.a.y)<=1)
+      const bowl=w.items.find(o=>o.type==='food'&&gap(o,d.a)<=1)
       if(bowl&&bowl.x!==d.a.x)d.left=bowl.x<d.a.x
     }
   }

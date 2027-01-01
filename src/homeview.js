@@ -1,5 +1,5 @@
 import {ledgerRows,workSummary} from './notebook.js'
-import {keeper,dayTurns,nextShift,workWindow,bedNames,allowance,awayLabels,canBuy} from './life.js'
+import {outOfHouse,keeper,dayTurns,nextShift,workWindow,bedNames,allowance,awayLabels,canBuy} from './life.js'
 import {awayArt,cushion,entry,nfmt} from './view.js'
 import {diaryLine} from './diary.js'
 import {clock} from './sim.js'
@@ -41,11 +41,11 @@ function sleepPage(w){
   const cards=bedNames.map((name,i)=>{
     const bed=h.beds[i]
     const icon='<svg class="cot" viewBox="-65 -66 130 87">'+cushion(i)+'</svg>'
-    const status=!bed?'未購入':bed.packed?(w.actors[keeper].away?'持ち帰り中':'未配置'):bed.cats.map((n,j)=>w.actors[j].name+' '+n).join('　')
+    const status=!bed?'未購入':bed.packed?(w.actors[keeper].away?'持ち帰り中':'未配置'):w.actors.filter(a=>a.cat).map(a=>a.name+' '+bed.cats[a.id]).join('　')
     const counts=bed?'<div class="sleepStats"><span>昼寝 <b>'+bed.uses+'</b></span><span>留守中 <b>'+bed.away+'</b></span><span>目撃 <b>'+bed.seen+'</b></span></div>':'<div class="price">3,980円</div>'
     return '<div class="bedInfo'+(!bed?' emptyBed':'')+'">'+icon+'<div><b>'+name+'</b><small>'+status+'</small></div>'+counts+'</div>'
   }).join('')
-  const nap=w.homeLog.find(e=>e.type==='nest'&&e.frame.actors[keeper].away)
+  const nap=w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper]))
   const start=nap?'<button class="memoryLink" data-featured="yes" data-life-event="'+nap.n+'"><b>留守番のひとコマ</b>　'+w.actors[nap.ids[0]].name+'の昼寝を見返す　›</button>':
     '<div class="lifeNote">'+(h.beds.length?'留守中に猫がベッドで眠ったら、最初の一場面をここに残します。':'田中さんは仕事帰りに猫用品店へ寄ります。夜まで進めて、何を買ったか見てみましょう。')+'</div>'
   return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に田中さんが一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'

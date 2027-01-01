@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>縁側日和　画面試験</title>
+<style>body{font-family:system-ui}iframe{display:block;border:0}</style>
+<pre id="result">試験中…</pre>
+<iframe title="配布版" width="768" height="1024"></iframe>
+<script>
+// Run on the same origin as the built file. All interaction stays inside a fresh frame.
+const frame=document.querySelector('iframe')
+const result=document.querySelector('#result')
+const sizes=[[768,1024],[1024,768],[820,1180],[1180,820],[834,1112],[1112,834],
+             [1024,1366],[1366,1024],[768,900],[1024,660],[744,1133],[1133,744]]
+function check(condition,message){
+  if(!condition)throw Error(message+' ('+frame.width+'×'+frame.height+')')
+}
+async function run(){
+  const d=frame.contentDocument
+  const one=s=>d.querySelector(s),click=s=>{check(one(s),'見つからない '+s);one(s).click()},box=b=>b.getBoundingClientRect()
+  const time=()=>one('#tick').textContent
+  function rotate(fn){
+    for(const [width,height] of sizes){
+      frame.width=width;frame.height=height
+      void frame.offsetWidth
+      check(d.documentElement.scrollWidth<=d.documentElement.clientWidth,'横方向にはみ出し')
+      fn(width,height)
+    }
+  }
+  function targets(selector,h){
+    for(const b of d.querySelectorAll(selector)){
+      const r=box(b)
+      check(r.width>=44&&r.height>=44&&r.bottom<=h&&r.top>=0,'タップ領域 '+(b.id||b.textContent))
+      check(b.scrollWidth<=b.clientWidth+1,'ボタン内の文字 '+b.textContent)
+    }
+  }
+  const validate=()=>{
+   check(!/undefined|NaN/.test(one('#content').textContent),'数値か名前が表示されていない')
+   check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'画面の横幅')
+  }
+  click('#play')
+  const start=time()
+  rotate((w,h)=>targets('#places button,#agenttabs button,#manual,#life',h))
+  for(const id of [0,1,2,3,4,5]){
+    click('[data-agent="'+id+'"]')
+    click('#manual')
+    rotate((w,h)=>targets('#manual,[data-act]',h))
+    check(one('#places').hidden&&!one('#townGrid button'),'手動時の視界')
+    click('#manual');click('#play')
+  }
+  check(time()===start,'手動切り替えで時刻を保持')
+  click('#overview')
+  check(d.querySelectorAll('.mapCard').length===3&&d.querySelectorAll('.mapCard [data-who]').length===6,'町全体')
+  rotate((w,h)=>targets('#townGrid button',h))
+  click('[data-area="2"]')
+  check(one('#scene [href="#satoGarden"]')&&one('#scene [data-who="1"]')&&!one('#scene [data-who="0"]'),'佐藤家を固定')
+  click('#access')
+  rotate((w,h)=>{validate();targets('[data-guest],#close',h)})
+  const grant='[data-house="0"][data-guest="1"]'
+  click(grant)
+  check(one(grant).getAttribute('aria-pressed')==='true','クロに許可')
+  click('#close');click('[data-agent="1"]');click('#manual')
+  click('[data-act="28"]')
+  check(one('#scene [href="#lane"]'),'路地へ')
+  click('[data-act="27"]')
+  check(one('#scene [href="#garden"]'),'田中家へ')
+  click('#manual');click('#play')
+  click('#life')
+  check(d.querySelectorAll('.visits button').length===2,'今日の移動')
+  rotate((w,h)=>{validate();targets('.dayPeople button,#relations,#dayFinance',h)})
+  click('#dayFinance')
+  check(d.querySelectorAll('.rangeMap').length===3,'散歩地図')
+  rotate(validate)
+  click('[data-snapshot="1"]')
+  check(one('.dayShot [href="#lane"]'),'訪問の再現')
+  click('[data-day-person="5"]')
+  click('#relations')
+  rotate(validate)
+  click('#backDay');click('#close')
+  const before=time()
+  click('#log')
+  check(d.querySelectorAll('.keepsake').length===9,'全９組')
+  rotate((w,h)=>{validate();targets('.readers button',h)})
+  click('[data-visit="0"]')
+  check(one('#point').textContent.includes('田中家')&&one('#frame [data-who="1"]'),'保存した訪問')
+  click('[data-reader="5"]')
+  check(one('#frame [href="#lane"]')&&!one('#frame [data-who="1"]'),'同じ時刻の別の視点')
+  click('#close')
+  check(time()===before&&one('#play').textContent.includes('再生'),'時刻が停止中')
+  return 'PASS　'+sizes.length+'画面サイズで確認'
+}
+frame.onload=async()=>{
+  try{result.textContent=await run()}
+  catch(e){result.textContent='FAIL　'+e.message}
+  document.title=result.textContent
+}
+frame.src='../engawa.html'
+</script>
+</html>

@@ -37,7 +37,8 @@ async function run(){
    check(!/undefined|NaN/.test(one('#content').textContent),'数値か名前が表示されていない')
    check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'画面の横幅')
   }
-  click('#play')
+  frame.contentWindow.confirm=()=>true
+  click('#file');one('#gardenMode').value='4';click('#new')
   const start=time()
   for(const id of [0,1,2,3]){
     click('[data-agent="'+id+'"]')

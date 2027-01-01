@@ -1,11 +1,13 @@
+import {area,multi,whereabouts} from './district.js'
+import {purse} from './town.js'
 import {workSummary} from './notebook.js'
 import {clock,captureFrame} from './sim.js'
-import {keeper,bedNames,awayLabels,dayTurns} from './life.js'
+import {outOfHouse,keeper,bedNames,awayLabels,dayTurns} from './life.js'
 import {startDay,dayOK} from './daybook.js'
 import {scheduleText,nightAt} from './homeview.js'
 import {portrait,personalStill,nfmt,labelOf} from './view.js'
 import {diaryLine} from './diary.js'
-const dayPlaces=[...bedNames.map(x=>x+'のベッド'),'緑のベッド','段ボール','塀の上','踏み台','縁側','庭の地面']
+const dayPlaces=[...bedNames.map(x=>x+'のベッド'),'緑のベッド','段ボール','塀の上','踏み台','縁側','庭の地面','路地']
 const segmentNames=['外出','睡眠','ふれあい','移動','その他']
 const stat=(label,n,unit='回')=>'<div><span>'+label+'</span><b>'+nfmt(n)+'</b><small>'+unit+'</small></div>'
 export function personTabs(w,id){
@@ -33,7 +35,7 @@ function sampleTitle(f,id){
   const a=f.actors[id]
   if(a.away)return awayLabels[a.away]
   const bed=f.items.find(o=>o.type==='bed'&&o.x===a.x&&o.y===a.y)
-  if(a.act===7)return (bed?dayPlaces[bed.bed??3]:a.y<2?'縁側':'庭')+'でお昼寝'
+  if(a.act===7)return (bed?dayPlaces[bed.bed??3]:area(a)===1?'路地':a.y<2?'縁側':'庭')+'でお昼寝'
   return labelOf(a)
 }
 function relativeStory(w,f,id){
@@ -66,26 +68,27 @@ function personalNote(w,r,a){
     const seen=w.home.beds.map((b,i)=>bedNames[i]+' '+b.seen+'回')
     return '<b>見かけた昼寝</b><span>'+(seen.length?seen.join('　')+'（累計）':'買ったベッドでの目撃はまだありません')+'</span>'
   }
-  return '<b>ふれあった相手</b><span>'+w.actors.slice(0,2).map(a=>a.name+' '+r.partners[a.id]+'回').join('　')+
-    (r.contacts>r.partners[0]+r.partners[1]?'　相手不明 '+(r.contacts-r.partners[0]-r.partners[1])+'回':'')+'</span>'
+  const unknown=r.contacts-r.partners.reduce((s,n)=>s+n,0)
+  return '<b>ふれあった相手</b><span>'+w.actors.filter(a=>a.cat).map(a=>a.name+' '+r.partners[a.id]+'回').join('　')+
+    (unknown?'　相手不明 '+unknown+'回':'')+'</span>'
 }
 export function personDay(w,id,point){
-  const day=dayOK(w.daybook,w.tick)?w.daybook:startDay(w.tick)
+  const day=dayOK(w.daybook,w.tick)?w.daybook:startDay(w.tick,w.actors.length)
   const a=w.actors[id],r=day.people[id],stamp=clock(w.tick)
   const times=timelineFor(w),index=times.findIndex(f=>f.tick===point)
   const i=index<0?times.length-1:index,f=times[i],now=f.tick===w.tick
-  const memo=day.nap?{t:day.nap.tick}:w.homeLog.find(e=>e.type==='nest'&&e.frame.actors[keeper].away&&e.t>=w.tick-w.tick%dayTurns)
+  const memo=day.nap?{t:day.nap.tick}:w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper])&&e.t>=w.tick-w.tick%dayTurns)
   const when=clock(f.tick).time
   const picture='<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
     '<span class="dayTime">'+(now?'いま':'記録')+'　'+when+'　·　T '+nfmt(f.tick)+'</span>'+
-    '<strong>'+sampleTitle(f,id)+'</strong><div>'+relativeStory(w,f,id)+'</div>'+
+    '<strong>'+(multi(w)?whereabouts(f.actors[id])+'　':'')+sampleTitle(f,id)+'</strong><div>'+relativeStory(w,f,id)+'</div>'+
     '<div class="dayPaging"><button id="dayBack" aria-label="ひとつ前の場面" '+(!i?'disabled':'')+'>‹</button>'+
     (memo&&now&&f.tick!==memo.t?'<button id="dayPick">'+clock(memo.t).time+' のひとコマ</button>':'<button id="dayPick" '+(now?'disabled':'')+'>いまに戻る</button>')+
     '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
   const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
     id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
-    (w.home.tier?stat('財布',w.home.sato.money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
-  const extra=w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+    (w.home.tier?id===5?stat('写真',w.home.mori.breaks):stat('財布',purse(w,id).money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=id===5?'<button id="dayFinance">写真家の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
   const connection=w.home.tier>=4?'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''

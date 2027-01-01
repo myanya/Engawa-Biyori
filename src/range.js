@@ -1,17 +1,19 @@
+import {area,localX,sameArea} from './district.js'
 import {clamp} from './brain.js'
 import {dayTurns} from './life.js'
 // The two bowls are distinguishable by smell. No access to the other cat's map.
-export const tile=p=>p.y*11+p.x
-export const unpackTile=n=>({x:n%11,y:Math.floor(n/11)})
-export const flavor=p=>p.x<5?0:1
+export const tile=p=>area(p)*88+p.y*11+localX(p)
+export const unpackTile=n=>({x:11*Math.floor(n/88)+n%11,y:Math.floor(n%88/11)})
+export const flavor=p=>localX(p)<5?0:1
 export const flavorNames=['かつお','ささみ']
-export function homeRange(id){
- return {nest:id?5:1,visits:Array(88).fill(0),meals:[0,0],taste:id?[.44,.55]:[.56,.45],path:[],
+export function homeRange(a,size){
+ const id=a.id
+ return {nest:a.residence===1?tile({x:19,y:6}):a.residence===2?tile({x:29,y:0}):id?5:1,visits:Array(size).fill(0),meals:[0,0],taste:id?[.44,.55]:[.56,.45],path:[],
    grooms:0,basks:0,checks:0,lastGroom:-120,lastBask:-80,lastCheck:-50}
 }
 export function sunny(t,p){
  const time=t%dayTurns
- return time<1350&&p.y>=2&&p.y<=6&&Math.abs(p.x-(1+Math.floor(time/150)))<=1
+ return time<1350&&p.y>=2&&p.y<=6&&Math.abs(localX(p)-(1+Math.floor(time/150)))<=1
 }
 export function catActions(w,a){
  if(!a.cat||w.home.tier<2)return []
@@ -28,7 +30,7 @@ export function catFeatures(w,a,p,k,food){
  const r=w.home.ranges[a.id],home=unpackTile(r.nest)
  const taste=food?r.taste[flavor(food)]-.5:0
  const interest=1/Math.sqrt(1+r.visits[tile(p)])
- const towardHome=(separation(a,home)-separation(p,home))*a.f
+ const towardHome=+sameArea(a,home)*(separation(a,home)-separation(p,home))*a.f
  const x=[+(k===20),+(k===21),+(k===22),interest,towardHome,+sunny(w.tick,p),
    k===6?taste:0,+(k===7&&tile(a)===r.nest)]
  const prior=k===20?-.33+.23*a.body.stress:k===21?-.14+.2*a.f:k===22?-.44+.14*interest:0

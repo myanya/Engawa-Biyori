@@ -10,11 +10,11 @@ function stayBar(row){
 }
 export function routinePage(w,a){
  const r=w.home.rhythms[a.id],active=band(w.tick)
- const keys=places.map((p,i)=>'<span><i class="zone'+i+'"></i>'+p+'</span>').join('')
+ const keys=places.slice(0,w.home.tier>=5?places.length:5).map((p,i)=>'<span><i class="zone'+i+'"></i>'+p+'</span>').join('')
  const rows=r.today.map((row,i)=>{
   const values=r.values[i],n=r.samples[i]
   let top=-1
-  for(let j=0;j<5;j++)if(n[j]&&(top<0||values[j]>values[top]))top=j
+  for(let j=0;j<values.length;j++)if(n[j]&&(top<0||values[j]>values[top]))top=j
   const best=top<0?'—':places[top]+' '+signed(values[top])
   const diff=top<0||!totalVisits(r.yesterday[i])?'':('<small>朝から '+signed(values[top]-r.earlier[i][top])+'</small>')
   return '<tr class="'+(i===active?'thisBand':'')+'"><th>'+clock(i*600).time+'〜</th><td>'+stayBar(r.yesterday[i])+'</td><td>'+stayBar(row)+'</td><td>'+best+diff+'</td></tr>'

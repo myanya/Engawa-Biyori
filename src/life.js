@@ -1,5 +1,7 @@
+import {multi,isDoor,area} from './district.js'
 // Three short shifts per day, measured from the 08:00 start. The owner
 // decides when to leave within the first half hour, and can miss a shift.
+export const outOfHouse=a=>!!a.away||area(a)!==0
 export const keeper=2,dayTurns=3600,shifts=[375,900,1425],shiftLength=225
 export const bedCost=3980,allowance=10000,initialCash=6500
 export const bedNames=['いちご','ソーダ','みかん']
@@ -52,8 +54,8 @@ function freeSpot(w,x,y,bed){
 export function comeHome(w,a){
   // Choose the closest free square to the gate after everyone has moved.
   for(let r=0;r<=12;r++)for(let y=7;y>=0;y--)for(let x=0;x<11;x++){
-    if(Math.abs(x-5)+7-y===r&&freeSpot(w,x,y,false)){
-      a.x=x;a.y=y;delete a.away;delete a.bag
+    if(Math.abs(x-5)+7-y===r&&freeSpot(w,x+11*a.residence,y,false)){
+      a.x=x+11*a.residence;a.y=y;delete a.away;delete a.bag
       return true
     }
   }
@@ -64,7 +66,7 @@ function unpack(w){
     if(!b.packed)continue
     const slots=[[2,5],[7,1],[3,6],[4,3],[8,6],[6,1],[1,2]]
     for(let y=0;y<8;y++)for(let x=0;x<11;x++)slots.push([x,y])
-    const spot=slots.find(([x,y])=>freeSpot(w,x,y,true))
+    const spot=slots.find(([x,y])=>(!multi(w)||!isDoor({x,y}))&&freeSpot(w,x,y,true))
     if(!spot)continue
     w.items.push({x:spot[0],y:spot[1],type:'bed',bed:i})
     b.packed=false
@@ -97,7 +99,7 @@ export function lifeStep(w,record){
     a.bag=true
     const i=h.beds.length
     account(w,-bedCost,'bed')
-    h.beds.push({t,packed:true,uses:0,seen:0,away:0,cats:[0,0],sleeper:null,witnessed:false})
+    h.beds.push({t,packed:true,uses:0,seen:0,away:0,cats:multi(w)?w.actors.map(()=>0):[0,0],sleeper:null,witnessed:false})
     add('buy',a.name+'が「'+bedNames[i]+'」のベッドを買った。3,980円。'+(h.today>allowance?'今日の予算を超えた。':'')).bed=i
     return .15*a.s-(h.today>allowance?.2:.04)
   }
@@ -129,8 +131,8 @@ export function observeBeds(w,record,visible){
     if(b.sleeper!==cat.id){
       b.sleeper=cat.id;b.witnessed=false
       b.uses++;b.cats[cat.id]++
-      if(owner.away)b.away++
-      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(owner.away?'田中さんは留守中。':''),[cat.id]).bed=i
+      if(outOfHouse(owner))b.away++
+      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(outOfHouse(owner)?'田中さんは留守中。':''),[cat.id]).bed=i
     }
     if(!b.witnessed&&owner.act!==7&&visible(w,owner,cat)){
       b.witnessed=true;b.seen++;reward+=.22
@@ -141,6 +143,6 @@ export function observeBeds(w,record,visible){
 }
 export function keepLife(w,e){
   if(!['depart','wage','buy','foot','return','nest','spotted','skip'].includes(e.type))return
-  const away=v=>!!v.frame.actors[keeper].away
+  const away=v=>outOfHouse(v.frame.actors[keeper])
   if(!w.homeLog.some(v=>v.type===e.type&&v.bed===e.bed&&(e.type!=='nest'||away(v)===away(e))))w.homeLog.push(e)
 }

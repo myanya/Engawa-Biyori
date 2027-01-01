@@ -1,10 +1,11 @@
+import {area,backdrops,sameArea} from './district.js'
 import {sunny} from './range.js'
 import {ornaments} from './rangeview.js'
 import {bookArt} from './shops.js'
 import {keeper,awayLabels,bedNames} from './life.js'
 import {drawPose,stage,poseNames} from './poses.js'
 import {W,H,sense,visible,actionName,clock,levelAt} from './sim.js'
-export const center=(x,y)=>[238+x*106,[233,331,454,537,620,703,786,869][y]]
+export const center=(x,y)=>[238+x%W*106,[233,331,454,537,620,703,786,869][y]]
 export function cell(x,y){
   const r=Math.round((x-238)/106)
   for(let i=0;i<H;i++){
@@ -75,10 +76,12 @@ function inset(a){
 export function scene(w,chosen,ui={}){
   const pov=ui.recorded
   const base=w.actors[chosen],me=pov?{...base,mind:{vision:pov.vision}}:base
+  const zone=ui.manual||ui.zoom?area(me):ui.zone??area(me)
+  const here=zone===area(me)
   if(me.away&&(ui.manual||ui.zoom))return awayArt(me)
   const obs=pov?{odor:pov.odor,seen:pov.seen.map(i=>w.actors[i]),heard:pov.heard,smell:pov.smell.map(i=>w.items[i])}:
-    ui.manual||ui.ears?sense(w,me):null
-  const camera=ui.manual?[me,...obs.seen]:w.actors.filter(a=>!a.away)
+    ui.manual||ui.ears&&here?sense(w,me):null
+  const camera=ui.manual?[me,...obs.seen]:w.actors.filter(a=>!a.away&&area(a)===zone)
   const inSight=o=>pov&&me.act===7?o.x===me.x&&o.y===me.y:visible(w,me,o)
   let out=''
   const time=(480+w.tick*.4)%1440
@@ -92,25 +95,26 @@ export function scene(w,chosen,ui={}){
   if(ui.manual)out+='<rect width="1536" height="1024" fill="#132d35" opacity=".19"/>'
   if(ui.manual||ui.view||ui.grid||ui.tool||ui.ears)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const [X,Y]=center(x,y)
-    const seen=inSight({x,y})
+    const seen=inSight({x:x+zone*W,y})
     let fill=ui.manual&&!seen?'#102237dc':ui.view&&seen?'#fff5b342':'none'
     let stroke=ui.tool||ui.grid?'#44342854':ui.view&&seen?'#fffbe584':'none'
     out+='<rect x="'+(X-52)+'" y="'+(Y-41)+'" width="104" height="82" rx="10" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>'
   }
   for(const o of w.items){
+    if(area(o)!==zone)continue
     const [x,y]=center(o.x,o.y)
     if(ui.manual&&!inSight(o)&&!obs.smell.includes(o)) continue
-    if(ui.ears&&obs.smell.includes(o))out+='<ellipse cx="'+x+'" cy="'+y+'" rx="99" ry="67" stroke="#fff4ce" stroke-dasharray="8 7" fill="#e6b14c44" stroke-width="5"/>'
+    if(ui.ears&&obs?.smell.includes(o))out+='<ellipse cx="'+x+'" cy="'+y+'" rx="99" ry="67" stroke="#fff4ce" stroke-dasharray="8 7" fill="#e6b14c44" stroke-width="5"/>'
     if(pov&&!inSight(o))continue
     out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+(o.bed==null?props[o.type]:cushion(o.bed))+'</g>'
   }
   const tip=pov?pov.reports?.[0]:w.home?.social?.members[chosen].tip
-  if(tip&&(ui.manual||ui.ears)&&!me.away&&me.act!==7){
+  if(here&&tip&&area(tip)===zone&&(ui.manual||ui.ears)&&!me.away&&me.act!==7){
     const [x,y]=center(tip.x,tip.y)
     out+='<g data-report="pending" transform="translate('+x+' '+y+')" pointer-events="none"><circle r="39" fill="#fff9e5" stroke="#935530" stroke-width="5" stroke-dasharray="10 6"/><text font-size="52" y="17" text-anchor="middle" fill="#955433" font-weight="bold">?</text></g>'
   }
-  if(w.foot&&!ui.manual)out+='<g fill="#21584d" stroke="#fffaf0" stroke-width="10" paint-order="stroke" font-size="50" font-weight="700"><text x="670" y="962">♪ こつこつ</text></g>'
-  if(ui.ears||ui.manual)for(const h of obs.heard){
+  if(!zone&&w.foot&&!ui.manual)out+='<g fill="#21584d" stroke="#fffaf0" stroke-width="10" paint-order="stroke" font-size="50" font-weight="700"><text x="670" y="962">♪ こつこつ</text></g>'
+  if(obs&&(ui.ears||ui.manual))for(const h of obs.heard){
     const [x,y]=center(me.x,me.y)
     out+='<text x="'+(x+h.x*136)+'" y="'+(y+h.y*102)+'" font-size="54" stroke="white" paint-order="stroke" stroke-width="9" fill="#3569a9">'+(h.gate?'♪♪':'♪')+'</text>'
   }
@@ -147,7 +151,7 @@ export function scene(w,chosen,ui={}){
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
     let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&!ui.manual&&a.act>=1&&a.act<=4){
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&a.act>=1&&a.act<=4){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -170,8 +174,8 @@ export function scene(w,chosen,ui={}){
         '</title><use href="#heart" x="'+(hx-size/2)+'" y="'+(hy-size/2)+'" width="'+size+'" height="'+size+'"/></g>')
     }
   }
-  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&base.away?inset(base):''
-  return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+windowArt+'</svg>'
+  const windowArt=here&&ui.zone==null&&!ui.zoom&&!ui.tool&&!ui.manual&&base.away?inset(base):''
+  return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#'+backdrops[zone]+'"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+windowArt+'</svg>'
 }
 export function still(w,selected,partner,zoom=false){
   return scene(w,selected,{names:true,zoom,focus:partner==null?[]:[selected,partner]})

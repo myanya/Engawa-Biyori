@@ -10,7 +10,7 @@ function boot(tier=0){
  const html=readFileSync('engawa.html','utf8')
  const version=JSON.parse(readFileSync('package.json','utf8')).version
  assert.ok(html.includes('class="version">v'+version+'</span>'))
- assert.equal(html.match(/data:image\/png;base64,/g).length,5)
+ assert.equal(html.match(/data:image\/png;base64,/g).length,7)
  assert.ok(!html.includes('src="./src/'))
  const el=new Map(),handlers={}
  const register=html=>{
@@ -468,8 +468,8 @@ test('viewing routines pauses time, a cancelled day returns to the same person',
  click('backDay')
  assert.match($('dtitle').textContent,/クロの暮らし/)
 })
-test('default standalone build keeps the first read and separates private interactions from the board',()=>{
- const {$,click,dispatch,cb,timers}=boot(null)
+test('single garden with social features keeps the first read and separates private interactions from the board',()=>{
+ const {$,click,dispatch,cb,timers}=boot(4)
  for(let i=0;i<146;i++)cb()
  dispatch({agent:'2'});click('life');click('relations')
  assert.equal(timers.size,0)
@@ -479,4 +479,32 @@ test('default standalone build keeps the first read and separates private intera
  assert.match($('content').html,/data-report="pending"/)
  assert.match($('content').html,/T 137/)
  assert.match($('tick').textContent,/146/)
+})
+test('default town tracks a first visit and preserves the original observer after a round trip',async()=>{
+ const {$,click,dispatch,cb,timers,alerts,downloads}=boot(null)
+ click('overview')
+ assert.match($('townGrid').html,/#lane/)
+ assert.match($('townGrid').html,/#satoGarden/)
+ dispatch({agent:'4'})
+ assert.match($('scene').html,/#lane/)
+ for(let i=0;i<4;i++)cb()
+ assert.match($('scene').html,/#garden/)
+ assert.match($('scene').html,/data-who="4"/)
+ click('access')
+ dispatch({house:'0',guest:'1'})
+ assert.match($('content').html,/data-guest="1" data-house="0" aria-pressed="true"/)
+ click('close');click('play')
+ click('file');$('savename').value='路地のある町';click('export')
+ $('upload').files=[downloads[0].blob]
+ await $('upload').onchange()
+ assert.deepEqual(alerts,[])
+ click('log')
+ assert.match($('content').html,/はじめてのおじゃまします/)
+ dispatch({visit:'0'})
+ assert.match($('point').textContent,/田中家.*T 4/)
+ assert.match($('frame').html,/#garden/)
+ dispatch({reader:'1'})
+ assert.match($('frame').html,/#satoGarden/)
+ assert.doesNotMatch($('frame').html,/data-who="4"/)
+ assert.equal(timers.size,0)
 })
