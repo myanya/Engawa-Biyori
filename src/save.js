@@ -23,9 +23,10 @@ function checkActor(a,tick){
     valid(list(net.a,width)&&net.a.every(v=>vector(v,FEATURE_COUNT)))
     valid(list(net.b,n)&&net.b.every(v=>vector(v,width))&&vector(net.bias,n))
   }
-  valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,nn.updates)&&Number.isFinite(nn.loss))
+  valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,tick)&&Number.isFinite(nn.loss))
   valid(integer(mind.memory,4,64)&&integer(mind.vision,2,9)&&numeric(mind.rate,.001,.06)&&
     numeric(mind.gamma,0,.98)&&numeric(mind.plan,0,1.5)&&numeric(mind.temp,.04,.8))
+  valid(mind.online===undefined||typeof mind.online==='boolean')
   valid([mind.learn,mind.dream,body.adapt].every(v=>typeof v==='boolean'))
   valid([a.h,a.f,a.s,body.base,body.stress,traits.conflict].every(v=>numeric(v,0,1))&&
     numeric(traits.care,0,2)&&numeric(traits.desire,0,2)&&vector(body.habit,4))
@@ -148,7 +149,7 @@ function checkAlbum(w,roster,keys){
   valid(w.catch===total)
   checkMoments(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
-  w.format='engawa-5'
+  w.format='engawa-6'
 }
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
@@ -188,7 +189,7 @@ function checkOrigins(w,roster,keys){
     const b=o.base,t=b.tick+1
     valid(integer(b.tick,last+1,w.tick-1)&&integer(b.branch,0,w.branch)&&b.serial<w.serial)
     last=b.tick
-    valid(!['origins','experiment','firsts','moments','naps','format'].some(k=>k in b))
+    valid(!['origins','experiment','firsts','moments','naps','format','rng'].some(k=>k in b))
     const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<t))
     const past={...b,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
     checkState(past,roster,keys)
@@ -228,10 +229,12 @@ function checkJSON(v){
 export function loadWorld(text){
   const w=JSON.parse(text)
   checkJSON(w)
-  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5'].includes(w.format))
+  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5','engawa-6'].includes(w.format))
   const roster=create().actors,keys=pairKeys(roster)
-  if(!['engawa-4','engawa-5'].includes(w.format)){w.branch=0;w.naps=[]}
-  if(w.format!=='engawa-5'){w.origins=[];delete w.experiment}
+  if(!['engawa-4','engawa-5','engawa-6'].includes(w.format)){w.branch=0;w.naps=[]}
+  if(!['engawa-5','engawa-6'].includes(w.format)){w.origins=[];delete w.experiment}
+  if(w.format!=='engawa-6')w.rng='legacy'
+  valid(w.rng==='split'||w.rng==='legacy')
   checkState(w,roster,keys)
   valid(list(w.naps,0,2))
   for(const e of w.naps){

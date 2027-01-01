@@ -5,7 +5,7 @@ import {momentEvent} from '../src/diary.js'
 import {loadWorld,saveLimit} from '../src/save.js'
 
 function garden(t){
-  const h=new History(create())
+  const h=new History(create(447,'legacy'))
   while(h.w.tick<t)h.advance()
   return h
 }
@@ -22,7 +22,7 @@ test('every protected moment survives a full day, reload and exact pre-turn rest
   assert.equal(restored.earliest,3600)
   const events=[...savedScenes(restored.w).map(momentEvent),...restored.w.naps].sort((a,b)=>a.t-b.t)
   assert.equal(events.length,16)
-  const clock=create()
+  const clock=create(447,'legacy')
   for(const e of events){
     while(clock.tick<e.t-1)step(clock)
     const {base,after}=restored.prepare(e)

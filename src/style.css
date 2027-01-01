@@ -270,3 +270,90 @@ dialog.wide{width:min(1000px,94vw)}
  .gardenTools{padding:6px;font-size:13px}
  .gardenTools button{padding:5px}
 }
+/* Reproducible gardens and paired learning experiments. */
+#study{color:#76401d;background:#f9ebd8;border-color:#e7cfab}
+.loadGarden{margin-top:12px}
+.seedRow,.studyInputs,.seedLine,.studyFoot,.toggleTable,.rates .condition,.seedResult{display:grid;align-items:center;gap:9px}
+.seedRow{grid-template-columns:minmax(100px,1fr) auto}
+.seedRow input,.studyInputs select,.seedLine input{font:inherit;font-size:16px;color:var(--ink);height:44px;background:white;border:1px solid #cbd5c8;border-radius:9px;padding:6px 10px;min-width:0;width:100%}
+.studyInputs{grid-template-columns:1.4fr 1fr 1fr 1fr}
+.studyInputs label,.seedLine label,.toggleTable>b{font-weight:650;color:var(--green);min-width:0}
+.studyInputs select{display:block;margin-top:3px;font-weight:500}
+.seedLine{grid-template-columns:auto 1fr auto;margin:12px 0 6px}
+#startNote{margin-bottom:15px}
+.condition{border:1px solid var(--edge);border-radius:13px;color:var(--accent);background:var(--wash);padding:8px 13px}
+.condition.A{--accent:#215e50;--wash:#eef6ef;--edge:#bed7c4}
+.condition.B{--accent:#9b4c26;--wash:#fff5e7;--edge:#e7c7a1}
+.toggleTable{grid-template-columns:1.25fr 1fr 1fr;gap:0;font-size:14px}
+.toggleTable>b{color:inherit;font-size:16px}
+.toggleTable>span:not(.subject){font-weight:550;color:var(--ink)}
+.subject{display:flex;align-items:center;justify-content:center;min-height:45px;font-weight:650;color:var(--ink)}
+#content .subject .portrait{width:30px;height:32px;margin:0 4px 0 0}
+.toggleTable label{display:grid;position:relative;min-height:47px;place-items:center;cursor:pointer}
+.toggleTable input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.toggleTable label span{display:block;background:white;color:#646f67;border:1px solid #cbd4ca;border-radius:20px;font:bold 12px/29px system-ui;text-align:center;width:65px}
+.toggleTable label span:after{content:'OFF'}
+.toggleTable input:checked+span{background:var(--accent);color:white;border-color:var(--accent)}
+.toggleTable input:checked+span:after{content:'✓ ON'}
+.toggleTable input:focus-visible+span{outline:3px solid #deb055;outline-offset:2px}
+.studyFoot{grid-template-columns:minmax(0,1fr) auto auto;margin-top:16px}
+.studyFoot small{display:block}
+.studyFoot div{grid-column:1}
+#studyStart{grid-column:3}
+#studyError{color:#a43124;font-weight:600}
+#studyError:not(:empty){margin-top:10px}
+.running{text-align:center;padding:25px 8px}
+.running .faces{display:inline-flex}
+.running progress{display:block;width:min(400px,95%);margin:18px auto 8px;height:14px;accent-color:var(--green)}
+.studyHeading{margin:6px 0 12px;font-size:15px;font-weight:650;color:var(--green)}
+.rates .condition{grid-template-columns:auto 1fr auto}
+.rates strong{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rates span{font-size:13px}
+.summaryTable{font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}
+.summaryTable th,.summaryTable td{width:33%;padding:5px 9px}
+.summaryTable td:nth-child(2),.summaryTable thead th:nth-child(2){color:#215e50}
+.summaryTable td:last-child,.summaryTable thead th:last-child{color:#904721}
+.how{color:#4e645a;font-size:13px}
+.how summary{cursor:pointer;padding:11px 3px;min-height:44px}
+.studyActions{gap:10px}
+.seedResult{width:100%;grid-template-columns:1fr 1.2fr 1.2fr 1fr;text-align:left;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:8px 10px;font-variant-numeric:tabular-nums}
+.seedResult.caption{color:var(--faint);font-size:12px}
+.seedResult span:last-child{text-align:right;color:var(--green)}
+.seedResult span:nth-child(3){color:#904721}
+#studyScene{margin:0 0 10px}
+.scale{height:11px;position:relative;border-radius:3px;background:#dbe3d8;margin:12px 2px 9px}
+.scale i{display:block;position:absolute;height:100%;background:#43816c;border-radius:2px}
+.trial .scale{background:#ecdfce}
+.trial .scale i{background:#c76b34}
+.scale u{position:absolute;display:block;width:2px;background:#151e16;top:-4px;bottom:-4px;box-shadow:0 0 0 1px #fff}
+.rangeText{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;font-weight:650;font-variant-numeric:tabular-nums}
+.rangeText span{font-size:12px;font-weight:400}
+.drawNote{text-align:center;font-size:13px}
+@media (max-width:900px){
+ .subject{font-size:13px}
+ .rates .condition{grid-template-columns:1fr auto}
+ .rates span{grid-column:1/-1}
+ .rates strong{font-size:22px}
+ .toggleTable{grid-template-columns:1.2fr 1fr 1fr}
+}
+@media (max-width:740px){
+ .studyInputs{grid-template-columns:1.3fr 1fr}
+ .seedLine{grid-template-columns:auto minmax(0,1fr)}
+ .seedLine small{display:none}
+ .studyBody .gardens:not(.rates){grid-template-columns:1fr}
+ .studyFoot{grid-template-columns:1fr 1fr}
+ .studyFoot div{grid-column:1/-1}
+ #studyStart{grid-column:auto}
+ .summaryTable th,.summaryTable td{font-size:12px;padding:5px 3px}
+ .summaryTable small,.seedResult small{display:block;font-size:11px}
+ .seedResult{font-size:12px;gap:3px;padding:7px 2px;overflow-wrap:anywhere}
+ .rates .condition{padding:6px;gap:3px}
+ .rates span{font-size:11px}.rates strong{font-size:18px}
+}
+@media(max-width:550px){
+ nav{flex-wrap:wrap;padding:5px 0}
+ .tools{width:100%;justify-content:space-between}
+ .brand{display:flex;gap:5px}
+ .seedRow{grid-template-columns:1fr 1.1fr}
+ .seedRow button{padding:5px}
+}

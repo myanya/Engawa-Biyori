@@ -7,7 +7,7 @@ import {loadWorld} from '../src/save.js'
 
 const reload=w=>loadWorld(JSON.stringify(w))
 function garden(t){
-  const w=create()
+  const w=create(447,'legacy')
   while(w.tick<t)step(w)
   return w
 }
@@ -32,7 +32,7 @@ test('one resolved nap, four distinct observers, independent of later edits and 
   assert.equal(JSON.stringify(reload(w).naps[1]),before)
 })
 test('occlusion, sleeping, directional footsteps, scent, remembered and current sightings stay separate',()=>{
-  const w=create()
+  const w=create(447,'legacy')
   w.tick=8
   Object.assign(w.actors[2],{x:2,y:3,memory:{p0:{id:0,x:3,y:4,t:3}}})
   Object.assign(w.actors[0],{x:4,y:3,act:2})

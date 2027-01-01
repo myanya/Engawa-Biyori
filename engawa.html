@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.2.1 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.3.0 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -275,6 +275,93 @@ dialog.wide{width:min(1000px,94vw)}
  .gardenTools{padding:6px;font-size:13px}
  .gardenTools button{padding:5px}
 }
+/* Reproducible gardens and paired learning experiments. */
+#study{color:#76401d;background:#f9ebd8;border-color:#e7cfab}
+.loadGarden{margin-top:12px}
+.seedRow,.studyInputs,.seedLine,.studyFoot,.toggleTable,.rates .condition,.seedResult{display:grid;align-items:center;gap:9px}
+.seedRow{grid-template-columns:minmax(100px,1fr) auto}
+.seedRow input,.studyInputs select,.seedLine input{font:inherit;font-size:16px;color:var(--ink);height:44px;background:white;border:1px solid #cbd5c8;border-radius:9px;padding:6px 10px;min-width:0;width:100%}
+.studyInputs{grid-template-columns:1.4fr 1fr 1fr 1fr}
+.studyInputs label,.seedLine label,.toggleTable>b{font-weight:650;color:var(--green);min-width:0}
+.studyInputs select{display:block;margin-top:3px;font-weight:500}
+.seedLine{grid-template-columns:auto 1fr auto;margin:12px 0 6px}
+#startNote{margin-bottom:15px}
+.condition{border:1px solid var(--edge);border-radius:13px;color:var(--accent);background:var(--wash);padding:8px 13px}
+.condition.A{--accent:#215e50;--wash:#eef6ef;--edge:#bed7c4}
+.condition.B{--accent:#9b4c26;--wash:#fff5e7;--edge:#e7c7a1}
+.toggleTable{grid-template-columns:1.25fr 1fr 1fr;gap:0;font-size:14px}
+.toggleTable>b{color:inherit;font-size:16px}
+.toggleTable>span:not(.subject){font-weight:550;color:var(--ink)}
+.subject{display:flex;align-items:center;justify-content:center;min-height:45px;font-weight:650;color:var(--ink)}
+#content .subject .portrait{width:30px;height:32px;margin:0 4px 0 0}
+.toggleTable label{display:grid;position:relative;min-height:47px;place-items:center;cursor:pointer}
+.toggleTable input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.toggleTable label span{display:block;background:white;color:#646f67;border:1px solid #cbd4ca;border-radius:20px;font:bold 12px/29px system-ui;text-align:center;width:65px}
+.toggleTable label span:after{content:'OFF'}
+.toggleTable input:checked+span{background:var(--accent);color:white;border-color:var(--accent)}
+.toggleTable input:checked+span:after{content:'✓ ON'}
+.toggleTable input:focus-visible+span{outline:3px solid #deb055;outline-offset:2px}
+.studyFoot{grid-template-columns:minmax(0,1fr) auto auto;margin-top:16px}
+.studyFoot small{display:block}
+.studyFoot div{grid-column:1}
+#studyStart{grid-column:3}
+#studyError{color:#a43124;font-weight:600}
+#studyError:not(:empty){margin-top:10px}
+.running{text-align:center;padding:25px 8px}
+.running .faces{display:inline-flex}
+.running progress{display:block;width:min(400px,95%);margin:18px auto 8px;height:14px;accent-color:var(--green)}
+.studyHeading{margin:6px 0 12px;font-size:15px;font-weight:650;color:var(--green)}
+.rates .condition{grid-template-columns:auto 1fr auto}
+.rates strong{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rates span{font-size:13px}
+.summaryTable{font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}
+.summaryTable th,.summaryTable td{width:33%;padding:5px 9px}
+.summaryTable td:nth-child(2),.summaryTable thead th:nth-child(2){color:#215e50}
+.summaryTable td:last-child,.summaryTable thead th:last-child{color:#904721}
+.how{color:#4e645a;font-size:13px}
+.how summary{cursor:pointer;padding:11px 3px;min-height:44px}
+.studyActions{gap:10px}
+.seedResult{width:100%;grid-template-columns:1fr 1.2fr 1.2fr 1fr;text-align:left;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:8px 10px;font-variant-numeric:tabular-nums}
+.seedResult.caption{color:var(--faint);font-size:12px}
+.seedResult span:last-child{text-align:right;color:var(--green)}
+.seedResult span:nth-child(3){color:#904721}
+#studyScene{margin:0 0 10px}
+.scale{height:11px;position:relative;border-radius:3px;background:#dbe3d8;margin:12px 2px 9px}
+.scale i{display:block;position:absolute;height:100%;background:#43816c;border-radius:2px}
+.trial .scale{background:#ecdfce}
+.trial .scale i{background:#c76b34}
+.scale u{position:absolute;display:block;width:2px;background:#151e16;top:-4px;bottom:-4px;box-shadow:0 0 0 1px #fff}
+.rangeText{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;font-weight:650;font-variant-numeric:tabular-nums}
+.rangeText span{font-size:12px;font-weight:400}
+.drawNote{text-align:center;font-size:13px}
+@media (max-width:900px){
+ .subject{font-size:13px}
+ .rates .condition{grid-template-columns:1fr auto}
+ .rates span{grid-column:1/-1}
+ .rates strong{font-size:22px}
+ .toggleTable{grid-template-columns:1.2fr 1fr 1fr}
+}
+@media (max-width:740px){
+ .studyInputs{grid-template-columns:1.3fr 1fr}
+ .seedLine{grid-template-columns:auto minmax(0,1fr)}
+ .seedLine small{display:none}
+ .studyBody .gardens:not(.rates){grid-template-columns:1fr}
+ .studyFoot{grid-template-columns:1fr 1fr}
+ .studyFoot div{grid-column:1/-1}
+ #studyStart{grid-column:auto}
+ .summaryTable th,.summaryTable td{font-size:12px;padding:5px 3px}
+ .summaryTable small,.seedResult small{display:block;font-size:11px}
+ .seedResult{font-size:12px;gap:3px;padding:7px 2px;overflow-wrap:anywhere}
+ .rates .condition{padding:6px;gap:3px}
+ .rates span{font-size:11px}.rates strong{font-size:18px}
+}
+@media(max-width:550px){
+ nav{flex-wrap:wrap;padding:5px 0}
+ .tools{width:100%;justify-content:space-between}
+ .brand{display:flex;gap:5px}
+ .seedRow{grid-template-columns:1fr 1.1fr}
+ .seedRow button{padding:5px}
+}
 </style>
 </head>
 <body>
@@ -289,8 +376,8 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.2.1</span></div>
-<div class="tools"><button id="help" title="遊び方">遊び方</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.3.0</span></div>
+<div class="tools"><button id="help" title="遊び方">遊び方</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
 <div class="row bar">
@@ -319,7 +406,7 @@ dialog.wide{width:min(1000px,94vw)}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.2.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.3.0　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -333,17 +420,39 @@ dialog.wide{width:min(1000px,94vw)}
 // Two independent regressors per individual. Dense tanh layer, linear outputs.
 // No shared weights, framework, online service, or engine-specific serialization.
 const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
-function random(w){
-  let a=w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
-  return a/4294967296
+// Simulation draws are addressed by their purpose, individual, turn and slot.
+// No cursor is shared between decisions. The branch number is deliberately
+// absent, so both sides of an experiment use the same draws.
+const streams={weights:1,action:2,recall:3,alternative:4,environment:5}
+function mix32(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d)
+  x=Math.imul(x^(x>>>15),0x846ca68b)
+  return (x^(x>>>16))>>>0
+}
+function drawAt(seed,stream,id,turn,slot=0){
+  const domain=streams[stream]
+  if(!Number.isInteger(domain))throw Error('unknown simulation stream')
+  let x=mix32(seed+Math.imul(domain,0x9e3779b9))
+  x=mix32(x+Math.imul(id+1,0x85ebca6b))
+  x=mix32(x+Math.floor(turn/4294967296))
+  x=mix32(x+(turn>>>0))
+  return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
+}
+function random(w,stream,id,turn,slot){
+  if(w.rng==='split')return drawAt(w.seed,stream,id,turn,slot)
+  // Older saves use the cursor that was actually saved with their networks.
+  w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
+  return w.seed/4294967296
 }
 const FEATURE_COUNT=27
-function net(w,width,count){
-  const row=(n,k)=>[...Array(n)].map(()=>k*(random(w)*2-1))
+function net(next,width,count){
+  const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
-function brain(w,width){
-  return {q:net(w,width,1),world:net(w,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+function brain(w,width,id){
+  let slot=0
+  const next=()=>random(w,'weights',id,w.tick,slot++)
+  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){
@@ -386,19 +495,21 @@ function train(a,sample,scale=1){
 function update(w,a,e,asleep){
   if(!a.mind.learn)return
   const nn=a.nn
-  train(a,e)
-  nn.updates++
+  if(a.mind.online!==false){
+    train(a,e)
+    nn.updates++
+  }else if(!a.mind.dream)return
   nn.buffer.push(e)
   while(nn.buffer.length>a.mind.memory)nn.buffer.shift()
   if(!asleep||!a.mind.dream)return
   // Sleep replays a real transition; the alternative is an estimate, not a newly observed reward.
   let v=nn.buffer.map(s=>.15+Math.abs(s.y[0]))
-  let u=random(w)*v.reduce((x,y)=>x+y,0)
+  let u=random(w,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
   const m=nn.buffer[v.findIndex(b=>(u-=b)<=0)]||e
   train(a,m,.55)
   nn.dreams++
   const others=m.alternatives.filter(c=>c.k!==m.action)
-  const alt=others[Math.floor(random(w)*others.length)]
+  const alt=others[Math.floor(random(w,'alternative',a.id,w.tick)*others.length)]
   nn.lastDream={tick:w.tick,source:m.tick,k:m.action,r:m.y[0],peer:m.peer,
     alternative:alt?{k:alt.k,r:prediction(a,alt.x).model[0]}:null}
 }
@@ -413,8 +524,9 @@ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
-function create(seed=447){
-  const w={format:'engawa-5',branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+function create(seed=447,rng='split'){
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295||!['split','legacy'].includes(rng))throw Error('invalid garden seed')
+  const w={format:'engawa-6',rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -423,7 +535,7 @@ function create(seed=447){
     const a={id:i,cat:i<2,name,label,x,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
      body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
      mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
-     nn:brain(w,12),memory:{},contacts:0,init:0,last:null}
+     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null}
     w.actors.push(a)
   }
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
@@ -524,8 +636,8 @@ function choices(w,a,manual=false){
   for(const e of list)e.prob/=total
   return list
 }
-function sampleChoice(w,list){
-  let u=random(w)
+function sampleChoice(w,list,id){
+  let u=random(w,'action',id,w.tick+1)
   for(const e of list)if((u-=e.prob)<=0)return e
   return list[list.length-1]
 }
@@ -630,18 +742,20 @@ function originFor(w,e){
 function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
-  const past={format:w.format,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={format:w.format,rng:w.rng,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
   return {...clone(past),origins}
 }
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
-function step(w,control={}){
+function step(w,control={},measure=null){
   const people=w.actors
   const moments=[],priorSerial=w.serial
-  const pending=pendingMoments(w)
-  const prior=pending||w.naps.length<2?beforeTurn(w):null
+  // Batch experiments run the identical policy and learning updates without
+  // building a second album of checkpoints for every transient world.
+  const pending=!measure&&pendingMoments(w)
+  const prior=!measure&&(pending||w.naps.length<2)?beforeTurn(w):null
   if(pending){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -649,7 +763,7 @@ function step(w,control={}){
   const before=people.map(a=>{
     const obs=sense(w,a);remember(w,a,obs)
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
-    let c=sampleChoice(w,list)
+    let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0)
     return {a,c,list,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
@@ -681,6 +795,7 @@ function step(w,control={}){
       if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
     }
   }
+  const previous=w.pairs
   w.pairs=pairs
   let samples=[]
   for(const b of before){
@@ -733,7 +848,7 @@ function step(w,control={}){
   }
   let frame
   const napCount=w.naps.length
-  if(w.serial!==priorSerial){
+  if(!measure&&w.serial!==priorSerial){
     // A simultaneous turn has one resolved view, even with several events.
     frame=captureFrame(w)
     for(const e of w.events){
@@ -745,13 +860,14 @@ function step(w,control={}){
     }
     storeMoments(w,moments,frame)
   }
-  if(moments.length||w.naps.length!==napCount){
+  if(!measure&&(moments.length||w.naps.length!==napCount)){
     // Use the same numeric representation (including signed zero) before
     // and after a save. Simultaneous milestones share one checkpoint.
     w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
-  recordOutcome(w,frame)
+  if(measure)measure(w,before,previous)
+  else recordOutcome(w,frame)
   return w
 }
 function edit(w,i,type,x,y){
@@ -783,7 +899,7 @@ function edit(w,i,type,x,y){
 }
 function resizeBrain(w,i,n){
   if(![8,12,24,40].includes(n))throw Error('width')
-  const a=w.actors[i];a.nn=brain(w,n);a.last=null
+  const a=w.actors[i];a.nn=brain(w,n,i);a.last=null
   note(w,'edit',a.name+'のNNを作り直した。',[i])
 }
 // Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
@@ -881,6 +997,140 @@ class History{
 
 
 
+function parseSeeds(input){
+  const text=String(input).trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+  const tokens=text.split(/[\s,，、]+/)
+  if(!text||tokens.some(t=>!/^\d+$/.test(t)||Number(t)>4294967295))
+    throw Error('シードは0〜4294967295の整数を、空白か読点で区切って入力してください。')
+  const seeds=tokens.map(Number)
+  if(new Set(seeds).size!==seeds.length)throw Error('同じシードが重複しています。１回ずつ指定してください。')
+  if(seeds.length>12)throw Error('一度に指定できるシードは12個までです。')
+  return seeds
+}
+
+function studyDefaults(){
+  const enabled=()=>({adapt:true,online:true,dream:true})
+  return {source:'fresh',seeds:[447,5,221,812,2027],turns:240,cat:0,man:2,
+    A:[enabled(),enabled()],B:[{...enabled(),dream:false},enabled()]}
+}
+function configurePair(w,config,side){
+  for(const [i,id] of [config.cat,config.man].entries()){
+    const a=w.actors[id],setting=config[side][i]
+    a.body.adapt=setting.adapt
+    a.mind.online=setting.online
+    a.mind.dream=setting.dream
+    a.mind.learn=setting.online||setting.dream
+  }
+}
+function makeSample(live,config,seed){
+  if(config.source==='fresh')return create(seed)
+  // Only copy the causal state. No historical footage or other branch is
+  // needed, and random draws after the split use the specified trial seed.
+  const {tick,items,actors,pairs,counts,branch,catch:total}=live
+  return {...clone({tick,items,actors,pairs,counts,branch}),catch:total,seed,rng:'split',
+    serial:0,events:[],naps:[]}
+}
+function emptyStats(){
+  return {turns:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null,error:0}
+}
+function measurePair(stats,config,w,before,previous){
+  const {cat,man}=config
+  const target=p=>p.cat===cat&&p.man===man
+  // A chance means the actual pre-decision menu let this cat reach this
+  // particular person. A continuing touch cannot start a new encounter.
+  const available=before[cat].list.some(c=>c.k===5&&c.peer===man)
+  if(available&&!previous.some(target))stats.opportunities++
+  stats.turns++
+  const last=w.actors[cat].last
+  stats.error+=Math.abs(last.predicted[0]-last.reward)
+  const pair=w.pairs.find(target)
+  if(!pair?.start)return
+  if(stats.first==null)stats.first=stats.turns
+  if(pair.by.length===2)stats.both++
+  else if(pair.by[0]===cat){
+    stats.cat++
+    if(stats.firstCat==null)stats.firstCat=stats.turns
+  }else stats.human++
+}
+function ratio(n,d){return d?n/d:null}
+function summarize(stats){
+  const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
+  const reached=key=>stats.filter(s=>s[key]!=null).length
+  const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
+  return {cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
+    first:ratio(sum('first'),reached('first')),firstN:reached('first'),
+    firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
+    error:ratio(sum('error'),sum('turns'))}
+}
+function decision(list,k){
+  let low=0
+  for(const c of list){
+    if(c.k===k)return {act:k,low,high:low+c.prob,prob:c.prob}
+    low+=c.prob
+  }
+}
+function diverged(a,b,config){
+  for(const id of [config.cat,config.man]){
+    const u=a.actors[id],v=b.actors[id]
+    if(u.act!==v.act||u.x!==v.x||u.y!==v.y||u.last.peer!==v.last.peer)return id
+  }
+  return null
+}
+// The two conditions advance in lockstep. Yield once per turn so the tablet
+// can draw progress and cancel even in the middle of a long seed.
+function* runStudy(live,config){
+  for(const seed of config.seeds){
+    const a=makeSample(live,config,seed),b=clone(a)
+    configurePair(a,config,'A');configurePair(b,config,'B')
+    const row={seed,A:emptyStats(),B:emptyStats(),difference:null,frames:[]}
+    let plansA,plansB
+    const measureA=(w,before,previous)=>{plansA=before;measurePair(row.A,config,w,before,previous)}
+    const measureB=(w,before,previous)=>{plansB=before;measurePair(row.B,config,w,before,previous)}
+    for(let i=1;i<=config.turns;i++){
+      step(a,{},measureA);step(b,{},measureB)
+      // Keep four turns on either side of the first observable change.
+      // Until then only the latest five observations need to be retained.
+      if(row.difference===null||i<=row.difference+4){
+        const options=[config.cat,config.man].map(id=>({
+          id,value:drawAt(seed,'action',id,a.tick),
+          A:decision(plansA[id].list,a.actors[id].act),
+          B:decision(plansB[id].list,b.actors[id].act)
+        }))
+        row.frames.push({i,scene:[observation(a),observation(b)],options})
+        if(row.difference===null){
+          if(row.frames.length>5)row.frames.shift()
+          const id=diverged(a,b,config)
+          if(id!==null)row.difference=i
+          if(id!==null||i===config.turns){
+            row.index=row.frames.length-1
+            row.focus=id??config.cat
+          }
+        }
+      }
+      yield i===config.turns?row:null
+    }
+  }
+}
+function studyCSV(result){
+  const {config,rows,start,branch}=result
+  const header=['版','起点','世界番号','開始ターン','シード','条件','ターン数','猫','人',
+    '猫_慣れ','猫_毎ターン学習','猫_夢','人_慣れ','人_毎ターン学習','人_夢',
+    '接触機会','猫から','人から','同時','猫からの接触率(0〜1)','初接触までの手数',
+    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数']
+  const lines=[header]
+  for(const row of rows)for(const side of ['A','B']){
+    const f=row.frames[row.index].scene[0].frame,s=row[side]
+    const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
+    lines.push(['v0.3.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+      s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
+      ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference])
+  }
+  return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
+}
+
+
+
+
 // Parse into an independent world. The caller only commits after validation.
 const valid=ok=>{if(!ok)throw Error('invalid save')}
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
@@ -903,9 +1153,10 @@ function checkActor(a,tick){
     valid(list(net.a,width)&&net.a.every(v=>vector(v,FEATURE_COUNT)))
     valid(list(net.b,n)&&net.b.every(v=>vector(v,width))&&vector(net.bias,n))
   }
-  valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,nn.updates)&&Number.isFinite(nn.loss))
+  valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,tick)&&Number.isFinite(nn.loss))
   valid(integer(mind.memory,4,64)&&integer(mind.vision,2,9)&&numeric(mind.rate,.001,.06)&&
     numeric(mind.gamma,0,.98)&&numeric(mind.plan,0,1.5)&&numeric(mind.temp,.04,.8))
+  valid(mind.online===undefined||typeof mind.online==='boolean')
   valid([mind.learn,mind.dream,body.adapt].every(v=>typeof v==='boolean'))
   valid([a.h,a.f,a.s,body.base,body.stress,traits.conflict].every(v=>numeric(v,0,1))&&
     numeric(traits.care,0,2)&&numeric(traits.desire,0,2)&&vector(body.habit,4))
@@ -1028,7 +1279,7 @@ function checkAlbum(w,roster,keys){
   valid(w.catch===total)
   checkMoments(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
-  w.format='engawa-5'
+  w.format='engawa-6'
 }
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
@@ -1068,7 +1319,7 @@ function checkOrigins(w,roster,keys){
     const b=o.base,t=b.tick+1
     valid(integer(b.tick,last+1,w.tick-1)&&integer(b.branch,0,w.branch)&&b.serial<w.serial)
     last=b.tick
-    valid(!['origins','experiment','firsts','moments','naps','format'].some(k=>k in b))
+    valid(!['origins','experiment','firsts','moments','naps','format','rng'].some(k=>k in b))
     const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<t))
     const past={...b,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
     checkState(past,roster,keys)
@@ -1108,10 +1359,12 @@ function checkJSON(v){
 function loadWorld(text){
   const w=JSON.parse(text)
   checkJSON(w)
-  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5'].includes(w.format))
+  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5','engawa-6'].includes(w.format))
   const roster=create().actors,keys=pairKeys(roster)
-  if(!['engawa-4','engawa-5'].includes(w.format)){w.branch=0;w.naps=[]}
-  if(w.format!=='engawa-5'){w.origins=[];delete w.experiment}
+  if(!['engawa-4','engawa-5','engawa-6'].includes(w.format)){w.branch=0;w.naps=[]}
+  if(!['engawa-5','engawa-6'].includes(w.format)){w.origins=[];delete w.experiment}
+  if(w.format!=='engawa-6')w.rng='legacy'
+  valid(w.rng==='split'||w.rng==='legacy')
   checkState(w,roster,keys)
   valid(list(w.naps,0,2))
   for(const e of w.naps){
@@ -1334,6 +1587,93 @@ function entry(e,earliest,saved=false){
 
 
 
+
+const switches={adapt:'身体の慣れ',online:'毎ターン学習',dream:'夢の再学習'}
+const pctStudy=r=>r==null?'未算出':(r*100).toFixed(1)+'%'
+function studyForm(actors,prior){
+  const opts=people=>people.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('')
+  const card=side=>'<div class="condition '+side+'"><div class="toggleTable"><b>条件 '+side+'</b>'+
+    [0,1].map(i=>'<span class="subject" id="subject'+side+i+'"></span>').join('')+
+    Object.entries(switches).map(([key,title])=>'<span>'+title+'</span>'+
+      [0,1].map(i=>'<label><input type="checkbox" id="'+side+i+key+'" aria-label="条件'+side+'の'+(i?'人':'猫')+'の'+title+'"><span></span></label>').join('')).join('')+
+    '</div></div>'
+  return '<div class="studyBody"><div class="studyInputs">'+
+    '<label>実験の起点<select id="studySource"><option value="fresh">初期の庭</option><option value="current">現在の庭をコピー</option></select></label>'+
+    '<label>猫<select id="studyCat">'+opts(actors.filter(a=>a.cat))+'</select></label>'+
+    '<label>人<select id="studyMan">'+opts(actors.filter(a=>!a.cat))+'</select></label>'+
+    '<label>期間<select id="studyTurns">'+[60,240,600,1200,3600].map(n=>'<option value="'+n+'">'+nfmt(n)+'手</option>').join('')+'</select></label></div>'+
+    '<div class="seedLine"><label for="studySeeds">シード</label><input id="studySeeds" type="text" maxlength="160" autocomplete="off" spellcheck="false"><small>空白か読点で最大12個</small></div>'+
+    '<div id="startNote" class="muted"></div><div class="gardens">'+card('A')+card('B')+'</div>'+
+    '<div class="studyFoot"><div><b id="differences"></b><small id="studyPlan"></small></div>'+
+    (prior?'<button id="studyLast">前の結果</button>':'')+'<button id="studyStart" class="primary">実験を始める</button></div>'+
+    '<div id="studyError" role="alert"></div></div>'
+}
+function studySubjects(actors,c){
+  return [c.cat,c.man].map(id=>portrait(actors[id])+actors[id].name)
+}
+function studyChange(actors,c){
+  const changes=[]
+  for(const [i,id] of [c.cat,c.man].entries()){
+    for(const [k,title] of Object.entries(switches)){
+      if(c.A[i][k]!==c.B[i][k])changes.push(actors[id].name+'の'+title+'を'+(c.B[i][k]?'オン':'オフ'))
+    }
+  }
+  return changes.length?'Bで'+changes.join('、'):'AとBは同じ条件'
+}
+function ratePanel(side,stat){
+  return '<div class="condition '+side+'"><b>条件 '+side+'</b><strong>'+pctStudy(stat.rate)+'</strong>'+
+    '<span>猫から '+stat.cat+'回 ／ '+stat.opportunities+'機会</span></div>'
+}
+function studyReport(result){
+  const {config:c,rows,start,branch}=result,actors=rows[0].frames[0].scene[0].frame.actors
+  const A=summarize(rows.map(r=>r.A)),B=summarize(rows.map(r=>r.B))
+  const line=(label,fn)=>'<tr><th scope="row">'+label+'</th><td>'+fn(A)+'</td><td>'+fn(B)+'</td></tr>'
+  const time=k=>s=>s[k]==null?'未到達':s[k].toFixed(1)+'手 <small>（'+s[k+'N']+'/'+rows.length+'）</small>'
+  const pair=actors[c.cat].name+' と '+actors[c.man].name
+  const title=(branch==null?'初期の庭':'世界'+(branch+1)+'・T '+start+'のコピー')+'　／　'+rows.length+'シード × 各'+nfmt(c.turns)+'手'
+  const perSeed=s=>pctStudy(ratio(s.cat,s.opportunities))+' <small>（'+s.cat+'/'+s.opportunities+'）</small>'
+  return '<div class="studyBody"><div class="row"><b>'+pair+'</b><small>'+title+'</small></div>'+
+    '<div class="studyHeading">'+studyChange(actors,c)+'</div><div class="gardens rates">'+ratePanel('A',A)+ratePanel('B',B)+'</div>'+
+    '<table class="summaryTable"><thead><tr><th>対象のふたり</th><th>条件 A</th><th>条件 B</th></tr></thead><tbody>'+
+    line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
+    line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
+    line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
+    '<details class="how"><summary>集計方法と実験条件</summary><p>猫がこの人に「触れる」を選べた手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。</p>'+
+    '<p>平均手数は実験開始後にその接触が起きたシードだけで計算し、括弧に到達数を示します。予測誤差は全手の予測報酬と実際の報酬の差の絶対値を平均した値です。</p>'+
+    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
+    '<p>各シードで、両条件に同じ初期状態と抽選値を使います。対象以外の個体も自分で動きます。差が出た理由はこの集計だけでは決まりません。</p></details>'+
+    '<div class="row studyActions"><button id="studyEdit">条件を変える</button><button id="studyCSV">CSVに保存</button></div>'+
+    '<h3>ふたりの行動が分かれた手</h3><div class="seedResult caption"><span>シード</span><span>A　猫から</span><span>B　猫から</span><span>庭を比べる</span></div>'+
+    rows.map((r,i)=>'<button class="seedResult" id="inspectSeed'+i+'"><b>'+r.seed+'</b><span>'+perSeed(r.A)+'</span><span>'+perSeed(r.B)+'</span>'+
+      '<span>'+(r.difference?'＋'+r.difference+'手':'差なし・最後')+'　›</span></button>').join('')+
+    '<p class="muted">対象の行動、位置、接触相手のいずれかが初めて違った手を開けます。画面を閉じても直近の結果を見返せます。終了前に必要な結果をCSVに保存してください。</p></div>'
+}
+function outcomeScale(choice,value){
+  return '<div class="scale" aria-hidden="true"><i style="left:'+choice.low*100+'%;width:'+choice.prob*100+'%"></i>'+
+    '<u style="left:'+value*100+'%"></u></div><div class="rangeText">'+actions[choice.act]+'　'+pctStudy(choice.prob)+'　<span>'+choice.low.toFixed(5)+' 〜 '+choice.high.toFixed(5)+'</span></div>'
+}
+function studyFrame(row,reader,index){
+  const {i,scene,options}=row.frames[index],focus=row.focus
+  const f=scene[0].frame,d=clock(f.tick)
+  const id=reader<0?focus:reader,choice=options.find(o=>o.id===id)
+  const card=(side,index)=>{
+    const snap=scene[index].frame
+    const view=reader<0?still(snap,id):personalStill(snap,id)
+    return '<div class="garden '+(index?'trial':'source')+'"><div class="row"><b>条件 '+side+'</b><span>'+snap.actors[id].name+'　'+labelOf(snap.actors[id])+'</span></div>'+view+
+      (choice?outcomeScale(choice[side],choice.value):'')+
+      (reader<0?'':'<div class="details">'+clues(snap,reader)+'</div>')+'</div>'
+  }
+  return '<div class="row studyHeading"><b>シード '+row.seed+'　＋'+i+'手'+(index===row.index?(row.difference?'　行動に差':'　最終ターン'):'')+'</b><small>'+d.day+'日目 '+d.time+'　T '+f.tick+'</small></div>'+
+    '<div class="gardens">'+card('A',0)+card('B',1)+'</div>'+
+    (choice?'<p class="drawNote">両方の抽選値は <b>'+choice.value.toFixed(5)+'</b>。縦線が抽選値、色の帯が選ばれた行動の範囲です。</p>':'')
+}
+
+
+
+
+
+
+
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={manual:false,grid:false,ears:false,view:false,tool:''}
@@ -1374,6 +1714,7 @@ function draw(){
   for(const id of ['grid','view','ears'])$(id).classList.toggle('on',ui[id])
   $('edit').textContent=ui.tool?'編集を終了':'庭を編集'
   $('edit').disabled=m
+  $('study').disabled=m
   $('editbar').hidden=!ui.tool
   if(ui.tool)$('editbar').innerHTML=Object.entries({...types,move:'選択個体を移す',sound:'物音',erase:'片付ける'}).map(([k,t])=>'<button class="'+(ui.tool===k?'on':'')+'" data-tool="'+k+'">'+t+'</button>').join('')
   const d=a.nn.lastDream
@@ -1381,7 +1722,7 @@ function draw(){
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。':
     a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。'
   $('profile').innerHTML='<div class="row person"><h2>'+a.name+'</h2><span class="tag">'+a.label+'</span></div>'+
-  '<div class="status">'+(m?'手動':a.mind.learn?'AI 学習中':'学習を固定')+'　·　'+labelOf(a)+'</div>'+
+  '<div class="status">'+(m?'手動':!a.mind.learn?'学習を固定':a.mind.online!==false?'AI 学習中':a.mind.dream?'夢だけで学習':'学習を固定')+'　·　'+labelOf(a)+'</div>'+
   meter('空腹',a.h,'#da9a43')+meter('疲れ',a.f,'#8871a7')+meter(a.cat?'甘えたい':'触れたい',a.s,'#de806c')+meter('緊張',a.body.stress)+
   '<div class="numbers"><div><b>'+a.contacts+'</b><small>キャッチ</small></div><div><b>'+nfmt(a.nn.updates)+'</b><small>学習ターン</small></div><div><b>'+nfmt(a.nn.dreams)+'</b><small>夢の再学習</small></div></div><div class="brief">'+desc+'</div>'
   const key=m?'manual':w.events.slice(0,3).map(e=>e.n+e.text+(e.t<hist.earliest)).join()
@@ -1432,6 +1773,7 @@ function show(title,html){
   $('panel').scrollTop=0
 }
 function closePanel(resume=reopen){
+  stopStudy()
   reader=-1;changeReader=null
   stopClip();$('panel').close();setplay(resume)
 }
@@ -1519,7 +1861,7 @@ function lab(){
   let text='<p class="muted">この個体だけを変更します。行動を変える前に日記から分岐すると、元の世界と見比べられます。</p>'
   text+='<h3>性格と身体</h3><div class="opts">'+slider('traits','desire','接触への欲求',0,2,.01)+slider('traits','conflict','自己像との葛藤',0,1,.01)+slider('traits','care','接触の感じやすさ',0,2,.01)+slider('body','stress','緊張',0,1,.01)+'</div>'
   text+='<h3>知能と学習</h3><div class="opts">'+slider('mind','rate','学習率',.001,.06,.001)+slider('mind','gamma','将来の重み',0,.98,.01)+slider('mind','plan','世界モデルの重み',0,1.5,.01)+slider('mind','temp','探索の温度',.04,.8,.01)+slider('mind','memory','経験の件数',4,64,1)+slider('mind','vision','視野の半径',2,9,1)+'</div>'
-  text+='<div class="row">'+[['mind','learn','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ']].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]?'checked':'')+'>'+n+'</label>').join('')+'</div>'
+  text+='<div class="row">'+[['mind','learn','学習全体'],['mind','online','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ']].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]!==false?'checked':'')+'>'+n+'</label>').join('')+'</div>'
   text+='<h3>ネットワーク構造</h3><label>隠れ層の幅　<select id="width">'+[8,12,24,40].map(n=>'<option '+(n===a.nn.q.a.length?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p class="muted">幅を変えると、この個体の２つのNNと学習用の経験を初期化します。身体と場所の記憶は残ります。</p><div class="row"><button id="apply" class="primary">変更を適用</button></div>'
   show(a.name+'の研究室',text)
   $('content').querySelectorAll('input[type=range]').forEach(el=>el.oninput=()=>el.previousElementSibling.textContent=el.value)
@@ -1863,28 +2205,42 @@ function compareGardens(){
 btn('compare',()=>compareGardens())
 
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
 function download(){
   const name=$('savename').value.trim().replace(/\.json$/i,'').replace(/[\\/:*?"<>|]/g,'-')||defaultName()
-  const b=new Blob([JSON.stringify(hist.w)],{type:'application/json'})
+  saveBlob(name+'.json',new Blob([JSON.stringify(hist.w)],{type:'application/json'}))
+}
+function saveBlob(name,b){
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(b);a.download=name+'.json'
+  a.href=URL.createObjectURL(b);a.download=name
   $('panel').appendChild(a);a.click();a.remove()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 btn('file',()=>{
   const n=savedScenes(hist.w).length
-  show('世界を保存・読込','<p>第'+hist.w.tick+'ターンの世界と全員の学習状態、日記、大切な場面（'+n+'件）、直前から分岐できる記録（'+hist.w.origins.length+'ターン分）を保存します。比較画面の記録は分岐先に残ります。２つの庭を続けて遊ぶには切り替えて別名で保存してください。</p>'+
+  const w=hist.w
+  const seedLabel=w.rng==='split'?'初期シード '+w.seed:'旧版の乱数方式'
+  show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
+    '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<h3>保存した庭を開く</h3><p>通常の巻き戻しは読込時点から始まります。v0.1.xとv0.2.0も読めます。旧版の思い出に分岐用の学習状態はありません。</p>'+
-    '<div class="row"><button id="load">JSONを読み込む</button></div><p class="note">読込と新しい庭の作成では現在の世界と分岐を置き換えます。</p><div class="row"><button id="new">同じ初期状態に戻す</button><button id="random">違う種で始める</button></div>')
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>以前の庭は旧版の乱数方式で再開します。</small></div>'+
+    '<h3>シードを指定して始める</h3><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
+    '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
+    '<div class="row"><button id="random">ランダムで開始</button><button id="legacy">旧版の庭（447）</button></div>')
+  $('gardenSeed').value=String(w.rng==='split'?w.seed:447)
   btn('export',download)
   btn('load',()=>$('upload').click())
-  btn('new',()=>replaceWorld(create()))
+  btn('new',()=>{
+    let seeds
+    try{seeds=parseSeeds($('gardenSeed').value)}catch(e){alert(e.message);return}
+    if(seeds.length!==1){alert('庭を作るときはシードを１つだけ指定してください。');return}
+    replaceWorld(create(seeds[0]))
+  })
   btn('random',()=>replaceWorld(create(Math.floor(Math.random()*4294967296))))
+  btn('legacy',()=>replaceWorld(create(447,'legacy')))
 })
 function replaceWorld(w){
   if(!confirm('現在の世界と比較用の世界を置き換えますか？'))return
@@ -1902,6 +2258,96 @@ $('upload').onchange=async()=>{
   }catch{alert('読み込めませんでした。元の世界を保持しています。縁側日和の保存JSONを指定してください。')}
   finally{$('upload').value=''}
 }
+let studyTimer=null,studyResult=null,draft=studyDefaults()
+function stopStudy(){clearInterval(studyTimer);studyTimer=null}
+function studySetup(){
+  const w=hist.w
+  reader=-1
+  show('比較実験',studyForm(w.actors,studyResult))
+  $('panel').classList.toggle('wide',true)
+  const fields={studyMan:'man',studyCat:'cat',studyTurns:'turns',studySource:'source'}
+  for(const [name,key] of Object.entries(fields)){
+    $(name).value=String(draft[key])
+    $(name).onchange=()=>{draft[key]=key==='source'?$(name).value:+$(name).value;refresh()}
+  }
+  $('studySeeds').value=draft.seeds.join(', ')
+  for(const side of ['A','B'])for(let i=0;i<2;i++)for(const k of Object.keys(switches)){
+    const field=$(side+i+k)
+    field.checked=draft[side][i][k]
+    field.onchange=()=>{draft[side][i][k]=field.checked;refresh()}
+  }
+  function refresh(){
+    const labels=studySubjects(w.actors,draft)
+    for(const side of ['A','B'])labels.forEach((html,i)=>$('subject'+side+i).innerHTML=html)
+    $('differences').textContent=studyChange(w.actors,draft)
+    $('startNote').textContent=draft.source==='fresh'?'シードごとに初期の庭を２つ用意します。今の庭は停止したままです。':
+      'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
+    $('studyPlan').textContent='同じシードのAとBは、同じ抽選値を使います。'
+  }
+  refresh()
+  if(studyResult)btn('studyLast',studyResults)
+  btn('studyStart',()=>{
+    try{draft.seeds=parseSeeds($('studySeeds').value)}catch(e){$('studyError').textContent=e.message;return}
+    launchStudy(JSON.parse(JSON.stringify(draft)))
+  })
+}
+function launchStudy(config){
+  const w=hist.w,total=config.seeds.length*config.turns
+  const result={config,start:config.source==='current'?w.tick:0,branch:config.source==='current'?w.branch:null,rows:[]}
+  const batch=runStudy(w,config)
+  show('比較実験　／　実行中','<div class="running">'+pairPortrait(w.actors[config.cat],w.actors[config.man],false)+
+    '<h3 id="progressTitle"></h3><progress id="progress" max="'+total+'" value="0"></progress><p id="progressNote"></p>'+
+    '<button id="abortStudy">中止して条件に戻る</button></div>')
+  let done=0
+  function progress(){
+    const i=Math.min(config.seeds.length-1,Math.floor(done/config.turns))
+    $('progressTitle').textContent='シード '+config.seeds[i]+'　（'+(i+1)+' / '+config.seeds.length+'）'
+    $('progress').value=done
+    $('progressNote').textContent='両方の庭で '+nfmt(done)+' / '+nfmt(total)+' 手を計算'
+  }
+  progress()
+  btn('abortStudy',()=>{stopStudy();studySetup()})
+  studyTimer=setInterval(()=>{
+    if(document.hidden)return
+    const start=Date.now()
+    for(let n=0;n<24;n++){
+      const item=batch.next()
+      if(item.done){
+        stopStudy();studyResult=result;studyResults();return
+      }
+      done++
+      if(item.value)result.rows.push(item.value)
+      if(Date.now()-start>=22)break
+    }
+    progress()
+  },12)
+}
+function studyResults(){
+  reader=-1
+  const result=studyResult
+  show('比較実験　／　結果',studyReport(result))
+  $('panel').classList.toggle('wide',true)
+  btn('studyEdit',studySetup)
+  btn('studyCSV',()=>saveBlob('engawa-experiment-T'+result.start+'-'+result.config.seeds[0]+'.csv',
+    new Blob([studyCSV(result)],{type:'text/csv;charset=utf-8'})))
+  result.rows.forEach((r,i)=>btn('inspectSeed'+i,()=>{
+    const scroll=$('panel').scrollTop
+    let index=r.index
+    show('比較実験　／　庭を比べる','<div class="comparison">'+readers()+'<div id="studyScene"></div><div class="row"><button id="studyPrev">１手前</button><button id="studyBack">結果に戻る</button><button id="studyNext">１手後</button></div></div>')
+    $('panel').classList.toggle('wide',true)
+    changeReader=()=>{
+      $('studyScene').innerHTML=studyFrame(r,reader,index)
+      $('studyPrev').disabled=index===0
+      $('studyNext').disabled=index===r.frames.length-1
+    }
+    btn('studyPrev',()=>{if(index>0)index--;changeReader()})
+    btn('studyNext',()=>{if(index<r.frames.length-1)index++;changeReader()})
+    changeReader()
+    btn('studyBack',()=>{studyResults();$('panel').scrollTop=scroll})
+  }))
+}
+btn('study',()=>studyResult?studyResults():studySetup())
+
 tabs();draw();schedule()
 
 })();

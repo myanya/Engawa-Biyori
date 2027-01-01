@@ -14,7 +14,7 @@ const sizes=[[768,1024],[1024,768],[820,1180],[1180,820],[834,1112],[1112,834],
 function check(condition,message){
   if(!condition)throw Error(message+' ('+frame.width+'×'+frame.height+')')
 }
-function run(){
+async function run(){
   const d=frame.contentDocument
   const one=s=>d.querySelector(s),click=s=>one(s).click(),box=b=>b.getBoundingClientRect()
   const time=()=>one('#tick').textContent
@@ -47,7 +47,7 @@ function run(){
   click('[data-agent="1"]')
   const initial=time()
   rotate((w,h)=>{
-    targets('#manual,#log,#file,#play,[data-agent]',h)
+    targets('#manual,#log,#file,#study,#play,[data-agent]',h)
     check(time()===initial&&one('#play').textContent.includes('再生'),'停止状態')
   })
   click('#manual')
@@ -66,11 +66,42 @@ function run(){
   check(one('#play').textContent.includes('停止'),'日記から観察に復帰')
   click('#play')
   click('#file')
-  rotate((w,h)=>targets('#export,#load,#close',h))
+  rotate((w,h)=>targets('#export,#load,#gardenSeed,#new,#legacy,#random,#close',h))
   click('#close')
+  const beforeStudy=time()
+  click('#study')
+  rotate((w,h)=>{
+    targets('#studySource,#studySeeds,#studyTurns,#studyCat,#studyMan,.toggleTable input,#studyStart,#close',h)
+    check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'比較実験の横幅')
+  })
+  click('#B0dream')
+  check(one('#differences').textContent.includes('同じ条件'),'同じ条件を表示')
+  click('#B0dream')
+  one('#studySeeds').value='447'
+  click('#studyStart')
+  for(let i=0;i<200&&!one('#inspectSeed0');i++)await new Promise(resolve=>setTimeout(resolve,80))
+  check(one('#inspectSeed0')?.textContent.includes('＋66手'),'初めて行動が異なった手')
+  rotate((w,h)=>{
+    targets('#studyCSV,#studyEdit,#close',h)
+    check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'実験結果の横幅')
+  })
+  click('#inspectSeed0')
+  check(one('#studyScene').textContent.includes('0.34290'),'同一の抽選値')
+  for(const id of [-1,0,2,1]){
+    click('[data-reader="'+id+'"]')
+    rotate((w,h)=>{
+      targets('[data-reader],#studyPrev,#studyNext,#studyBack,#close',h)
+      check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'実験場面の横幅')
+      check(one('#studyScene').textContent.includes('T 66'),'比較の時刻')
+    })
+  }
+  click('#studyPrev');check(one('#studyScene').textContent.includes('T 65'),'１手前')
+  click('#studyNext');click('#studyBack');click('#studyEdit');click('#studyStart')
+  click('#abortStudy');click('#close')
+  check(time()===beforeStudy,'比較実験は本編の時間を進めない')
   // Use a new garden solely inside this test document.
   frame.contentWindow.confirm=()=>true
-  click('#file');click('#new')
+  click('#file');click('#legacy')
   for(let i=0;i<130;i++)click('#step')
   const then=time()
   click('#log')
@@ -165,8 +196,8 @@ function run(){
   check(time()===sourceTime&&one('#play').textContent.includes('再生'),'元の庭を保持')
   return 'PASS　'+sizes.length+'画面サイズで確認'
 }
-frame.onload=()=>{
-  try{result.textContent=run()}
+frame.onload=async()=>{
+  try{result.textContent=await run()}
   catch(e){result.textContent='FAIL　'+e.message}
   document.title=result.textContent
 }

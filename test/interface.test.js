@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {execFileSync} from 'node:child_process'
-function boot(){
+function boot(legacy=true){
  execFileSync(process.execPath,['build.js'])
  const html=readFileSync('engawa.html','utf8')
  const version=JSON.parse(readFileSync('package.json','utf8')).version
@@ -35,6 +35,8 @@ function boot(){
  const env={document,setInterval,clearInterval:id=>timers.delete(id),setTimeout:()=>{},clearTimeout:()=>{},
   confirm:()=>true,alert:t=>alerts.push(t),Blob,URL}
  runInNewContext(html.split('<script>')[1].split('</script>')[0],env)
+ // v0.2.1's regression scenarios refer to exact turns on the shared stream.
+ if(legacy){click('file');click('legacy');click('play')}
  return {$,click,cb,handlers,timers,downloads,alerts,dispatch}
 }
 test('offline bundle: initialization, pause, takeover, diary, time travel, settings and return',()=>{
@@ -286,4 +288,52 @@ test('free fork stops on the preceding turn even when a different reader opened 
  assert.match($('elapsed').textContent,/T 13/)
  click('returnSource')
  assert.match($('tick').textContent,/20/)
+})
+test('isolated learning panel: experiment, read both views, CSV, cancel, and leave the live JSON unchanged',async()=>{
+ const {$,click,cb,dispatch,downloads,timers}=boot(false)
+ click('play')
+ const save=async()=>{click('file');$('savename').value='test';click('export');click('close');return downloads.at(-1).blob.text()}
+ const before=await save()
+ click('study')
+ assert.equal($('B0dream').checked,false)
+ assert.equal($('A0dream').checked,true)
+ $('studySeeds').value='447,447';click('studyStart')
+ assert.match($('studyError').textContent,/重複/)
+ $('studySeeds').value='447';click('studyStart')
+ assert.equal(timers.size,1)
+ for(let i=0;i<300&&timers.size;i++)cb()
+ assert.equal(timers.size,0)
+ assert.match($('content').html,/＋66手/)
+ click('inspectSeed0')
+ assert.match($('studyScene').html,/0.34290/)
+ dispatch({reader:'0'})
+ click('studyPrev');assert.match($('studyScene').html,/T 65/)
+ click('studyNext');assert.match($('studyScene').html,/T 66/)
+ dispatch({reader:'3'})
+ assert.doesNotMatch($('studyScene').html,/0.34290/)
+ click('studyBack');click('studyCSV')
+ assert.ok(downloads.at(-1).name.endsWith('.csv'))
+ assert.match(await downloads.at(-1).blob.text(),/447,A,240,ミケ,田中さん/)
+ click('studyEdit')
+ $('studySource').value='current';$('studySource').onchange()
+ click('studyStart');cb();click('abortStudy')
+ assert.equal(timers.size,0)
+ click('studyStart');cb();click('close')
+ assert.equal(timers.size,0)
+ assert.ok(await save()===before)
+})
+test('new seeds, including zero, are displayed and saved, with an explicit legacy garden option',async()=>{
+ const {$,click,downloads,alerts}=boot(false)
+ click('file');assert.equal($('gardenSeed').value,'447')
+ $('gardenSeed').value='-1';click('new')
+ assert.equal(alerts.length,1)
+ $('gardenSeed').value='0';click('new')
+ click('step');click('file')
+ assert.equal($('gardenSeed').value,'0')
+ $('savename').value='zero';click('export')
+ const w=JSON.parse(await downloads[0].blob.text())
+ assert.equal(w.rng,'split')
+ assert.equal(w.seed,0)
+ click('legacy');click('file')
+ assert.match($('content').html,/旧版の乱数方式/)
 })

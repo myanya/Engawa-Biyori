@@ -1,17 +1,39 @@
 // Two independent regressors per individual. Dense tanh layer, linear outputs.
 // No shared weights, framework, online service, or engine-specific serialization.
 export const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
-export function random(w){
-  let a=w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
-  return a/4294967296
+// Simulation draws are addressed by their purpose, individual, turn and slot.
+// No cursor is shared between decisions. The branch number is deliberately
+// absent, so both sides of an experiment use the same draws.
+const streams={weights:1,action:2,recall:3,alternative:4,environment:5}
+function mix32(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d)
+  x=Math.imul(x^(x>>>15),0x846ca68b)
+  return (x^(x>>>16))>>>0
+}
+export function drawAt(seed,stream,id,turn,slot=0){
+  const domain=streams[stream]
+  if(!Number.isInteger(domain))throw Error('unknown simulation stream')
+  let x=mix32(seed+Math.imul(domain,0x9e3779b9))
+  x=mix32(x+Math.imul(id+1,0x85ebca6b))
+  x=mix32(x+Math.floor(turn/4294967296))
+  x=mix32(x+(turn>>>0))
+  return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
+}
+export function random(w,stream,id,turn,slot){
+  if(w.rng==='split')return drawAt(w.seed,stream,id,turn,slot)
+  // Older saves use the cursor that was actually saved with their networks.
+  w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
+  return w.seed/4294967296
 }
 export const FEATURE_COUNT=27
-function net(w,width,count){
-  const row=(n,k)=>[...Array(n)].map(()=>k*(random(w)*2-1))
+function net(next,width,count){
+  const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
-export function brain(w,width){
-  return {q:net(w,width,1),world:net(w,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+export function brain(w,width,id){
+  let slot=0
+  const next=()=>random(w,'weights',id,w.tick,slot++)
+  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){
@@ -54,19 +76,21 @@ export function train(a,sample,scale=1){
 export function update(w,a,e,asleep){
   if(!a.mind.learn)return
   const nn=a.nn
-  train(a,e)
-  nn.updates++
+  if(a.mind.online!==false){
+    train(a,e)
+    nn.updates++
+  }else if(!a.mind.dream)return
   nn.buffer.push(e)
   while(nn.buffer.length>a.mind.memory)nn.buffer.shift()
   if(!asleep||!a.mind.dream)return
   // Sleep replays a real transition; the alternative is an estimate, not a newly observed reward.
   let v=nn.buffer.map(s=>.15+Math.abs(s.y[0]))
-  let u=random(w)*v.reduce((x,y)=>x+y,0)
+  let u=random(w,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
   const m=nn.buffer[v.findIndex(b=>(u-=b)<=0)]||e
   train(a,m,.55)
   nn.dreams++
   const others=m.alternatives.filter(c=>c.k!==m.action)
-  const alt=others[Math.floor(random(w)*others.length)]
+  const alt=others[Math.floor(random(w,'alternative',a.id,w.tick)*others.length)]
   nn.lastDream={tick:w.tick,source:m.tick,k:m.action,r:m.y[0],peer:m.peer,
     alternative:alt?{k:alt.k,r:prediction(a,alt.x).model[0]}:null}
 }

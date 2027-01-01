@@ -8,8 +8,9 @@ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
-export function create(seed=447){
-  const w={format:'engawa-5',branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+export function create(seed=447,rng='split'){
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295||!['split','legacy'].includes(rng))throw Error('invalid garden seed')
+  const w={format:'engawa-6',rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -18,7 +19,7 @@ export function create(seed=447){
     const a={id:i,cat:i<2,name,label,x,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
      body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
      mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
-     nn:brain(w,12),memory:{},contacts:0,init:0,last:null}
+     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null}
     w.actors.push(a)
   }
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
@@ -119,8 +120,8 @@ export function choices(w,a,manual=false){
   for(const e of list)e.prob/=total
   return list
 }
-function sampleChoice(w,list){
-  let u=random(w)
+function sampleChoice(w,list,id){
+  let u=random(w,'action',id,w.tick+1)
   for(const e of list)if((u-=e.prob)<=0)return e
   return list[list.length-1]
 }
@@ -225,18 +226,20 @@ export function originFor(w,e){
 export function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
-  const past={format:w.format,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={format:w.format,rng:w.rng,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
   return {...clone(past),origins}
 }
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
-export function step(w,control={}){
+export function step(w,control={},measure=null){
   const people=w.actors
   const moments=[],priorSerial=w.serial
-  const pending=pendingMoments(w)
-  const prior=pending||w.naps.length<2?beforeTurn(w):null
+  // Batch experiments run the identical policy and learning updates without
+  // building a second album of checkpoints for every transient world.
+  const pending=!measure&&pendingMoments(w)
+  const prior=!measure&&(pending||w.naps.length<2)?beforeTurn(w):null
   if(pending){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -244,7 +247,7 @@ export function step(w,control={}){
   const before=people.map(a=>{
     const obs=sense(w,a);remember(w,a,obs)
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
-    let c=sampleChoice(w,list)
+    let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0)
     return {a,c,list,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
@@ -276,6 +279,7 @@ export function step(w,control={}){
       if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
     }
   }
+  const previous=w.pairs
   w.pairs=pairs
   let samples=[]
   for(const b of before){
@@ -328,7 +332,7 @@ export function step(w,control={}){
   }
   let frame
   const napCount=w.naps.length
-  if(w.serial!==priorSerial){
+  if(!measure&&w.serial!==priorSerial){
     // A simultaneous turn has one resolved view, even with several events.
     frame=captureFrame(w)
     for(const e of w.events){
@@ -340,13 +344,14 @@ export function step(w,control={}){
     }
     storeMoments(w,moments,frame)
   }
-  if(moments.length||w.naps.length!==napCount){
+  if(!measure&&(moments.length||w.naps.length!==napCount)){
     // Use the same numeric representation (including signed zero) before
     // and after a save. Simultaneous milestones share one checkpoint.
     w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
-  recordOutcome(w,frame)
+  if(measure)measure(w,before,previous)
+  else recordOutcome(w,frame)
   return w
 }
 export function edit(w,i,type,x,y){
@@ -378,7 +383,7 @@ export function edit(w,i,type,x,y){
 }
 export function resizeBrain(w,i,n){
   if(![8,12,24,40].includes(n))throw Error('width')
-  const a=w.actors[i];a.nn=brain(w,n);a.last=null
+  const a=w.actors[i];a.nn=brain(w,n,i);a.last=null
   note(w,'edit',a.name+'のNNを作り直した。',[i])
 }
 // Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
