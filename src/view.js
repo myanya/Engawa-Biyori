@@ -1,3 +1,4 @@
+import {bookArt} from './shops.js'
 import {keeper,awayLabels,bedNames} from './life.js'
 import {drawPose,stage,poseNames} from './poses.js'
 import {W,H,sense,visible,actionName,clock,levelAt} from './sim.js'
@@ -61,12 +62,13 @@ export function cushion(i){
     '<use href="#paw" x="-10" y="-10" width="20" height="20" color="#fff9e8" stroke="none"/></g>'
 }
 export function awayArt(a,attrs='class="board"'){
+  if(a.id===3)return bookArt(a,attrs)
   const x=a.away==='shop'||a.bag?774:6,y=a.away==='road'?516:4
   return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>田中さん　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
 }
 function inset(a){
-  return '<g data-who="2" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
-    awayArt(a,'width="336" height="224"')+'<text text-anchor="middle" font-size="29" font-weight="bold" x="168" y="264" fill="#214940">田中さん ・ '+awayLabels[a.away]+'</text></g>'
+  return '<g data-who="'+a.id+'" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
+    awayArt(a,'width="336" height="224"')+'<text text-anchor="middle" font-size="29" font-weight="bold" x="168" y="264" fill="#214940">'+a.name+' ・ '+awayLabels[a.away]+'</text></g>'
 }
 export function scene(w,chosen,ui={}){
   const pov=ui.recorded
@@ -156,7 +158,7 @@ export function scene(w,chosen,ui={}){
         '</title><use href="#heart" x="'+(hx-size/2)+'" y="'+(hy-size/2)+'" width="'+size+'" height="'+size+'"/></g>')
     }
   }
-  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&w.actors[keeper].away&&chosen===keeper?inset(base):''
+  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&base.away?inset(base):''
   return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+windowArt+'</svg>'
 }
 export function still(w,selected,partner,zoom=false){
@@ -171,7 +173,7 @@ export function meter(title,v,color='#428474'){
   const percent=Math.round(100*Math.max(0,Math.min(1,v)))
   return '<div class="meter"><span>'+title+'</span><div class="track"><div style="background:'+color+';width:'+percent+'%"></div></div><span>'+percent+'%</span></div>'
 }
-const evtName={depart:'出勤',wage:'仕事',buy:'買い物',foot:'足音',return:'帰宅',nest:'寝床',spotted:'目撃',skip:'お休み',gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
+const evtName={daily:'暮らし',depart:'出勤',wage:'仕事',buy:'買い物',foot:'足音',return:'帰宅',nest:'寝床',spotted:'目撃',skip:'お休み',gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 export function entry(e,earliest,saved=false,life=false){
   const date=clock(e.t),preserved=e.t<earliest&&saved
   const mark=preserved?'<span class="triangle">▶</span>':'›'

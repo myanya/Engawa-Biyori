@@ -90,7 +90,7 @@ test('opportunities require a legal selected partner, excluding ongoing touches,
  assert.ok(Number.isFinite(pooled.error))
 })
 test('paired run shows the same draw at the first different decision and agrees with the live policy',()=>{
- const c=studyDefaults(),w=create(5)
+ const c=studyDefaults(),w=create(5,0)
  const rows=trial(w,c),r=rows[1],sample=r.frames[r.index]
  assert.deepEqual(rows.map(r=>r.difference),[null,62,112,84,12])
  assert.equal(rows[0].frames.at(-1).i,c.turns)

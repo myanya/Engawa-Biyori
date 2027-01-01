@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.5.1 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.5.2 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -497,6 +497,14 @@ dialog.wide{width:min(1000px,94vw)}
  .dayTitle,.dayDetail,.dayEnd{flex-wrap:wrap}.dayKeys{gap:5px 10px}
  .dayEnd button{min-width:40%}.dayDetail span{text-align:left}
 }
+.bookhead{display:flex;flex-wrap:wrap;justify-content:space-between;background:#ebf0e3;color:#245949;padding:13px;border-radius:10px;gap:7px}
+.snapRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.snapRow button{padding:6px 3px;color:#714522;background:#fcf2df;border-color:#e8d4b0}
+.snapRow small{display:block;color:#885936}
+.snapRow span{grid-column:1/-1}
+#gardenMode{max-width:100%;font-size:14px}
+#controls .activities{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}
+.activities button{flex:auto;font-size:12px}
 </style>
 </head>
 <body>
@@ -514,7 +522,7 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.5.1</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.5.2</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="sharedBeds">庭の寝床</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -547,7 +555,7 @@ dialog.wide{width:min(1000px,94vw)}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.5.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.5.2　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -580,7 +588,7 @@ function drawAt(seed,stream,id,turn,slot=0){
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
 const baseInputs=45
-const FEATURE_COUNT=baseInputs+10
+const FEATURE_COUNT=baseInputs+10+4
 function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(baseInputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
@@ -591,7 +599,7 @@ function brain(w,width,id){
   // Append household inputs after drawing the existing weights. Adding a
   // new situation must not reshuffle the policy for an ordinary morning.
   const q=net(next,width,1),world=net(next,width,6)
-  for(const n of [q,world])for(const row of n.a)while(row.length<FEATURE_COUNT)row.push(.19*(next()*2-1))
+  for(const end of [55,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
   return {q,world,updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
@@ -766,7 +774,7 @@ function lifeStep(w,record){
       unpack(w)
       add('return','田中さんが帰ってきた。')
     }
-  }else if(!a.away&&shifts.some(s=>t%dayTurns===s+74)){
+  }else if(!a.away&&(!h.tier||Math.floor(t/dayTurns)%3!==2)&&shifts.some(s=>t%dayTurns===s+74)){
     h.missed++;add('skip','田中さんは仕事の時間を過ぎても庭に残った。')
     return -.55
   }
@@ -801,12 +809,116 @@ function keepLife(w,e){
   if(!w.homeLog.some(v=>v.type===e.type&&v.bed===e.bed&&(e.type!=='nest'||away(v)===away(e))))w.homeLog.push(e)
 }
 
+// Each household makes its own choices. An earlier stage is also selectable
+// for paired observations of the same random draws with fewer mechanisms.
+
+const stages=['留守番の庭','ふたりの仕事']
+const jobs=['','','デザイナー','本屋の店員']
+const hobbies=['','','お茶','読書']
+const shiftsFor=id=>id===keeper?[375,900,1425]:[225,1200]
+const holiday=(id,t)=>Math.floor(t/dayTurns)%3===(id===keeper?2:1)
+const dailyCost=id=>id===keeper?1600:1200
+const hobbyCost=id=>id===keeper?260:420
+function personalFunds(id){
+ return {money:id===keeper?6500:4800,spent:0,income:0,worked:0,missed:0,late:0,until:0,arrival:0,
+  breaks:0,lastBreak:-1,expenses:0,treats:0,bought:0,shared:0,ledger:[]}
+}
+const purse=(w,id)=>id===keeper?w.home:w.home.sato
+function duty(w,a){
+ if(a.cat)return -1
+ if(!w.home.tier)return a.id===keeper?workWindow(w):-1
+ const t=w.tick+1
+ if(holiday(a.id,t))return -1
+ const d=t%dayTurns
+ const due=shiftsFor(a.id).find(n=>n<=d&&d<n+75)
+ return due===undefined?-1:d-due
+}
+function till(h,t,amount,kind){
+ h.money+=amount
+ if(amount>0)h.income+=amount
+ else h.spent-=amount
+ h.ledger.unshift({t,amount,kind,balance:h.money})
+ if(h.ledger.length>12)h.ledger.pop()
+}
+function extraMenu(w,a){
+ if(!w.home.tier||!a.away||a.id!==3)return null
+ const h=w.home.sato
+ return a.away==='work'?[16]:a.away==='shop'?(h.money>=360&&h.treats<3?[14,15]:[15]):[17]
+}
+function humanActions(w,a,obs){
+ if(!w.home.tier||a.cat||a.away||a.hand!=null)return []
+ const h=purse(w,a.id),r=[]
+ if(h.money>=hobbyCost(a.id)&&w.tick%dayTurns>=150&&(h.lastBreak<0||w.tick-h.lastBreak>=750))r.push(18)
+ if(h.treats&&obs.seen.some(b=>b.cat&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1))r.push(19)
+ return r
+}
+function humanFeatures(w,a,k,due){
+ if(!w.home.tier||a.cat)return {prior:0,x:[0,0,0,0]}
+ const h=purse(w,a.id)
+ let prior=0
+ if(a.id===3&&k===13)prior=.04+1.1*(due+1)/75-.23*a.s
+ if(a.id===3&&k===14)prior=.26-.17*h.treats
+ if(k===18)prior=-.56+.5*a.f-.2*a.s
+ if(k===19)prior=.15
+ return {prior,x:[+(k===18),+(k===19),a.id===3?Math.min(1,h.money/10000):0,
+    a.id===3&&due>=0?(due+1)/75:0]}
+}
+function townStep(w,before,record){
+ const t=w.tick,pay=[0,0,0,0]
+ if(!w.home.tier)return pay
+ for(const id of [2,3]){
+  const {a,c}=before[id],k=c.k,h=purse(w,id)
+  const log=(text,kind)=>{const e=record(w,'daily',a.name+text,[id]);e.activity=kind;return e}
+  if(t%dayTurns===0){
+   const cost=Math.min(h.money,dailyCost(id))
+   if(cost){till(h,t,-cost,'rent');h.expenses+=cost}
+  }
+  if(k===18){
+   till(h,t,-hobbyCost(id),'hobby');h.breaks++;h.lastBreak=t
+   pay[id]+=.08+.25*a.f-.22*a.s
+   log((a.y<2?'が縁側で':'が庭で')+'ひと息。'+(id===2?'温かいお茶を飲んだ。':'本を開いた。'),'hobby')
+  }
+  if(k===19){
+   const cat=w.actors[c.peer]
+   if(cat.act!==7&&Math.abs(a.x-cat.x)+Math.abs(a.y-cat.y)===1&&cat.h>.1){
+    h.treats--;h.shared++
+    pay[id]+=.34;pay[cat.id]+=.18*cat.h
+    cat.h=Math.max(0,cat.h-.25)
+    const e=log('のおやつを'+cat.name+'が食べた。','snack')
+    e.ids.push(cat.id)
+   }else pay[id]-=.025
+  }
+  if(id!==3)continue
+  if(k===13){
+   h.late=t%dayTurns-shiftsFor(id).find(n=>n<=t%dayTurns&&t%dayTurns<n+75)
+   h.until=t-h.late+150
+   a.away='work';a.hand=null;a.crouch=false
+   pay[id]+=.3-.003*h.late;log('が本屋の仕事に出かけた。','depart')
+  }else if(a.away==='work'&&t>=h.until){
+   const wage=3200-25*h.late
+   till(h,t,wage,'work');h.worked++;a.away='shop';pay[id]+=.5
+   log('が本屋の仕事を終え、'+wage.toLocaleString('ja-JP')+'円を受け取った。','wage')
+  }else if(a.away==='shop'){
+   a.away='road';h.arrival=t+10
+   if(k===14){
+    till(h,t,-360,'snack');h.treats++;h.bought++;a.bag=true;pay[id]+=.08*a.s
+    log('が猫のおやつを買った。360円。','buy')
+   }else pay[id]+=.03
+  }else if(a.away==='road'){
+   if(t>=h.arrival&&comeHome(w,a))log('が本屋から帰ってきた。','return')
+  }else if(!a.away&&!holiday(id,t)&&shiftsFor(id).some(s=>t%dayTurns===s+74)){
+   h.missed++;pay[id]-=.55;log('は本屋に行かず、庭に残った。','skip')
+  }
+ }
+ return pay
+}
+
 // A bounded record for the observer. Never passed into the networks.
 
 const blankDay=()=>({time:[0,0,0,0,0],beds:Array(9).fill(0),partners:[0,0,0,0],contacts:0,
   napped:0,ate:0,reached:0,from:0,climbed:0,away:0})
 function startDay(t){
-  return {start:t,end:t,photos:[],nap:null,people:Array.from({length:4},blankDay)}
+  return {start:t,end:t,scenes:[],photos:[],nap:null,people:Array.from({length:4},blankDay)}
 }
 function dayOK(d,t){
   const count=k=>Number.isInteger(k)&&k>=0&&k<=dayTurns*4
@@ -829,6 +941,15 @@ function noteDay(w,before,frame,snapshot){
   }
   // One snapshot every two hours, plus the first nap away from the buyer.
   if(w.tick%300===0)w.daybook.photos.push(frame||snapshot(w))
+  if(frame){
+    for(const e of w.events){
+      if(e.t!==w.tick)break
+      const kind=e.activity||e.type
+      if(!['depart','wage','buy','return','skip','snack','hobby'].includes(kind))continue
+      const id=e.ids[0]
+      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame})
+    }
+  }
   if(frame&&!w.daybook.nap&&w.actors[keeper].away&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
   w.daybook.end=w.tick
   for(const {a,wasSleeping,away,x,y} of before){
@@ -857,10 +978,13 @@ function noteDay(w,before,frame,snapshot){
 
 
 
+
 const W=11,H=8
 const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう']
+const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す']
 function actionName(a,k){
+  if(k===14&&a.id===3)return 'おやつを買う'
+  if(k===18)return a.id===2?'お茶を飲む':'本を読む'
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
   if(k===5)return a.cat?'頬を寄せる':'背を撫でる'
   return actions[k]
@@ -872,13 +996,15 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-const gardenFormat=Object.freeze({format:'engawa-8',rules:5,rng:'split'})
-function create(seed=447){
+const gardenFormat=Object.freeze({format:'engawa-9',rules:6,rng:'split'})
+function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
   const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
+  if(!Number.isInteger(tier)||!stages[tier])throw Error('invalid stage')
+  Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3)})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
@@ -998,13 +1124,14 @@ function options(w,a,obs,forced=false){
   const seen=obs.seen.includes(peer),close=seen&&withinReach(w,a,peer)
   const nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
-  const outside=lifeMenu(w,a),duty=a.id===keeper&&!outside&&workWindow(w)>=0
+  const outside=lifeMenu(w,a)||extraMenu(w,a),late=duty(w,a),onDuty=!outside&&late>=0
+  const extra=humanActions(w,a,obs)
   for(let k=0;k<actions.length;k++){
-    if(outside?!outside.includes(k):k>12&&!(k===13&&duty))continue
+    if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
-    if(k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
+    if(k===19&&!close||k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
     if(k===8&&(a.cat||raised||a.crouch))continue
     if(k===9&&(a.cat||raised||!close))continue
     if(k===10&&!raised&&!a.crouch)continue
@@ -1015,11 +1142,12 @@ function options(w,a,obs,forced=false){
     // No trace coordinates or unobserved postures enter the learning buffer.
     const o=obs.odor
     const life=lifeInputs(w,a,k,!!g.sound?.gate)
+    const daily=humanFeatures(w,a,k,late)
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x]
     // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
@@ -1027,12 +1155,12 @@ function options(w,a,obs,forced=false){
     if(k===9)prior+=.18*a.s
     if(k===5||k===11)prior+=.1*a.s
     if(raised&&k===0)prior+=.04
-    prior+=life.prior
+    prior+=life.prior+daily.prior
     if(a.cat&&g.bed?.bed!=null){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
     }
-    const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11?peer.id:null
+    const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const pred=prediction(a,x)
     opts.push({k,x,p,pred,peer:target,prior})
   }
@@ -1244,6 +1372,7 @@ function step(w,control={},measure=null){
   }
   w.tick++
   const jobPayoff=lifeStep(w,recordEvent)
+  const income=townStep(w,before,recordEvent)
   const pairs=interact(w,plans)
   gestures(w,before,pairs)
   for(const p of pairs){
@@ -1280,6 +1409,7 @@ function step(w,control={},measure=null){
       a.f=b.f+(.34-b.f)*.015
       a.s=clamp(b.s+.002*a.traits.desire)
     }
+    if(k===18)a.f=clamp(a.f-.16)
     a.body.stress*=.976
     let joy=0,conflict=0,peer=null
     for(const p of touching){
@@ -1313,7 +1443,7 @@ function step(w,control={},measure=null){
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
     const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
-    const life=a.id===keeper?jobPayoff+discovery:0
+    const life=income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
     const reward=clamp(joy-conflict+tendency+food+rest-cost+life,-1.5,1.5)
     a.last={reward,joy,conflict,food,rest,cost,tendency,life,manual:b.manual,peer,
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
@@ -1527,7 +1657,7 @@ function configurePair(w,config,side){
   }
 }
 function makeSample(live,config,seed){
-  if(config.source==='fresh')return create(seed)
+  if(config.source==='fresh')return create(seed,live?.home?.tier)
   // Only copy the causal state. No historical footage or other branch is
   // needed, and random draws after the split use the specified trial seed.
   const {traces,tick,items,actors,pairs,counts,branch,home,foot,catch:total}=live
@@ -1634,13 +1764,14 @@ function studyCSV(result){
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.5.1',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.5.2',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
       'v0.5',s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
+
 
 
 
@@ -1657,7 +1788,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||a.id===keeper&&integer(k,13,17)||(a.cat?k===12:integer(k,8,11))
+  return integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12:integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -1725,7 +1856,7 @@ function checkFrame(f,roster,keys,tick,live=false){
   valid(new Set(beds.map(o=>o.bed)).size===beds.length&&beds.every(o=>o.type==='bed'&&integer(o.bed,0,2)))
   if(f.foot)valid(f.actors[keeper].away==='road')
   for(const a of f.actors){
-    valid(a.away===undefined||a.id===keeper&&['work','shop','road'].includes(a.away)&&!a.crouch&&a.hand===null&&a.gesture===null)
+    valid(a.away===undefined||!a.cat&&['work','shop','road'].includes(a.away)&&!a.crouch&&a.hand===null&&a.gesture===null)
     valid(a.bag===undefined||a.bag===true&&a.away==='road')
     valid(typeof a.crouch==='boolean'&&typeof a.flinch==='boolean')
     if(a.cat)valid(!a.crouch&&a.hand===null&&a.gesture===null)
@@ -1810,7 +1941,7 @@ function checkAlbum(w,roster,keys){
 const lifeEvents=['depart','wage','buy','foot','return','nest','spotted','skip']
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+    ['daily','start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
   valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
   if(e.spot!==undefined)valid(locationOK(e.spot))
   if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
@@ -1839,12 +1970,35 @@ function checkEvent(e,w,roster,keys){
 function checkHome(w){
   const h=w.home,a=w.actors[keeper]
   valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
+  valid(integer(h.tier,0,stages.length-1))
+  for(const id of [2,3]){
+    const p=id===keeper?h:h.sato,who=w.actors[id]
+    valid(record(p)&&[p.money,p.income,p.spent,p.worked,p.missed,p.until,p.arrival,p.breaks,p.expenses,p.bought,p.shared].every(v=>integer(v)))
+    valid(integer(p.lastBreak,-1,w.tick)&&integer(p.treats,0,3)&&p.bought===p.treats+p.shared)
+    valid(p.spent===p.expenses+p.breaks*hobbyCost(id)+(id===2?p.beds.length*bedCost:360*p.bought))
+    valid(p.expenses<=Math.floor(w.tick/dayTurns)*dailyCost(id))
+    if(id===3){
+      valid(p.money===4800+p.income-p.spent&&integer(p.late,0,74)&&p.income>=1375*p.worked&&p.income<=3200*p.worked)
+      if(who.away==='work')valid(p.until>w.tick&&p.until<=w.tick+150&&[13,16].includes(who.act))
+      if(who.away==='shop')valid(p.until===w.tick&&who.act===16)
+      if(who.away==='road')valid(p.arrival<=w.tick+10&&[14,15,17].includes(who.act))
+    }
+    valid(list(p.ledger,0,12))
+    let balance=p.money
+    for(const row of p.ledger){
+      valid(integer(row.t,1,w.tick)&&row.balance===balance&&(
+        row.kind==='rent'&&integer(row.amount,-dailyCost(id),0)||row.kind==='hobby'&&row.amount===-hobbyCost(id)||
+        row.kind==='bed'&&id===2&&row.amount===-bedCost||row.kind==='snack'&&id===3&&row.amount===-360||
+        row.kind==='work'&&(id===2?integer(row.amount,2180,4400):integer(row.amount,1375,3200))))
+      balance-=row.amount
+    }
+  }
   valid(h.money===initialCash+h.income-h.spent&&integer(h.late,0,74)&&typeof h.quiet==='boolean')
   valid(h.income>=2180*h.worked&&h.income<=4400*h.worked)
   if(a.away==='work')valid(h.until>w.tick&&h.until<=w.tick+225&&[13,16].includes(a.act))
   if(a.away==='shop')valid(h.until===w.tick&&a.act===16)
   if(a.away==='road')valid(h.arrival<=w.tick+10&&[14,15,17].includes(a.act))
-  valid(list(h.beds,0,bedNames.length)&&h.spent===h.beds.length*bedCost)
+  valid(list(h.beds,0,bedNames.length))
   valid(h.today===h.beds.filter(b=>Math.floor(b.t/dayTurns)===Math.floor(w.tick/dayTurns)).length*bedCost)
   valid(w.items.every(o=>o.bed===undefined||o.bed<h.beds.length))
   for(const [i,b] of h.beds.entries()){
@@ -1853,12 +2007,7 @@ function checkHome(w){
     valid(list(b.cats,2)&&b.cats.every(c=>integer(c))&&b.cats[0]+b.cats[1]===b.uses)
     valid((b.sleeper===null||integer(b.sleeper,0,1))&&typeof b.witnessed==='boolean')
   }
-  valid(list(h.ledger,0,12))
-  let balance=h.money
-  for(const row of h.ledger){
-    valid(integer(row.t,1,w.tick)&&row.balance===balance&&(row.kind==='bed'?row.amount===-bedCost:row.kind==='work'&&integer(row.amount,2180,4400)))
-    balance-=row.amount
-  }
+
 }
 function checkState(w,roster,keys){
   valid(integer(w.tick)&&integer(w.seed,0,4294967295))
@@ -1869,6 +2018,11 @@ function checkState(w,roster,keys){
   if(w.daybook!==undefined){
     const d=w.daybook
     valid(dayOK(d,w.tick))
+    valid(list(d.scenes,0,32))
+    for(const s of d.scenes){
+      valid(actorID(s.id)&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
+      checkFrame(s.frame,roster,keys,s.frame.tick)
+    }
     let last=d.start-1
     for(const f of d.photos){
       valid(integer(f.tick,last+1,w.tick)&&f.tick%300===0)
@@ -2010,6 +2164,7 @@ function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.type==='daily'&&(mine||e.ids.includes(id)))return self(e.text)
   if(mine){
     if(e.type==='depart')return self('そろそろ仕事へ。行ってきます。')
     if(e.type==='wage')return self('今日の仕事がひとつ終わった。猫用品を見ていこう。')
@@ -2237,6 +2392,49 @@ function stage(w,camera,center,levelAt,focus,editor=false){
 }
 
 
+// Miniature shop interiors reuse the actual actor and a small pixel grid.
+function bookArt(a,attrs){
+ const shop=a.away==='shop',road=a.away==='road'
+ let art=''
+ const box=(x,y,w,h,c)=>{art+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#'+c+'"/>'}
+ const colors=['c45e41','4b8884','fdc576','a0ad63','b37a66','eb9761','51758b']
+ if(road){
+  box(0,0,150,100,'ffdc99')
+  box(0,68,150,32,'e3af7d')
+  for(const x of [0,95]){
+   box(x,22,55,50,'99644e');box(x+2,22,51,45,'ffedb9')
+   for(let i=0;i<6;i++)box(x-3+i*2,13+i*2,61-i*4,3,'53747a')
+   for(let i=0;i<4;i++)box(x+4+12*i,33,10,19,'7faeb0')
+  }
+  for(let x=0;x<150;x+=5)box(x,50,4,23,'b27550')
+  for(let j=0;j<16;j++)for(let y=0;y<3;y++)box((j*17)%150,60+y*5,12,9,['6a8956','839b50','a6b564'][y])
+  box(51,89,43,4,'bc8e68')
+  art+=drawPose(3,'stand',75,93,true,75)
+  if(a.bag){box(55,72,15,16,'f0c479');box(56,71,13,3,'fff1b7');box(59,77,6,6,'cf7953')}
+ }else{
+  box(0,0,150,100,'6a3a32')
+  for(let i=0;i<4;i++){
+   const y=4+i*21
+   for(let x=1,j=0;x<149;x+=shop?12:5,j++){
+    const n=(i*13+j*11)%7,h=shop?13:11+n,b=18+y-h
+    box(x,b,shop?11:4,h,colors[n]);box(x,b+2,shop?11:4,1,'ffe9a8')
+    if(shop){box(x+3,b+6,5,4,'fdf0cd');box(x+3,b+5,1,1,'fdf0cd');box(x+7,b+5,1,1,'fdf0cd')}
+    else box(x+1,b+4,1,4,'eed797')
+   }
+   box(0,y+18,150,3,'bc724f')
+  }
+  for(const x of [0,48,98,148])box(x,0,3,85,'90523d')
+  box(0,0,150,4,'ca8459')
+  art+=drawPose(3,shop?'bend':'stand',shop?87:77,98,true,shop?82:90)
+  box(0,79,150,21,'9f624b');box(0,76,150,5,'ebb572');box(0,81,150,2,'633b34')
+  for(let i=0;i<3;i++){box(14+i,70-i*6,33,6,colors[i+1]);box(16+i,71-i*6,29,3,'ffe9b3')}
+  box(122,60,14,16,'bb5745');box(119,54,12,8,'719553');box(128,48,10,11,'93ac54');box(123,42,7,10,'c1cd74')
+ }
+ return '<svg '+attrs+' viewBox="0 0 150 100" overflow="hidden" data-outside="'+a.away+'"><title>佐藤さん</title>'+art+'</svg>'
+}
+
+
+
 
 
 const center=(x,y)=>[238+x*106,[233,331,454,537,620,703,786,869][y]]
@@ -2299,12 +2497,13 @@ function cushion(i){
     '<use href="#paw" x="-10" y="-10" width="20" height="20" color="#fff9e8" stroke="none"/></g>'
 }
 function awayArt(a,attrs='class="board"'){
+  if(a.id===3)return bookArt(a,attrs)
   const x=a.away==='shop'||a.bag?774:6,y=a.away==='road'?516:4
   return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>田中さん　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
 }
 function inset(a){
-  return '<g data-who="2" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
-    awayArt(a,'width="336" height="224"')+'<text text-anchor="middle" font-size="29" font-weight="bold" x="168" y="264" fill="#214940">田中さん ・ '+awayLabels[a.away]+'</text></g>'
+  return '<g data-who="'+a.id+'" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
+    awayArt(a,'width="336" height="224"')+'<text text-anchor="middle" font-size="29" font-weight="bold" x="168" y="264" fill="#214940">'+a.name+' ・ '+awayLabels[a.away]+'</text></g>'
 }
 function scene(w,chosen,ui={}){
   const pov=ui.recorded
@@ -2394,7 +2593,7 @@ function scene(w,chosen,ui={}){
         '</title><use href="#heart" x="'+(hx-size/2)+'" y="'+(hy-size/2)+'" width="'+size+'" height="'+size+'"/></g>')
     }
   }
-  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&w.actors[keeper].away&&chosen===keeper?inset(base):''
+  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&base.away?inset(base):''
   return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+windowArt+'</svg>'
 }
 function still(w,selected,partner,zoom=false){
@@ -2409,7 +2608,7 @@ function meter(title,v,color='#428474'){
   const percent=Math.round(100*Math.max(0,Math.min(1,v)))
   return '<div class="meter"><span>'+title+'</span><div class="track"><div style="background:'+color+';width:'+percent+'%"></div></div><span>'+percent+'%</span></div>'
 }
-const evtName={depart:'出勤',wage:'仕事',buy:'買い物',foot:'足音',return:'帰宅',nest:'寝床',spotted:'目撃',skip:'お休み',gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
+const evtName={daily:'暮らし',depart:'出勤',wage:'仕事',buy:'買い物',foot:'足音',return:'帰宅',nest:'寝床',spotted:'目撃',skip:'お休み',gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 function entry(e,earliest,saved=false,life=false){
   const date=clock(e.t),preserved=e.t<earliest&&saved
   const mark=preserved?'<span class="triangle">▶</span>':'›'
@@ -2422,9 +2621,51 @@ function entry(e,earliest,saved=false,life=false){
 
 
 
+const entryNames={work:'給料',rent:'生活費',bed:'猫ベッド',snack:'猫のおやつ',hobby:'趣味'}
+function workSummary(w,a){
+ const id=a.id,t=w.tick
+ if(a.away)return jobs[id]+'　'+(a.away==='work'?clock(purse(w,id).until).time+' まで勤務':awayLabels[a.away])
+ if(holiday(id,t))return jobs[id]+'　今日はお休み'
+ const times=shiftsFor(id).filter(n=>n+75>t%dayTurns)
+ return jobs[id]+'　'+(times.length?'次の勤務 '+clock(times[0]).time:'今日は仕事おしまい')
+}
+function balanceLine(w,a){
+ const p=purse(w,a.id)
+ return workSummary(w,a)+'　財布 '+nfmt(p.money)+'円'+(a.id===3?'　おやつ '+p.treats+'袋':'')
+}
+function ledgerRows(h){
+ return h.ledger.map(r=>{
+  const d=clock(r.t)
+  return '<tr><td>'+d.day+'日 '+d.time+'</td><td>'+entryNames[r.kind]+'</td><td>'+(r.amount>0?'＋':'−')+nfmt(Math.abs(r.amount))+'円</td><td>'+nfmt(r.balance)+'円</td></tr>'
+ }).join('')
+}
+function dailyScenes(w,id){
+ const titles={depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:hobbies[id],snack:'おやつ',skip:'庭に残る'}
+ const moments=w.daybook.scenes.filter(s=>s.id===id)
+ return '<h3>今日のひとコマ</h3><div class="snapRow">'+(moments.map(s=>'<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+titles[s.kind]+' ›</button>').join('')||'<span>今日の最初の場面をここに残します。</span>')+'</div>'
+}
+function notebookPage(w,a){
+ const id=a.id,p=purse(w,id)
+ const income=id===2?'90分で4,400円':'60分で3,200円'
+ const own=id===2?'買った寝床　'+(p.beds.length?p.beds.length+'個':'まだなし'):'おやつ　残り '+p.treats+'袋　食べてくれた回数 '+p.shared+'回'
+ return '<div class="bookhead"><b>'+workSummary(w,a)+'</b><strong>財布　'+nfmt(p.money)+'円</strong></div>'+
+   '<p>'+shiftsFor(id).map(t=>clock(t).time).join('、')+' 始業　'+income+'。遅れると減給、30分で欠勤。３日ごとに１日休み。</p>'+
+   '<div class="dayDetail"><b>'+own+'</b><span>'+hobbies[id]+'　累計 '+p.breaks+'回</span></div>'+
+   dailyScenes(w,id)+'<h3>家計簿　直近12件</h3>'+
+   '<div class="lifeNote">朝８時の生活費 '+nfmt(dailyCost(id))+'円　／　'+hobbies[id]+'１回 '+hobbyCost(id)+'円<br>出勤 '+p.worked+'回　欠勤 '+p.missed+'回　収入 '+nfmt(p.income)+'円　支出 '+nfmt(p.spent)+'円</div>'+
+   '<table class="ledger"><thead><tr><th>日時</th><th>内容</th><th>入出金</th><th>残高</th></tr></thead><tbody>'+ledgerRows(p)+'</tbody></table>'
+}
+
+
+
+
+
+
+
 function yen(n){return nfmt(n)+'円'}
 function scheduleText(w){
   const a=w.actors[keeper]
+  if(w.home.tier)return workSummary(w,a)
   if(a.away==='work')return clock(w.home.until).time+' まで仕事中'
   if(a.away==='shop')return 'お店でひと休み'
   if(a.away==='road')return a.bag?'買い物袋を手に、帰り道':'手ぶらで帰り道'
@@ -2447,10 +2688,7 @@ function homeHeader(w){
 }
 function accountPage(w){
   const h=w.home
-  const rows=h.ledger.map(r=>{
-    const date=clock(r.t)
-    return '<tr><td>'+date.day+'日 '+date.time+'</td><td>'+(r.kind==='work'?'仕事':'猫ベッド')+'</td><td class="'+(r.amount<0?'tooMuch':'')+'">'+(r.amount>0?'＋':'−')+yen(Math.abs(r.amount))+'</td><td>'+yen(r.balance)+'</td></tr>'
-  }).join('')
+  const rows=ledgerRows(h)
   return '<div class="lifeNote">朝８時からの猫用品の予算は１万円。仕事は10:30、14:00、17:30から各90分です。１回4,400円で、遅れると１手ごとに30円減ります。30分を過ぎると欠勤です。</div>'+
     '<div class="row"><b>累計　出勤 '+h.worked+'回　欠勤 '+h.missed+'回</b><span>収入 '+yen(h.income)+'　支出 '+yen(h.spent)+'</span></div>'+
     '<table class="ledger"><thead><tr><th>直近12件</th><th>内容</th><th>入出金</th><th>残高</th></tr></thead><tbody>'+rows+'</tbody></table>'+
@@ -2490,6 +2728,7 @@ function lifeEntries(w,reader){
 
 
 
+
 const dayPlaces=[...bedNames.map(x=>x+'のベッド'),'緑のベッド','段ボール','塀の上','踏み台','縁側','庭の地面']
 const segmentNames=['外出','睡眠','ふれあい','移動','その他']
 const stat=(label,n,unit='回')=>'<div><span>'+label+'</span><b>'+nfmt(n)+'</b><small>'+unit+'</small></div>'
@@ -2504,6 +2743,7 @@ function timelineFor(w){
   // moments can be visited. No new counterfactual events are fabricated.
   const points=new Map()
   if(dayOK(w.daybook,w.tick)){
+    for(const s of w.daybook.scenes)points.set(s.frame.tick,s.frame)
     for(const f of w.daybook.photos)points.set(f.tick,f)
     const nap=w.daybook.nap
     if(nap)points.set(nap.tick,nap)
@@ -2522,6 +2762,8 @@ function sampleTitle(f,id){
 }
 function relativeStory(w,f,id){
   const a=f.actors[id],o=f.senses[id]
+  const moment=w.daybook.scenes.find(s=>s.id===id&&s.frame.tick===f.tick)
+  if(moment?.kind==='snack')return 'おやつを食べてくれました。'
   const event=w.homeLog.find(e=>e.t===f.tick&&diaryLine(e,id).known)
   if(event)return diaryLine(event,id).text
   if(a.away)return '庭の様子はここからはわかりません。'
@@ -2566,9 +2808,9 @@ function personDay(w,id,point){
     '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
   const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
     id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
-    stat('手を伸ばした',r.reached)+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
-  const extra=id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
-  const tabCaption=id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
+    (w.home.tier?stat('財布',w.home.sato.money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+  const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const first=clock(day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small></div>'+
@@ -2677,6 +2919,8 @@ function studyFrame(row,reader,index){
 
 
 
+
+
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={zoom:false,manual:false,grid:false,ears:false,view:false,tool:''}
@@ -2734,7 +2978,7 @@ function draw(){
   const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts)
   const tactile=part.length?'　'+[...new Set(part.map(z=>z==='back'?'背中':'頬'))].join('・'):''
   const desc=m&&a.away?(a.away==='shop'?'買うかどうか、ここで選べます。':a.away==='work'?'仕事が終わると猫用品店に寄ります。':'門の向こうが、いつもの庭です。'):
-    a.id===keeper&&(a.away||workWindow(w)>=0)?pocket(w):a.flinch?'びくっ。少し緊張が高まりました。':
+    !a.cat&&(a.away||duty(w,a)>=0)?(w.home.tier?balanceLine(w,a):pocket(w)):a.flinch?'びくっ。少し緊張が高まりました。':
     a.hand!=null?w.actors[a.hand].name+'に手を伸ばしています。':
     a.act===7&&d?'夢の中で、第'+d.source+'ターンの「'+actionName(a,d.k)+'」を思い返しています。':
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。'+tactile:
@@ -2751,8 +2995,9 @@ function draw(){
   if(key!==lastEvents)$('events').innerHTML=m?'操作中は本人の知覚だけを表示します。AIに戻すと町の観察日記を開けます。':w.events.slice(0,3).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')
   lastEvents=key
   for(const id of ['log','alllog'])$(id).disabled=m
-  const due=chosen===keeper&&!a.away&&workWindow(w)>=0
-  const mode=m?[chosen,a.hand,a.crouch,a.away,due].join('-'):'auto'
+  const due=!a.away&&duty(w,a)>=0
+  const optional=m?choices(w,a,true).filter(e=>e.k>=18).map(e=>e.k):[]
+  const mode=m?[chosen,a.hand,a.crouch,a.away,due,...optional].join('-'):'auto'
   if(controlsFor===mode){
     if(m)syncActions(w,a)
     return
@@ -2768,10 +3013,10 @@ function draw(){
   const pad=[1,4,0,2,3,6,7].map(button)
   const extra=moves.map(button)
   if(due)extra.push(button(13))
-  const remote=lifeMenu(w,a)
+  const remote=lifeMenu(w,a)||extraMenu(w,a)
   const awayPad=remote?'<div class="direct awayPad">'+remote.map(button).join('')+manual+'</div>':''
   $('controls').innerHTML=(m?awayPad||'<div class="direct"><div class="pad">'+pad.join('')+
-    '</div><div class="actions">'+extra.join('')+manual+'</div></div>':manual)+
+    '</div><div class="actions">'+extra.join('')+manual+'</div></div>'+(optional.length?'<div class="activities">'+optional.map(button).join('')+'</div>':''):manual)+
     '<button id="lab">研究室</button><button id="inspect">内面を見る</button><button id="dream">夢の記録</button>'+
     (m?'<p id="manualHint" class="muted">１タップで全員が同時に１手動きます。</p>':'')
   if(m)syncActions(w,a)
@@ -2786,7 +3031,7 @@ function syncActions(w,a){
   const approach=menu.find(e=>e.k===5||e.k===9),dodge=menu.find(e=>e.k===12)
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
-  $('manualHint').textContent=a.away?pocket(w):high?'塀の上です。人の手は届きません。':
+  $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):high?'塀の上です。人の手は届きません。':
     dodge?w.actors[dodge.peer].name+'の手が近づいています。':
     a.hand!=null?name+'に手を伸ばしています。待つこともできます。':
     approach?(a.cat?name+'に頬を寄せられます。':name+'に手が届きます。'):
@@ -2858,6 +3103,7 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled)return
   const ds=b.dataset
   if(ds.agent!=null)select(+ds.agent)
+  if(ds.snapshot!=null&&!ui.manual)openDay(+ds.snapshot)
   if(ds.dayPerson!=null&&!ui.manual){
     const id=+ds.dayPerson
     if(id<0)openHome()
@@ -2899,7 +3145,7 @@ function inspect(){
   let text='<p>いま選べる行動の予測です。手動でも次の行動をAIに任せた場合の値を表示します。</p><table><tr><th>行動</th><th>選択率</th><th>予測報酬</th><th>接触予測</th></tr>'
   for(const e of choices(w,a,ui.manual).sort((x,y)=>y.prob-x.prob))text+='<tr><td>'+actionName(a,e.k)+'</td><td>'+(e.prob*100).toFixed(1)+'%</td><td>'+signed(e.pred.model[0])+'</td><td>'+Math.round(100*Math.max(0,Math.min(1,e.pred.model[5])))+'%</td></tr>'
   text+='</table><h3>直前の行動と身体</h3>'
-  if(l)text+='<div class="note">'+(l.manual?'手動':'AI')+' · '+labelOf(a)+'　合計 '+signed(l.reward)+'<br>接触 '+signed(l.joy)+'　自己像の葛藤 '+signed(-l.conflict)+'<br>食事 '+signed(l.food)+'　休息 '+signed(l.rest)+'<br>移動と欲求 '+signed(l.tendency)+'　負担 '+signed(-l.cost)+(a.id===keeper?'　暮らし '+signed(l.life):'')+'</div>'
+  if(l)text+='<div class="note">'+(l.manual?'手動':'AI')+' · '+labelOf(a)+'　合計 '+signed(l.reward)+'<br>接触 '+signed(l.joy)+'　自己像の葛藤 '+signed(-l.conflict)+'<br>食事 '+signed(l.food)+'　休息 '+signed(l.rest)+'<br>移動と欲求 '+signed(l.tendency)+'　負担 '+signed(-l.cost)+(w.home.tier||a.id===keeper?'　暮らし '+signed(l.life):'')+'</div>'
   if(l){
     text+='<h3>自分の身体をどう予測したか</h3><table><tr><th>変化量</th><th>１手前の予測</th><th>実際</th></tr>'
     ;[a.h,a.f,a.s].forEach((v,i)=>{text+='<tr><td>'+['空腹','疲れ','接触欲求'][i]+'</td><td>'+signed(l.predicted[i+1])+'</td><td>'+signed(v-l.previous[i])+'</td></tr>'})
@@ -3238,11 +3484,12 @@ function setupTrial(e,back){
 }
 function pointStory(f,id){
   const a=f.actors[id],pair=f.pairs.find(p=>id===p.cat||id===p.man)
-  if(a.away)return a.name+'は'+(a.act===14?'ベッドを買った。':a.act===15?'買わずに帰った。':a.away==='road'&&f.foot?'門の前で足音を立てた。':labelOf(a)+'。')
+  if(a.away)return a.name+'は'+(a.act===14?(a.id===3?'おやつを買った。':'ベッドを買った。'):a.act===15?'買わずに帰った。':a.away==='road'&&f.foot?'門の前で足音を立てた。':labelOf(a)+'。')
   if(a.act===17)return a.name+'が帰ってきた。'
   if(!pair&&a.gesture?.result==='miss')return a.name+'の手は届かなかった。'
   if(!pair&&a.gesture?.result==='avoid')return f.actors[a.gesture.peer].name+'が'+a.name+'の手をかわした。'
   if(!pair&&a.act===10)return a.name+(a.gesture?'は手を引いた。':'は立ち上がった。')
+  if(a.act>=18)return a.name+'　'+actionName(a,a.act)
   if(!pair)return a.name+'は'+['その場で待機。','北へ。','東へ。','南へ。','西へ。','手が届かなかった。','食事中。','お昼寝中。','しゃがんだ。','手を伸ばした。','姿勢を戻した。','手が届かなかった。','身をかわした。'][a.act]
   const cat=f.actors[pair.cat].name,man=f.actors[pair.man].name
   if(pair.by.length===2)return cat+'と'+man+'が同時にタッチ。'
@@ -3310,11 +3557,16 @@ function openDay(t=null){
   btn('dayForward',()=>openDay(d.next))
   btn('dayPick',()=>openDay(d.pick))
   btn('dayDiary',()=>{reader=chosen;diary()})
-  if(chosen===keeper){
-    btn('dayFinance',()=>openHome(1))
-    btn('toShop',()=>skipTo(true))
+  if(chosen===keeper||w.home.tier&&!person.cat){
+    btn('dayFinance',()=>w.home.tier?openBook():openHome(1))
+    btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
   }
   btn('toNight',()=>skipTo(false,()=>openDay()))
+}
+function openBook(){
+  const w=hist.w
+  show(active().name+'の手帳',personTabs(w,chosen)+'<button id="backDay">‹ 暮らしに戻る</button>'+notebookPage(w,active()))
+  btn('backDay',()=>openDay(displayTurn))
 }
 function openHome(tab=0){
   stopFast();reader=-1
@@ -3333,8 +3585,8 @@ function homeDiary(){
   btn('toHome',()=>openHome())
   btn('toDiary',diary)
 }
-function skipTo(shop,finish=()=>openHome()){
-  const w=hist.w,start=w.tick,end=shop?start+dayTurns:nightAt(start)
+function skipTo(shop,finish=()=>openHome(),buyer=keeper){
+  const w=hist.w,start=w.tick,end=shop?start+dayTurns*(w.home.tier?2:1):nightAt(start)
   reopen=false
   show(shop?'お店に着くまで':'夜の19:30まで','<div class="fast"><b id="skipClock"></b><progress id="skipMeter"></progress><p>１手ずつ、全員が行動して学習しています。</p><button id="stopFast">ここで止める</button></div>')
   const stop=()=>{
@@ -3344,12 +3596,12 @@ function skipTo(shop,finish=()=>openHome()){
   function run(){
     if(document.hidden)return
     for(let n=0;n<16;n++){
-      if(!shop||w.actors[keeper].away!=='shop')hist.advance()
-      if(shop&&w.actors[keeper].away==='shop'){
-        stopFast();chosen=keeper;ui.zoom=true;ui.manual=true;tabs();previousFrame=null
+      if(!shop||w.actors[buyer].away!=='shop')hist.advance()
+      if(shop&&w.actors[buyer].away==='shop'){
+        stopFast();chosen=buyer;ui.zoom=true;ui.manual=true;tabs();previousFrame=null
         closePanel(false);toast('お店に着きました。買い物を選ぶか、AIに戻せます。');return
       }
-      if(w.tick>=end){stop();if(shop)toast('１日進めましたが、お店には立ち寄りませんでした。');return}
+      if(w.tick>=end){stop();if(shop)toast('お店には立ち寄りませんでした。');return}
     }
     const stamp=clock(w.tick)
     $('skipClock').textContent=stamp.day+'日目　'+stamp.time+'　／　'+nfmt(w.tick-start)+'手経過'
@@ -3359,7 +3611,7 @@ function skipTo(shop,finish=()=>openHome()){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方','<h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -3380,20 +3632,21 @@ btn('file',()=>{
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.5の庭で保存したJSONを開けます。</small></div>'+
-    '<h3>シードを指定して始める</h3><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.5.2の庭で保存したJSONを開けます。</small></div>'+
+    '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')
   $('gardenSeed').value=String(w.seed)
+  $('gardenMode').value=String(w.home.tier)
   btn('export',download)
   btn('load',()=>$('upload').click())
   btn('new',()=>{
     let seeds
     try{seeds=parseSeeds($('gardenSeed').value)}catch(e){alert(e.message);return}
     if(seeds.length!==1){alert('庭を作るときはシードを１つだけ指定してください。');return}
-    replaceWorld(create(seeds[0]))
+    replaceWorld(create(seeds[0],+$('gardenMode').value))
   })
-  btn('random',()=>replaceWorld(create(Math.floor(Math.random()*4294967296))))
+  btn('random',()=>replaceWorld(create(Math.floor(Math.random()*4294967296),+$('gardenMode').value)))
 })
 function replaceWorld(w){
   if(!confirm('現在の世界と比較用の世界を置き換えますか？'))return

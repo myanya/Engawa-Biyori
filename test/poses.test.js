@@ -1,7 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {History,create,captureFrame} from '../src/sim.js'
+import {History,create as newGarden,captureFrame} from '../src/sim.js'
+// Replay the original reference scenario with its fixed seed and controls.
+const create=seed=>newGarden(seed,0)
 import {scene,still,personalStill} from '../src/view.js'
 import {artwork,poseKeys,poseNames} from '../src/poses.js'
 

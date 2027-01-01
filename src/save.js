@@ -1,3 +1,4 @@
+import {stages,hobbyCost,dailyCost} from './town.js'
 import {dayOK} from './daybook.js'
 import {keeper,bedCost,initialCash,bedNames,dayTurns} from './life.js'
 import {FEATURE_COUNT} from './brain.js'
@@ -13,7 +14,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||a.id===keeper&&integer(k,13,17)||(a.cat?k===12:integer(k,8,11))
+  return integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12:integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -81,7 +82,7 @@ function checkFrame(f,roster,keys,tick,live=false){
   valid(new Set(beds.map(o=>o.bed)).size===beds.length&&beds.every(o=>o.type==='bed'&&integer(o.bed,0,2)))
   if(f.foot)valid(f.actors[keeper].away==='road')
   for(const a of f.actors){
-    valid(a.away===undefined||a.id===keeper&&['work','shop','road'].includes(a.away)&&!a.crouch&&a.hand===null&&a.gesture===null)
+    valid(a.away===undefined||!a.cat&&['work','shop','road'].includes(a.away)&&!a.crouch&&a.hand===null&&a.gesture===null)
     valid(a.bag===undefined||a.bag===true&&a.away==='road')
     valid(typeof a.crouch==='boolean'&&typeof a.flinch==='boolean')
     if(a.cat)valid(!a.crouch&&a.hand===null&&a.gesture===null)
@@ -166,7 +167,7 @@ function checkAlbum(w,roster,keys){
 const lifeEvents=['depart','wage','buy','foot','return','nest','spotted','skip']
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+    ['daily','start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
   valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
   if(e.spot!==undefined)valid(locationOK(e.spot))
   if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
@@ -195,12 +196,35 @@ function checkEvent(e,w,roster,keys){
 function checkHome(w){
   const h=w.home,a=w.actors[keeper]
   valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
+  valid(integer(h.tier,0,stages.length-1))
+  for(const id of [2,3]){
+    const p=id===keeper?h:h.sato,who=w.actors[id]
+    valid(record(p)&&[p.money,p.income,p.spent,p.worked,p.missed,p.until,p.arrival,p.breaks,p.expenses,p.bought,p.shared].every(v=>integer(v)))
+    valid(integer(p.lastBreak,-1,w.tick)&&integer(p.treats,0,3)&&p.bought===p.treats+p.shared)
+    valid(p.spent===p.expenses+p.breaks*hobbyCost(id)+(id===2?p.beds.length*bedCost:360*p.bought))
+    valid(p.expenses<=Math.floor(w.tick/dayTurns)*dailyCost(id))
+    if(id===3){
+      valid(p.money===4800+p.income-p.spent&&integer(p.late,0,74)&&p.income>=1375*p.worked&&p.income<=3200*p.worked)
+      if(who.away==='work')valid(p.until>w.tick&&p.until<=w.tick+150&&[13,16].includes(who.act))
+      if(who.away==='shop')valid(p.until===w.tick&&who.act===16)
+      if(who.away==='road')valid(p.arrival<=w.tick+10&&[14,15,17].includes(who.act))
+    }
+    valid(list(p.ledger,0,12))
+    let balance=p.money
+    for(const row of p.ledger){
+      valid(integer(row.t,1,w.tick)&&row.balance===balance&&(
+        row.kind==='rent'&&integer(row.amount,-dailyCost(id),0)||row.kind==='hobby'&&row.amount===-hobbyCost(id)||
+        row.kind==='bed'&&id===2&&row.amount===-bedCost||row.kind==='snack'&&id===3&&row.amount===-360||
+        row.kind==='work'&&(id===2?integer(row.amount,2180,4400):integer(row.amount,1375,3200))))
+      balance-=row.amount
+    }
+  }
   valid(h.money===initialCash+h.income-h.spent&&integer(h.late,0,74)&&typeof h.quiet==='boolean')
   valid(h.income>=2180*h.worked&&h.income<=4400*h.worked)
   if(a.away==='work')valid(h.until>w.tick&&h.until<=w.tick+225&&[13,16].includes(a.act))
   if(a.away==='shop')valid(h.until===w.tick&&a.act===16)
   if(a.away==='road')valid(h.arrival<=w.tick+10&&[14,15,17].includes(a.act))
-  valid(list(h.beds,0,bedNames.length)&&h.spent===h.beds.length*bedCost)
+  valid(list(h.beds,0,bedNames.length))
   valid(h.today===h.beds.filter(b=>Math.floor(b.t/dayTurns)===Math.floor(w.tick/dayTurns)).length*bedCost)
   valid(w.items.every(o=>o.bed===undefined||o.bed<h.beds.length))
   for(const [i,b] of h.beds.entries()){
@@ -209,12 +233,7 @@ function checkHome(w){
     valid(list(b.cats,2)&&b.cats.every(c=>integer(c))&&b.cats[0]+b.cats[1]===b.uses)
     valid((b.sleeper===null||integer(b.sleeper,0,1))&&typeof b.witnessed==='boolean')
   }
-  valid(list(h.ledger,0,12))
-  let balance=h.money
-  for(const row of h.ledger){
-    valid(integer(row.t,1,w.tick)&&row.balance===balance&&(row.kind==='bed'?row.amount===-bedCost:row.kind==='work'&&integer(row.amount,2180,4400)))
-    balance-=row.amount
-  }
+
 }
 function checkState(w,roster,keys){
   valid(integer(w.tick)&&integer(w.seed,0,4294967295))
@@ -225,6 +244,11 @@ function checkState(w,roster,keys){
   if(w.daybook!==undefined){
     const d=w.daybook
     valid(dayOK(d,w.tick))
+    valid(list(d.scenes,0,32))
+    for(const s of d.scenes){
+      valid(actorID(s.id)&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
+      checkFrame(s.frame,roster,keys,s.frame.tick)
+    }
     let last=d.start-1
     for(const f of d.photos){
       valid(integer(f.tick,last+1,w.tick)&&f.tick%300===0)

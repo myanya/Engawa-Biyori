@@ -1,3 +1,4 @@
+import {workSummary} from './notebook.js'
 import {clock,captureFrame} from './sim.js'
 import {keeper,bedNames,awayLabels,dayTurns} from './life.js'
 import {startDay,dayOK} from './daybook.js'
@@ -18,6 +19,7 @@ export function timelineFor(w){
   // moments can be visited. No new counterfactual events are fabricated.
   const points=new Map()
   if(dayOK(w.daybook,w.tick)){
+    for(const s of w.daybook.scenes)points.set(s.frame.tick,s.frame)
     for(const f of w.daybook.photos)points.set(f.tick,f)
     const nap=w.daybook.nap
     if(nap)points.set(nap.tick,nap)
@@ -36,6 +38,8 @@ function sampleTitle(f,id){
 }
 function relativeStory(w,f,id){
   const a=f.actors[id],o=f.senses[id]
+  const moment=w.daybook.scenes.find(s=>s.id===id&&s.frame.tick===f.tick)
+  if(moment?.kind==='snack')return 'おやつを食べてくれました。'
   const event=w.homeLog.find(e=>e.t===f.tick&&diaryLine(e,id).known)
   if(event)return diaryLine(event,id).text
   if(a.away)return '庭の様子はここからはわかりません。'
@@ -80,9 +84,9 @@ export function personDay(w,id,point){
     '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
   const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
     id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
-    stat('手を伸ばした',r.reached)+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
-  const extra=id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
-  const tabCaption=id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
+    (w.home.tier?stat('財布',w.home.sato.money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+  const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const first=clock(day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small></div>'+

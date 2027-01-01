@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {create,History,edit,step,savedScenes,sceneForEvent} from '../src/sim.js'
+import {create as newGarden,History,edit,step,savedScenes,sceneForEvent} from '../src/sim.js'
+// Replay the original reference scenario with its fixed seed and controls.
+const create=seed=>newGarden(seed,0)
 import {loadWorld} from '../src/save.js'
 import {still} from '../src/view.js'
 

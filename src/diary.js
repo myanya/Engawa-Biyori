@@ -34,6 +34,7 @@ export function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.type==='daily'&&(mine||e.ids.includes(id)))return self(e.text)
   if(mine){
     if(e.type==='depart')return self('そろそろ仕事へ。行ってきます。')
     if(e.type==='wage')return self('今日の仕事がひとつ終わった。猫用品を見ていこう。')

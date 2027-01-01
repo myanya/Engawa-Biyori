@@ -1,3 +1,4 @@
+import {ledgerRows,workSummary} from './notebook.js'
 import {keeper,dayTurns,nextShift,workWindow,bedNames,allowance,awayLabels,canBuy} from './life.js'
 import {awayArt,cushion,entry,nfmt} from './view.js'
 import {diaryLine} from './diary.js'
@@ -6,6 +7,7 @@ import {clock} from './sim.js'
 function yen(n){return nfmt(n)+'円'}
 export function scheduleText(w){
   const a=w.actors[keeper]
+  if(w.home.tier)return workSummary(w,a)
   if(a.away==='work')return clock(w.home.until).time+' まで仕事中'
   if(a.away==='shop')return 'お店でひと休み'
   if(a.away==='road')return a.bag?'買い物袋を手に、帰り道':'手ぶらで帰り道'
@@ -28,10 +30,7 @@ function homeHeader(w){
 }
 function accountPage(w){
   const h=w.home
-  const rows=h.ledger.map(r=>{
-    const date=clock(r.t)
-    return '<tr><td>'+date.day+'日 '+date.time+'</td><td>'+(r.kind==='work'?'仕事':'猫ベッド')+'</td><td class="'+(r.amount<0?'tooMuch':'')+'">'+(r.amount>0?'＋':'−')+yen(Math.abs(r.amount))+'</td><td>'+yen(r.balance)+'</td></tr>'
-  }).join('')
+  const rows=ledgerRows(h)
   return '<div class="lifeNote">朝８時からの猫用品の予算は１万円。仕事は10:30、14:00、17:30から各90分です。１回4,400円で、遅れると１手ごとに30円減ります。30分を過ぎると欠勤です。</div>'+
     '<div class="row"><b>累計　出勤 '+h.worked+'回　欠勤 '+h.missed+'回</b><span>収入 '+yen(h.income)+'　支出 '+yen(h.spent)+'</span></div>'+
     '<table class="ledger"><thead><tr><th>直近12件</th><th>内容</th><th>入出金</th><th>残高</th></tr></thead><tbody>'+rows+'</tbody></table>'+

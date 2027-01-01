@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {create,step} from '../src/sim.js'
+import {create as newGarden,step} from '../src/sim.js'
+// Replay the original reference scenario with its fixed seed and controls.
+const create=seed=>newGarden(seed,0)
 import {dayOK} from '../src/daybook.js'
 import {personDay,timelineFor} from '../src/daypanel.js'
 import {loadWorld} from '../src/save.js'

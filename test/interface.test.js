@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {execFileSync} from 'node:child_process'
-function boot(){
+function boot(tier=0){
  execFileSync(process.execPath,['build.js'])
  const html=readFileSync('engawa.html','utf8')
  const version=JSON.parse(readFileSync('package.json','utf8')).version
@@ -35,6 +35,7 @@ function boot(){
  const env={document,setInterval,clearInterval:id=>timers.delete(id),setTimeout:()=>{},clearTimeout:()=>{},
   confirm:()=>true,alert:t=>alerts.push(t),Blob,URL}
  runInNewContext(html.split('<script>')[1].split('</script>')[0],env)
+ if(tier!==null){click('file');$('gardenMode').value=String(tier);click('new');click('play')}
  return {$,click,cb,handlers,timers,downloads,alerts,dispatch}
 }
 test('offline bundle: initialization, pause, takeover, diary, time travel, settings and return',()=>{
@@ -433,4 +434,15 @@ test('home controls pause, cancel a fast run and hand the shop decision to the p
  assert.equal(w.home.money,6920)
  assert.equal(w.home.beds[0].packed,true)
  assert.equal(w.actors[2].nn.buffer.at(-1).action,14)
+})
+test('the bookseller opens his own notebook, takes over in his shop and sees his own cash',()=>{
+ const {$,click,dispatch,cb,timers}=boot(1)
+ dispatch({agent:'3'});click('life');click('dayFinance')
+ assert.match($('content').html,/本屋の店員/)
+ click('backDay');click('toShop')
+ for(let i=0;i<50&&timers.size;i++)cb()
+ assert.match($('scene').html,/data-outside="shop"/)
+ assert.match($('controls').html,/おやつを買う/)
+ dispatch({act:'14'})
+ assert.match($('manualHint').textContent,/おやつ 1袋/)
 })

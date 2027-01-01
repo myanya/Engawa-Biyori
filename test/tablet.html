@@ -43,7 +43,7 @@ async function run(){
         r.top>=area.top&&r.bottom<=area.bottom,'ハートが場面内に収まる')
     }
   }
-  click('#play')
+  click('#file');one('#gardenMode').value='0';click('#new')
   click('[data-agent="1"]')
   const initial=time()
   rotate((w,h)=>{

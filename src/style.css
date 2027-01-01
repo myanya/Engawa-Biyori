@@ -492,3 +492,11 @@ dialog.wide{width:min(1000px,94vw)}
  .dayTitle,.dayDetail,.dayEnd{flex-wrap:wrap}.dayKeys{gap:5px 10px}
  .dayEnd button{min-width:40%}.dayDetail span{text-align:left}
 }
+.bookhead{display:flex;flex-wrap:wrap;justify-content:space-between;background:#ebf0e3;color:#245949;padding:13px;border-radius:10px;gap:7px}
+.snapRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.snapRow button{padding:6px 3px;color:#714522;background:#fcf2df;border-color:#e8d4b0}
+.snapRow small{display:block;color:#885936}
+.snapRow span{grid-column:1/-1}
+#gardenMode{max-width:100%;font-size:14px}
+#controls .activities{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}
+.activities button{flex:auto;font-size:12px}

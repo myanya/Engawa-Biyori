@@ -3,7 +3,7 @@ import {dayTurns,keeper} from './life.js'
 const blankDay=()=>({time:[0,0,0,0,0],beds:Array(9).fill(0),partners:[0,0,0,0],contacts:0,
   napped:0,ate:0,reached:0,from:0,climbed:0,away:0})
 export function startDay(t){
-  return {start:t,end:t,photos:[],nap:null,people:Array.from({length:4},blankDay)}
+  return {start:t,end:t,scenes:[],photos:[],nap:null,people:Array.from({length:4},blankDay)}
 }
 export function dayOK(d,t){
   const count=k=>Number.isInteger(k)&&k>=0&&k<=dayTurns*4
@@ -26,6 +26,15 @@ export function noteDay(w,before,frame,snapshot){
   }
   // One snapshot every two hours, plus the first nap away from the buyer.
   if(w.tick%300===0)w.daybook.photos.push(frame||snapshot(w))
+  if(frame){
+    for(const e of w.events){
+      if(e.t!==w.tick)break
+      const kind=e.activity||e.type
+      if(!['depart','wage','buy','return','skip','snack','hobby'].includes(kind))continue
+      const id=e.ids[0]
+      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame})
+    }
+  }
   if(frame&&!w.daybook.nap&&w.actors[keeper].away&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
   w.daybook.end=w.tick
   for(const {a,wasSleeping,away,x,y} of before){

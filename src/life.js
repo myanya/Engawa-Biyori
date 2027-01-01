@@ -49,7 +49,7 @@ function freeSpot(w,x,y,bed){
   return !w.actors.some(a=>!a.away&&a.x===x&&a.y===y)&&
     !w.items.some(o=>o.x===x&&o.y===y&&(bed||!['bed','food'].includes(o.type)))
 }
-function comeHome(w,a){
+export function comeHome(w,a){
   // Choose the closest free square to the gate after everyone has moved.
   for(let r=0;r<=12;r++)for(let y=7;y>=0;y--)for(let x=0;x<11;x++){
     if(Math.abs(x-5)+7-y===r&&freeSpot(w,x,y,false)){
@@ -110,7 +110,7 @@ export function lifeStep(w,record){
       unpack(w)
       add('return','田中さんが帰ってきた。')
     }
-  }else if(!a.away&&shifts.some(s=>t%dayTurns===s+74)){
+  }else if(!a.away&&(!h.tier||Math.floor(t/dayTurns)%3!==2)&&shifts.some(s=>t%dayTurns===s+74)){
     h.missed++;add('skip','田中さんは仕事の時間を過ぎても庭に残った。')
     return -.55
   }
