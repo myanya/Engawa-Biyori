@@ -23,7 +23,7 @@ const props={
 }
 export const labelOf=a=>a.act===7?'お昼寝中':actions[a.act]
 export function scene(w,chosen,ui={}){
-  const me=w.actors[chosen],obs=sense(w,me)
+  const me=w.actors[chosen],obs=ui.manual||ui.ears?sense(w,me):null
   const camera=ui.manual?[me,...obs.seen]:w.actors
   let out=''
   const time=(480+w.tick*.4)%1440
@@ -47,8 +47,16 @@ export function scene(w,chosen,ui={}){
     const [x,y]=center(me.x,me.y)
     out+='<text x="'+(x+h.x*136)+'" y="'+(y+h.y*102)+'" font-size="54" stroke="white" paint-order="stroke" stroke-width="9" fill="#3569a9">♪</text>'
   }
+  // Keep neighbouring sprites legible in a still. Never change map coordinates,
+  // perception or movement. Only name the featured pair in an album scene.
+  const focus=ui.focus||[]
+  const labels=[]
   for(const a of [...camera].sort((a,b)=>a.y-b.y)){
-    const [x,y]=center(a.x,a.y),active=a.id===chosen,touch=w.pairs.some(p=>p.cat===a.id||p.man===a.id),sleep=a.act===7
+    const [cx,y]=center(a.x,a.y),active=a.id===chosen,sleep=a.act===7
+    const featured=!focus.length||focus.includes(a.id)
+    const touch=featured&&w.pairs.some(p=>p.cat===a.id||p.man===a.id)
+    const stacked=ui.names&&camera.some(b=>a.x===b.x&&Math.abs(a.y-b.y)===1&&a.cat!==b.cat)
+    const x=cx+(stacked?(a.cat?-39:39):0)
     const ht=a.cat?86:160
     let top=y+30-ht
     out+='<g data-who="'+a.id+'"><ellipse cx="'+x+'" cy="'+(y+24)+'" rx="47" ry="18" fill="#42251952"/>'
@@ -59,19 +67,22 @@ export function scene(w,chosen,ui={}){
     }
     if(active)out+='<ellipse cx="'+x+'" cy="'+(y+24)+'" rx="54" ry="22" stroke="#fffaf0" stroke-width="6" fill="#fff3b046"/>'
     out+=sprite(a.id,x,y+30,ht,a.face<0)
-    if(active||ui.names){
+    if(active||ui.names&&featured){
       const yy=top-56,wide=a.cat?102:146
-      out+='<g transform="translate('+x+' '+yy+')"><rect x="'+(-wide/2)+'" width="'+wide+'" height="45" rx="18" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="33" font-family="sans-serif" font-weight="bold" font-size="28" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
+      const labelX=x+(stacked?(a.cat?-34:34):0)
+      const tag='<g transform="translate('+labelX+' '+yy+')"><rect x="'+(-wide/2)+'" width="'+wide+'" height="45" rx="18" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="33" font-family="sans-serif" font-weight="bold" font-size="28" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
+      if(ui.names)labels.push(tag)
+      else out+=tag
     }
     if(touch||sleep){
-      out+='<text x="'+(x+36)+'" y="'+(top+18)+'" fill="'+(touch?'#dd4b40':'#425d96')+'" paint-order="stroke" stroke="#fffdeb" stroke-width="8" font-family="sans-serif" font-weight="bold" font-size="44">'+(touch?'♥':'Zz')+'</text>'
+      out+='<text x="'+(x+(stacked&&a.cat?-66:36))+'" y="'+(top+(ui.names?32:18))+'" fill="'+(touch?'#dd4b40':'#425d96')+'" paint-order="stroke" stroke="#fffdeb" stroke-width="8" font-family="sans-serif" font-weight="bold" font-size="44">'+(touch?'♥':'Zz')+'</text>'
     }
     out+='</g>'
   }
-  return out
+  return out+labels.join('')
 }
-export function still(w,selected){
-  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true})+'</svg>'
+export function still(w,selected,partner){
+  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
 }
 export const nfmt=n=>n.toLocaleString('ja-JP')
 export const signed=n=>(n>=0?'+':'')+n.toFixed(2)

@@ -5,15 +5,17 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {execFileSync} from 'node:child_process'
-test('offline bundle: initialization, pause, takeover, diary, time travel, settings and return',()=>{
+function boot(){
  execFileSync(process.execPath,['build.js'])
  const html=readFileSync('engawa.html','utf8')
+ const version=JSON.parse(readFileSync('package.json','utf8')).version
+ assert.ok(html.includes('class="version">v'+version+'</span>'))
  assert.equal(html.match(/data:image\/png;base64,/g).length,2)
  assert.ok(!html.includes('src="./src/'))
  const el=new Map(),handlers={}
  const register=html=>{
   for(const [_,id] of html.matchAll(/ id="([^"]+)"/g)){
-   const obj={dataset:{},classList:{toggle(){}},querySelectorAll(){return []},
+   const obj={dataset:{},appendChild(){},classList:{toggle(){}},querySelectorAll(){return []},
     showModal(){this.open=true},close(){this.open=false},
     set innerHTML(v){this.html=v;register(v)},get innerHTML(){return this.html||''}}
    el.set(id,obj)
@@ -22,9 +24,21 @@ test('offline bundle: initialization, pause, takeover, diary, time travel, setti
  register(html)
  const $=s=>el.get(s)
  const click=s=>$(s).onclick()
- let cb
- const document={getElementById:$,querySelectorAll:()=>[],addEventListener:(s,f)=>handlers[s]=f}
- runInNewContext(html.split('<script>')[1].split('</script>')[0],{document,setInterval:f=>{cb=f;return 1},clearInterval:()=>{},setTimeout:()=>{},clearTimeout:()=>{},confirm:()=>true})
+ const timers=new Map(),downloads=[],alerts=[]
+ let serial=0
+ const document={getElementById:$,querySelectorAll:()=>[],addEventListener:(s,f)=>handlers[s]=f,
+  createElement:()=>({click(){downloads.push({name:this.download,blob:this.href})},remove(){}})}
+ const setInterval=f=>{timers.set(++serial,f);return serial}
+ const cb=()=>{for(const f of [...timers.values()])f()}
+ const dispatch=dataset=>handlers.click({target:{closest:()=>({dataset})}})
+ const URL={createObjectURL:b=>b,revokeObjectURL(){}}
+ const env={document,setInterval,clearInterval:id=>timers.delete(id),setTimeout:()=>{},clearTimeout:()=>{},
+  confirm:()=>true,alert:t=>alerts.push(t),Blob,URL}
+ runInNewContext(html.split('<script>')[1].split('</script>')[0],env)
+ return {$,click,cb,handlers,timers,downloads,alerts,dispatch}
+}
+test('offline bundle: initialization, pause, takeover, diary, time travel, settings and return',()=>{
+ const {$,click,cb,handlers}=boot()
  assert.ok($('scene').html.includes('data-who="3"'))
  cb();click('play');assert.ok($('tick').textContent.includes('1'))
  click('manual');click('step');assert.ok($('log').disabled)
@@ -36,4 +50,58 @@ test('offline bundle: initialization, pause, takeover, diary, time travel, setti
  click('edit');click('edit');click('help');click('close');click('file');click('close')
  handlers.click({target:{closest:()=>({dataset:{event:'1'}})}})
  assert.ok($('frame').html.includes('#garden'));click('back');click('close')
+})
+test('offline bundle: save as, rejected file, reload, clip playback, cancellation and AI clock',async()=>{
+ const {$,click,cb,timers,downloads,alerts,dispatch}=boot()
+ const save=async name=>{
+  click('file');$('savename').value=name;click('export');click('close')
+  return downloads.at(-1).blob.text()
+ }
+ const upload=async text=>{
+  $('upload').files=[new Blob([text])]
+  await $('upload').onchange()
+ }
+ for(let t=0;t<50;t++)cb()
+ const fifty=await save('クロの庭.json')
+ assert.equal(downloads[0].name,'クロの庭.json')
+ assert.equal(JSON.parse(fifty).tick,50)
+ assert.equal(await save('別名'),fifty)
+ assert.equal(downloads[1].name,'別名.json')
+ cb()
+ click('file')
+ await upload('{"format":"engawa-2"}')
+ assert.equal(alerts.length,1)
+ assert.ok($('panel').open)
+ assert.match($('tick').textContent,/51/)
+ await upload(fifty)
+ assert.equal($('panel').open,false)
+ assert.match($('tick').textContent,/50/)
+ assert.equal(timers.size,0)
+ click('log')
+ assert.match($('content').html,/ふたり同時/)
+ dispatch({clip:'1-2'})
+ assert.match($('point').textContent,/34$/)
+ assert.equal(timers.size,1)
+ cb();click('toggleClip');cb()
+ assert.match($('point').textContent,/35$/)
+ click('prev');click('next');click('toggleClip')
+ for(let i=0;i<10;i++)cb()
+ assert.match($('point').textContent,/42$/)
+ assert.match($('frame').html,/♥/)
+ assert.equal(timers.size,0)
+ click('toggleClip');click('back')
+ assert.equal(timers.size,0)
+ click('close')
+ assert.equal(timers.size,0)
+ assert.equal(await save('再生後'),fifty)
+ click('play');click('log');dispatch({clip:'1-2'})
+ $('panel').oncancel({preventDefault(){}})
+ assert.equal(timers.size,1)
+ cb()
+ assert.match($('tick').textContent,/51/)
+ const state=JSON.parse(fifty)
+ delete state.firsts;delete state.trail;state.format='engawa-1'
+ click('file');await upload(JSON.stringify(state));click('log')
+ assert.match($('content').html,/記録なし/)
+ assert.ok(!$('content').html.includes('data-clip='))
 })

@@ -9,7 +9,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 export function create(seed=447){
-  const w={format:'engawa-1',seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-2',firsts:{},trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -115,12 +115,29 @@ export function interact(w,plans){
   }
   return [...pairs.values()]
 }
+// Only the drawing data is retained. A frame is never a simulation checkpoint.
+export const leadIn=8
+export function pairKeys(actors){
+  return actors.filter(a=>a.cat).flatMap(a=>actors.filter(b=>!b.cat).map(b=>a.id+'-'+b.id))
+}
+function captureFrame(w){
+  return {
+    tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
+    actors:w.actors.map(({id,cat,name,x,y,act,face})=>({id,cat,name,x,y,act,face})),
+    pairs:w.pairs.map(({cat,man})=>({cat,man}))
+  }
+}
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
 export function step(w,control={}){
   const people=w.actors
+  const recording=pairKeys(people).some(key=>!w.firsts[key])
+  if(recording){
+    w.trail.push(captureFrame(w))
+    if(w.trail.length>leadIn)w.trail.shift()
+  }
   const before=people.map(a=>{
     const obs=sense(w,a);remember(w,a,obs)
-    const manual=Object.hasOwn(control,a.id),list=choices(w,a,manual)
+    const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0)
     return {a,c,list,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
@@ -152,6 +169,14 @@ export function step(w,control={}){
       note(w,'touch',(first?'初めて、':'')+msg,[cat,man])
   }
   w.pairs=pairs
+  if(recording){
+    for(const {key,cat,man,by,start} of pairs){
+      if(start&&!w.firsts[key]){
+        w.firsts[key]={cat,man,by:[...by],t:w.tick,frames:[...w.trail,captureFrame(w)]}
+      }
+    }
+    if(pairKeys(people).every(key=>w.firsts[key]))w.trail=[]
+  }
   let samples=[]
   for(const b of before){
     const {a,c,goal}=b,k=c.k
@@ -224,7 +249,7 @@ export function edit(w,i,type,x,y){
     note(w,'edit',types[item.type]+'を片付けた。',[])
     return true
   }
-  if(!Object.hasOwn(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
+  if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
   note(w,'edit',types[type]+'を置いた。',[])
   return true
