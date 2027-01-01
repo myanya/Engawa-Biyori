@@ -33,6 +33,16 @@ function run(){
       check(b.scrollWidth<=b.clientWidth+1,'ボタン内の文字 '+b.textContent)
     }
   }
+  function checkHearts(){
+    const hearts=[...d.querySelectorAll('#frame [data-heart-for]')]
+    check(hearts.length===2,'ハートが２つ')
+    const area=box(one('#frame'))
+    for(const heart of hearts){
+      const r=box(heart)
+      check(r.width>0&&r.height>0&&r.left>=area.left&&r.right<=area.right&&
+        r.top>=area.top&&r.bottom<=area.bottom,'ハートが場面内に収まる')
+    }
+  }
   click('#play')
   click('[data-agent="1"]')
   const initial=time()
@@ -67,13 +77,16 @@ function run(){
   rotate((w,h)=>targets('[data-clip],#close',h))
   check(!!one('[data-clip]'),'初キャッチを記録')
   click('[data-clip]')
-  check(one('#toggleClip').textContent==='▶ 再生','初キャッチは停止して開く')
+  check(one('#toggleClip').textContent==='▶ 最初から再生','初キャッチは停止して開く')
   rotate((w,h)=>{
     targets('#prev,#toggleClip,#next,#back,#close',h)
+    checkHearts()
     const r=box(one('#panel'))
     check(r.top>=0&&r.bottom<=h&&r.left>=0&&r.right<=w,'再生パネル')
   })
-  for(let i=0;i<8;i++)click('#next')
+  check(one('#next').disabled,'接触の瞬間で停止')
+  click('#prev');check(!one('#next').disabled,'１手前に戻る')
+  click('#next');checkHearts()
   check(one('#distance').textContent.includes('瞬間'),'最終コマ')
   click('#back');click('#close')
   check(time()===then&&one('#play').textContent.includes('再生'),'日記から停止状態に復帰')
@@ -85,15 +98,21 @@ function run(){
     check(!one(sel).disabled,'期限後の再生ボタン')
     click(sel)
     check(one('#toggleClip')&&!one('#branch'),'再生専用')
-    check(one('#toggleClip').textContent==='▶ 再生','期限後も停止して開く')
-    for(let i=0;i<8;i++)click('#next')
+    check(one('#toggleClip').textContent==='▶ 最初から再生','期限後も停止して開く')
+    checkHearts()
     check(one('#point').textContent.endsWith('T '+t),'場面の対応')
     click('#back')
   }
   click('#allMoments')
   check(d.querySelectorAll('[data-moment]').length===14,'大切な場面一覧')
+  for(let i=0;i<14;i++){
+    click('[data-moment="'+i+'"]')
+    checkHearts()
+    check(one('#clipState').textContent==='停止中'&&one('#next').disabled,'思い出を開いた瞬間')
+    click('#back')
+  }
   click('[data-moment="2"]')
-  check(one('#toggleClip').textContent==='▶ 再生','大切な場面は停止して開く')
+  check(one('#toggleClip').textContent==='▶ 最初から再生','大切な場面は停止して開く')
   rotate((w,h)=>targets('#prev,#toggleClip,#next,#back,#close',h))
   click('#back');click('#toDiary');click('#close')
   return 'PASS　'+sizes.length+'画面サイズで確認'

@@ -50,11 +50,12 @@ export function scene(w,chosen,ui={}){
   // Keep neighbouring sprites legible in a still. Never change map coordinates,
   // perception or movement. Only name the featured pair in an album scene.
   const focus=ui.focus||[]
-  const labels=[]
+  const contacts=focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
+  const labels=[],hearts=[]
   for(const a of [...camera].sort((a,b)=>a.y-b.y)){
     const [cx,y]=center(a.x,a.y),active=a.id===chosen,sleep=a.act===7
     const featured=!focus.length||focus.includes(a.id)
-    const touch=featured&&w.pairs.some(p=>p.cat===a.id||p.man===a.id)
+    const touch=contacts.find(p=>p.cat===a.id||p.man===a.id)
     const stacked=ui.names&&camera.some(b=>a.x===b.x&&Math.abs(a.y-b.y)===1&&a.cat!==b.cat)
     const x=cx+(stacked?(a.cat?-39:39):0)
     const ht=a.cat?86:160
@@ -71,15 +72,23 @@ export function scene(w,chosen,ui={}){
       const yy=top-56,wide=a.cat?102:146
       const labelX=x+(stacked?(a.cat?-34:34):0)
       const tag='<g transform="translate('+labelX+' '+yy+')"><rect x="'+(-wide/2)+'" width="'+wide+'" height="45" rx="18" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="33" font-family="sans-serif" font-weight="bold" font-size="28" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
+      if(ui.names&&touch){
+        // Place each heart on the outside edge of the pair, above all sprites and labels.
+        const other=w.actors[a.cat?touch.man:touch.cat]
+        const side=Math.sign(a.x-other.x)||(a.cat?-1:1)
+        const hx=labelX+side*(wide/2+22)
+        hearts.push('<g data-heart-for="'+a.id+'" pointer-events="none"><title>♥ '+a.name+
+          '</title><use href="#heart" x="'+(hx-38)+'" y="'+(yy-29)+'" width="76" height="72"/></g>')
+      }
       if(ui.names)labels.push(tag)
       else out+=tag
     }
-    if(touch||sleep){
+    if((touch&&!ui.names)||(!touch&&sleep)){
       out+='<text x="'+(x+(stacked&&a.cat?-66:36))+'" y="'+(top+(ui.names?32:18))+'" fill="'+(touch?'#dd4b40':'#425d96')+'" paint-order="stroke" stroke="#fffdeb" stroke-width="8" font-family="sans-serif" font-weight="bold" font-size="44">'+(touch?'♥':'Zz')+'</text>'
     }
     out+='</g>'
   }
-  return out+labels.join('')
+  return out+labels.join('')+hearts.join('')
 }
 export function still(w,selected,partner){
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'

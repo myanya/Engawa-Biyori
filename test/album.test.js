@@ -62,7 +62,10 @@ test('3,600 turns, full diary rollover, JSON and repeated viewing leave the worl
       assert.ok(f.actors.every(a=>!('nn'in a)&&!('memory'in a)))
       const svg=still(f,p.cat,p.man)
       assert.match(svg,/#garden/)
-      if(j===8)assert.match(svg,/♥/)
+      const touching=f.pairs.some(o=>o.cat===p.cat&&o.man===p.man)
+      const hearts=Array.from(svg.matchAll(/data-heart-for="(\d+)"/g),m=>+m[1]).sort()
+      assert.deepEqual(hearts,touching?[p.cat,p.man]:[])
+      if(j===8)assert.equal(hearts.length,2)
     })
   }
   assert.equal(JSON.stringify(w),before)
@@ -168,4 +171,16 @@ test('simultaneous body and touch milestones are separate and branch-local',()=>
   const damaged=reload(w)
   damaged.moments[0].frames[1].pairs=[]
   assert.throws(()=>reload(damaged))
+})
+
+test('a focused memory shows hearts only when that exact pair is touching',()=>{
+  const w=pair()
+  edit(w,3,'move',5,4)
+  step(w,{...wait,3:5})
+  assert.deepEqual(w.pairs.map(p=>p.key),['0-3'])
+  assert.doesNotMatch(still(w,0,2),/data-heart-for=/)
+  const scene=still(w,0,3)
+  assert.match(scene,/data-heart-for="0"/)
+  assert.match(scene,/data-heart-for="3"/)
+  assert.doesNotMatch(scene,/data-heart-for="2"/)
 })

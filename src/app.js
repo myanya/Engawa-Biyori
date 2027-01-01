@@ -201,11 +201,15 @@ function sceneCaption(p){
   const who=p.kind==='body'?a[p.subject].name+'が慣れた':p.by.length===2?'ふたり同時':a[p.by[0]].name+'から'
   return day+'日目 '+time+'　'+who
 }
+function pairPortrait(cat,man,recorded){
+  return '<span class="faces">'+portrait(cat)+portrait(man)+
+    (recorded?'<svg class="pairHeart" aria-hidden="true" viewBox="0 0 19 18"><use href="#heart" width="19" height="18"/></svg>':'')+'</span>'
+}
 function momentsList(){
   const w=hist.w,clips=savedScenes(w)
   const rows=clips.map((p,i)=>{
     const a=w.actors[p.cat],b=w.actors[p.man],date=clock(p.t)
-    return '<button class="moment" data-moment="'+i+'"><span class="faces">'+portrait(a)+portrait(b)+'</span>'+
+    return '<button class="moment" data-moment="'+i+'">'+pairPortrait(a,b,true)+
       '<span><strong>'+a.name+' と '+b.name+'</strong><small>'+date.day+'日目 '+date.time+'　T '+nfmt(p.t)+'</small></span>'+
       '<span class="momentTitle">'+sceneTitle(p)+'</span><span class="triangle">▶</span></button>'
   })
@@ -219,7 +223,7 @@ function album(w){
   const cards=keys.map(key=>{
     const [cat,man]=key.split('-').map(i=>w.actors[i]),p=w.firsts[key]
     const name=cat.name+' と '+man.name
-    const faces='<span class="faces">'+portrait(cat)+portrait(man)+'</span>'
+    const faces=pairPortrait(cat,man,!!p?.frames.length)
     const label=!p?'まだ触れ合っていません':p.t===null?'日時・きっかけの記録なし':sceneCaption(p)
     const body=faces+'<span><strong>'+name+'</strong><small>'+label+'</small></span>'
     if(!p||p.legacy)return '<div class="keepsake empty">'+body+(p?'<small>旧版のため場面の記録なし</small>':'')+'</div>'
@@ -235,9 +239,10 @@ function watchClip(p,back=diary){
   const frames=p.frames,actors=hist.w.actors
   const scroll=$('panel').open?$('panel').scrollTop:0
   const names=actors[p.cat].name+' と '+actors[p.man].name
-  let i=0
+  // Open paused at the encounter. Play rewinds the preserved lead-in.
+  let i=frames.length-1
   show(sceneTitle(p),'<div class="clip"><div class="row"><strong>'+names+'</strong><span class="tag">'+sceneCaption(p)+'</span></div>'+
-    '<div id="frame"></div><div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 再生</button><button id="next">１手後</button></div>'+
+    '<div id="frame"></div><div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 最初から再生</button><button id="next">１手後</button></div>'+
     '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button><small>再生専用 ・ 時間と学習は停止中</small></div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
@@ -247,7 +252,7 @@ function watchClip(p,back=diary){
     $('prev').disabled=i===0
     $('next').disabled=!left
     $('clipState').textContent=clipTimer!=null?'再生中':'停止中'
-    $('toggleClip').textContent=clipTimer!=null?'一時停止':left?'▶ 再生':'▶ もう一度'
+    $('toggleClip').textContent=clipTimer!=null?'一時停止':left?'▶ 再生':'▶ 最初から再生'
   }
   function move(delta){
     i=Math.min(frames.length-1,Math.max(0,i+delta))
@@ -304,7 +309,7 @@ function replay(e){
   frame()
 }
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。保存した場面は最初のコマで停止します。「再生」で動かすか、１手ずつ見返せます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }

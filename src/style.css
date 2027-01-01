@@ -109,9 +109,10 @@ select,.saveas input{font-size:16px}
 .saveas input{padding:5px 10px;min-width:120px;height:44px;border:1px solid #c4ccbf;border-radius:8px;flex:3}
 .album{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
 .keepsake{display:grid;grid-template-columns:60px 1fr auto;align-items:center;text-align:left;gap:6px;padding:10px;line-height:1.55;border-radius:12px;min-height:80px;color:var(--ink);background:#fffbef;border:1px solid #e2d6b5}
-.faces{display:flex;align-items:center}
+.faces{display:flex;align-items:center;position:relative}
 #content .faces svg{width:35px;height:42px;margin:0}
 #content .faces svg+svg{margin-left:-10px}
+#content .faces svg.pairHeart{position:absolute;left:50%;top:-4px;width:19px;height:18px;margin:0;transform:translateX(-50%);border-radius:0;pointer-events:none}
 .keepsake small{display:block;color:#606f65;font-weight:400}
 .keepsake>small{grid-column:1/-1}
 .triangle{font-size:15px;color:var(--green)}
