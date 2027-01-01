@@ -27,15 +27,15 @@ export function configurePair(w,config,side){
   }
 }
 function makeSample(live,config,seed){
-  if(config.source==='fresh')return create(seed)
+  if(config.source==='fresh')return create(seed,'split',live?.rules??4)
   // Only copy the causal state. No historical footage or other branch is
   // needed, and random draws after the split use the specified trial seed.
-  const {tick,items,actors,pairs,counts,branch,catch:total}=live
-  return {...clone({tick,items,actors,pairs,counts,branch}),catch:total,seed,rng:'split',
-    serial:0,events:[],naps:[]}
+  const {rules,traces,tick,items,actors,pairs,counts,branch,catch:total}=live
+  return {...clone({rules,traces,tick,items,actors,pairs,counts,branch}),catch:total,seed,rng:'split',
+    serial:0,events:[],naps:[],misses:[]}
 }
 function emptyStats(){
-  return {turns:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null,error:0}
+  return {turns:0,reaches:0,misses:0,dodges:0,withdrawals:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null,error:0}
 }
 export function measurePair(stats,config,w,before,previous){
   const {cat,man}=config
@@ -44,6 +44,14 @@ export function measurePair(stats,config,w,before,previous){
   // particular person. A continuing touch cannot start a new encounter.
   const available=before[cat].list.some(c=>c.k===5&&c.peer===man)
   if(available&&!previous.some(target))stats.opportunities++
+  const human=w.actors[man]
+  if(human.act===9&&before[man].c.peer===cat)stats.reaches++
+  if(human.gesture?.peer===cat){
+    const result=human.gesture.result
+    if(result==='miss')stats.misses++
+    if(result==='avoid')stats.dodges++
+    if(result==='withdraw')stats.withdrawals++
+  }
   stats.turns++
   const last=w.actors[cat].last
   stats.error+=Math.abs(last.predicted[0]-last.reward)
@@ -61,7 +69,8 @@ export function summarize(stats){
   const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
   const reached=key=>stats.filter(s=>s[key]!=null).length
   const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
-  return {cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
+  return {reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
+    cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
     first:ratio(sum('first'),reached('first')),firstN:reached('first'),
     firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
     error:ratio(sum('error'),sum('turns'))}
@@ -76,7 +85,7 @@ function decision(list,k){
 function diverged(a,b,config){
   for(const id of [config.cat,config.man]){
     const u=a.actors[id],v=b.actors[id]
-    if(u.act!==v.act||u.x!==v.x||u.y!==v.y||u.last.peer!==v.last.peer)return id
+    if(u.act!==v.act||u.x!==v.x||u.y!==v.y||u.last.peer!==v.last.peer||u.hand!==v.hand||u.gesture?.peer!==v.gesture?.peer||u.gesture?.result!==v.gesture?.result)return id
   }
   return null
 }
@@ -120,14 +129,15 @@ export function studyCSV(result){
   const header=['版','起点','世界番号','開始ターン','シード','条件','ターン数','猫','人',
     '猫_慣れ','猫_毎ターン学習','猫_夢','人_慣れ','人_毎ターン学習','人_夢',
     '接触機会','猫から','人から','同時','猫からの接触率(0〜1)','初接触までの手数',
-    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数']
+    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く']
   const lines=[header]
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.3.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.4.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
-      ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference])
+      ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
+      f.actors[0].crouch===undefined?'v0.3':'v0.4',s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }

@@ -5,7 +5,7 @@ import {FEATURE_COUNT} from '../src/brain.js'
 import {scene,center,cell} from '../src/view.js'
 const wait={0:0,1:0,2:0,3:0}
 function closePair(){
- const w=create(9)
+ const w=create(9,'split',3)
  Object.assign(w.actors[0],{x:4,y:5})
  Object.assign(w.actors[2],{x:5,y:5})
  return w

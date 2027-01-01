@@ -11,7 +11,7 @@ function oldSave(w){
   return JSON.stringify({...old,format:'engawa-1'})
 }
 function pair(){
-  const w=create()
+  const w=create(447,'split',3)
   edit(w,2,'move',4,5)
   return w
 }
@@ -92,7 +92,7 @@ test('save just before a first preserves the eight preceding turns including edi
 test('v1 migration distinguishes a new pair from a known or lost first, never backfills from a later direction',()=>{
   const w=pair()
   const empty=loadWorld(oldSave(w))
-  assert.equal(empty.format,'engawa-6')
+  assert.equal(empty.format,'engawa-7')
   assert.deepEqual(empty.firsts,{})
   step(empty,{...wait,0:5})
   assert.equal(empty.firsts['0-2'].frames.length,2)
@@ -121,7 +121,7 @@ test('invalid and incomplete saves, inconsistent clips or damaged networks fail 
   const w=pair()
   step(w,{...wait,0:5})
   for(const mutate of [
-    v=>v.format='engawa-7',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
+    v=>v.format='engawa-8',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
     v=>v.actors[1].nn.world.a[0].pop(),v=>v.actors[2].nn.buffer[0].after=[],
     v=>v.events[0].text='<script>',v=>v.events[0].ids=[23],v=>v.firsts={},
     v=>v.firsts['0-2'].by=[1],v=>v.firsts['0-2'].frames[1].tick=2,

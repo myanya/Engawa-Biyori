@@ -25,15 +25,16 @@ export function random(w,stream,id,turn,slot){
   w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
   return w.seed/4294967296
 }
-export const FEATURE_COUNT=27
-function net(next,width,count){
+export const CLASSIC_FEATURES=27, FEATURE_COUNT=45
+function net(next,width,count,inputs){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
-  return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
+  return {a:Array.from({length:width},()=>row(inputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
 export function brain(w,width,id){
   let slot=0
   const next=()=>random(w,'weights',id,w.tick,slot++)
-  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+  const inputs=w.rules===3?CLASSIC_FEATURES:FEATURE_COUNT
+  return {q:net(next,width,1,inputs),world:net(next,width,6,inputs),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){

@@ -1,5 +1,5 @@
-import {FEATURE_COUNT} from './brain.js'
-import {W,H,types,create,pairKeys,leadIn,sense,compareTurns,savedScenes} from './sim.js'
+import {FEATURE_COUNT,CLASSIC_FEATURES} from './brain.js'
+import {W,H,types,create,pairKeys,leadIn,sense,compareTurns,savedScenes,levelAt,traceLife} from './sim.js'
 
 // Parse into an independent world. The caller only commits after validation.
 const valid=ok=>{if(!ok)throw Error('invalid save')}
@@ -10,17 +10,23 @@ const list=(x,n,max=n)=>Array.isArray(x)&&x.length>=n&&x.length<=max
 const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
-const actionID=k=>integer(k,0,7)
+function validAction(a,k){
+  return integer(k,0,7)||a.crouch!==undefined&&(a.cat?k===12:integer(k,8,11))
+}
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
 const directions=['猫から','人から','同時に']
 
 function checkActor(a,tick){
   const {nn,mind,body,traits,last}=a
-  const width=nn.q.a.length
+  const width=nn.q.a.length,modern=a.crouch!==undefined
+  const inputs=modern?FEATURE_COUNT:CLASSIC_FEATURES,limit=modern?13:8
+  const actionID=k=>validAction(a,k)
+  if(modern&&a.cat)valid(numeric(body.zones.back,0,.2)&&numeric(body.zones.cheek,0,.2))
+  else valid(body.zones===undefined)
   valid([8,12,24,40].includes(width))
   for(const [net,n] of [[nn.q,1],[nn.world,6]]){
-    valid(list(net.a,width)&&net.a.every(v=>vector(v,FEATURE_COUNT)))
+    valid(list(net.a,width)&&net.a.every(v=>vector(v,inputs)))
     valid(list(net.b,n)&&net.b.every(v=>vector(v,width))&&vector(net.bias,n))
   }
   valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,tick)&&Number.isFinite(nn.loss))
@@ -37,9 +43,9 @@ function checkActor(a,tick){
     [last.reward,last.joy,last.conflict,last.food,last.rest,last.cost,last.tendency].every(Number.isFinite))
   valid(list(nn.buffer,0,mind.memory))
   for(const s of nn.buffer){
-    valid(integer(s.tick,1,tick)&&actionID(s.action)&&(s.peer===null||actorID(s.peer))&&vector(s.x,FEATURE_COUNT)&&vector(s.y,6))
-    valid(list(s.after,1,8)&&s.after.every(x=>vector(x,FEATURE_COUNT)))
-    valid(list(s.alternatives,1,8)&&s.alternatives.every(c=>actionID(c.k)&&vector(c.x,FEATURE_COUNT)))
+    valid(integer(s.tick,1,tick)&&actionID(s.action)&&(s.peer===null||actorID(s.peer))&&vector(s.x,inputs)&&vector(s.y,6))
+    valid(list(s.after,1,limit)&&s.after.every(x=>vector(x,inputs)))
+    valid(list(s.alternatives,1,limit)&&s.alternatives.every(c=>actionID(c.k)&&vector(c.x,inputs)))
   }
   const d=nn.lastDream
   if(d!==null)valid(integer(d.tick,1,tick)&&integer(d.source,1,d.tick)&&actionID(d.k)&&Number.isFinite(d.r)&&
@@ -52,6 +58,9 @@ function checkSenses(f){
     valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0))
     valid(list(o.memory,0,3)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
     const a=f.actors[id]
+    if(o.odor!==undefined){
+      valid(a.act!==7&&integer(o.odor.x,-1,1)&&integer(o.odor.y,-1,1)&&integer(o.odor.power,1,3)&&Object.keys(o.odor).length===3)
+    }
     // Verify sight against the recorded board and radius, never the current settings.
     const actors=f.actors.slice()
     actors[id]={...a,mind:{vision:o.vision}}
@@ -64,14 +73,34 @@ function checkSenses(f){
 function checkFrame(f,roster,keys,tick){
   valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
   valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
-    locationOK(a)&&actionID(a.act)&&[1,-1].includes(a.face)))
+    locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
   valid(list(f.items,0,W*H)&&f.items.every(o=>locationOK(o)&&Object.prototype.hasOwnProperty.call(types,o.type)))
+  const modern=roster[0].crouch!==undefined
+  if(!modern)valid(!f.items.some(o=>['step','fence'].includes(o.type)))
+  for(const a of f.actors){
+    if(!modern){valid(a.crouch===undefined&&a.hand===undefined&&a.gesture===undefined&&a.flinch===undefined);continue}
+    valid(typeof a.crouch==='boolean'&&typeof a.flinch==='boolean')
+    if(a.cat)valid(!a.crouch&&a.hand===null&&a.gesture===null)
+    else{
+      valid(!a.flinch&&!levelAt(f,a))
+      if(a.hand!==null){
+        valid(integer(a.hand,0,1))
+        const peer=f.actors[a.hand]
+        valid(Math.abs(a.x-peer.x)+Math.abs(a.y-peer.y)===1&&levelAt(f,peer)<2)
+      }
+      if(a.gesture!==null)valid(integer(a.gesture.peer,0,1)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
+    }
+  }
   for(const group of [f.actors,f.items])valid(new Set(group.map(o=>o.x+W*o.y)).size===group.length)
   valid(list(f.pairs,0,keys.length)&&new Set(f.pairs.map(pairOf)).size===f.pairs.length)
   for(const p of f.pairs){
     valid(integer(p.cat,0,1)&&integer(p.man,2,3))
     const a=f.actors[p.cat],b=f.actors[p.man]
     valid(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
+    if(modern){
+      valid(levelAt(f,a)<2&&list(p.parts,1,2)&&p.parts.every(z=>z==='back'||z==='cheek'))
+      valid(new Set(p.parts).size===p.parts.length)
+    }else valid(p.parts===undefined)
     if(f.senses)valid(initiators(p))
   }
   if(f.senses!==undefined)checkSenses(f)
@@ -149,11 +178,11 @@ function checkAlbum(w,roster,keys){
   valid(w.catch===total)
   checkMoments(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
-  w.format='engawa-6'
+  w.format='engawa-7'
 }
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+    ['start','touch','sleep','food','edit','hide','body','gesture','height'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
   if(e.branch===undefined&&e.frame===undefined)return // Old diary text without observations.
   valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
   if(e.spot!==undefined)valid(locationOK(e.spot))
@@ -163,11 +192,15 @@ function checkEvent(e,w,roster,keys){
     if(e.type==='touch')valid(roster[e.ids[0]].cat)
     valid(e.frame.pairs.some(p=>e.ids.includes(p.cat)&&e.ids.includes(p.man)))
   }
-  if(['sleep','food','hide'].includes(e.type))valid(e.ids.length===1)
+  if(e.type==='gesture')valid(e.ids.length===2&&integer(e.ids[0],2,3)&&integer(e.ids[1],0,1)&&
+    e.frame.actors[e.ids[0]].gesture?.peer===e.ids[1])
+  if(['sleep','food','hide','height'].includes(e.type))valid(e.ids.length===1)
   checkFrame(e.frame,roster,keys,e.t)
 }
 function checkState(w,roster,keys){
   valid(integer(w.tick)&&integer(w.seed,0,4294967295))
+  valid(list(w.traces,0,w.rules===4?traceLife*4:0)&&w.traces.every(r=>
+    locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
   checkFrame(w,roster,keys,w.tick)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
@@ -182,21 +215,30 @@ function checkPoints(points,t,roster,keys){
   })
 }
 function checkOrigins(w,roster,keys){
-  const clips=savedScenes(w)
+  valid(list(w.misses,0,w.rules===4?2:0)&&new Set(w.misses.map(p=>p.man)).size===w.misses.length)
+  for(const m of w.misses){
+    const e=m.event
+    checkEvent(e,w,roster,keys)
+    valid(m.kind==='miss'&&e.type==='gesture'&&m.t===e.t&&m.man===e.ids[0]&&m.cat===e.ids[1])
+    valid(['miss','avoid'].includes(e.frame.actors[m.man].gesture.result)&&list(m.frames,2,leadIn+1))
+    m.frames.forEach((f,i)=>checkFrame(f,roster,keys,m.t+1-m.frames.length+i))
+    valid(JSON.stringify(m.frames[m.frames.length-1])===JSON.stringify(e.frame))
+  }
+  const clips=[...savedScenes(w),...w.misses]
   valid(list(w.origins,0,clips.length+w.naps.length))
   let last=-1
   for(const o of w.origins){
     const b=o.base,t=b.tick+1
     valid(integer(b.tick,last+1,w.tick-1)&&integer(b.branch,0,w.branch)&&b.serial<w.serial)
     last=b.tick
-    valid(!['origins','experiment','firsts','moments','naps','format','rng'].some(k=>k in b))
+    valid(!['origins','experiment','firsts','moments','naps','format','rng','rules','misses'].some(k=>k in b))
     const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<t))
-    const past={...b,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
+    const past={...b,rules:w.rules,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
     checkState(past,roster,keys)
     checkAlbum(past,roster,keys)
     valid(list(o.after,Math.min(compareTurns,w.tick-b.tick)))
     checkPoints(o.after,t,roster,keys)
-    const clip=clips.find(p=>p.t===t&&p.ref?.branch===b.branch)
+    const clip=clips.find(p=>p.t===t&&(p.ref||p.event)?.branch===b.branch)
     const nap=w.naps.find(e=>e.t===t&&e.branch===b.branch)
     const frame=clip?clip.frames[clip.frames.length-1]:nap?.frame
     valid(frame&&JSON.stringify(o.after[0].frame)===JSON.stringify(frame))
@@ -229,11 +271,17 @@ function checkJSON(v){
 export function loadWorld(text){
   const w=JSON.parse(text)
   checkJSON(w)
-  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5','engawa-6'].includes(w.format))
-  const roster=create().actors,keys=pairKeys(roster)
-  if(!['engawa-4','engawa-5','engawa-6'].includes(w.format)){w.branch=0;w.naps=[]}
-  if(!['engawa-5','engawa-6'].includes(w.format)){w.origins=[];delete w.experiment}
-  if(w.format!=='engawa-6')w.rng='legacy'
+  valid(typeof w.format==='string'&&/^engawa-[1-7]$/.test(w.format))
+  const version=Number(w.format.slice(7))
+  if(version<4){w.branch=0;w.naps=[]}
+  if(version<5){w.origins=[];delete w.experiment}
+  if(version<6)w.rng='legacy'
+  if(version<7){
+    w.rules=3;w.traces=[];w.misses=[]
+    for(const o of w.origins)o.base.traces=[]
+  }
+  valid(w.rules===3||w.rules===4&&w.rng==='split')
+  const roster=create(447,'split',w.rules).actors,keys=pairKeys(roster)
   valid(w.rng==='split'||w.rng==='legacy')
   checkState(w,roster,keys)
   valid(list(w.naps,0,2))

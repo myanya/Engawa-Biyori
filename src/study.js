@@ -1,5 +1,5 @@
 import {portrait,still,personalStill,labelOf,nfmt} from './view.js'
-import {actions,clock} from './sim.js'
+import {actionName,clock} from './sim.js'
 import {clues} from './diary.js'
 import {summarize,ratio} from './experiment.js'
 
@@ -51,9 +51,11 @@ export function studyReport(result){
     '<div class="studyHeading">'+studyChange(actors,c)+'</div><div class="gardens rates">'+ratePanel('A',A)+ratePanel('B',B)+'</div>'+
     '<table class="summaryTable"><thead><tr><th>対象のふたり</th><th>条件 A</th><th>条件 B</th></tr></thead><tbody>'+
     line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
+    (actors[0].crouch===undefined?'':line('手を伸ばした回数',s=>s.reaches+'回')+
+      line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ ')))+
     line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
     line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
-    '<details class="how"><summary>集計方法と実験条件</summary><p>猫がこの人に「触れる」を選べた手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。</p>'+
+    '<details class="how"><summary>集計方法と実験条件</summary><p>猫が自分からこの人に触れられる手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。手を伸ばした回数と中断などの結果は、それぞれが起きた手で数えます。</p>'+
     '<p>平均手数は実験開始後にその接触が起きたシードだけで計算し、括弧に到達数を示します。予測誤差は全手の予測報酬と実際の報酬の差の絶対値を平均した値です。</p>'+
     ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
     '<p>各シードで、両条件に同じ初期状態と抽選値を使います。対象以外の個体も自分で動きます。差が出た理由はこの集計だけでは決まりません。</p></details>'+
@@ -61,11 +63,11 @@ export function studyReport(result){
     '<h3>ふたりの行動が分かれた手</h3><div class="seedResult caption"><span>シード</span><span>A　猫から</span><span>B　猫から</span><span>庭を比べる</span></div>'+
     rows.map((r,i)=>'<button class="seedResult" id="inspectSeed'+i+'"><b>'+r.seed+'</b><span>'+perSeed(r.A)+'</span><span>'+perSeed(r.B)+'</span>'+
       '<span>'+(r.difference?'＋'+r.difference+'手':'差なし・最後')+'　›</span></button>').join('')+
-    '<p class="muted">対象の行動、位置、接触相手のいずれかが初めて違った手を開けます。画面を閉じても直近の結果を見返せます。終了前に必要な結果をCSVに保存してください。</p></div>'
+    '<p class="muted">対象の行動、位置、接触相手、手を伸ばした相手や結果のいずれかが初めて違った手を開けます。画面を閉じても直近の結果を見返せます。終了前に必要な結果をCSVに保存してください。</p></div>'
 }
-function outcomeScale(choice,value){
+function outcomeScale(choice,value,a){
   return '<div class="scale" aria-hidden="true"><i style="left:'+choice.low*100+'%;width:'+choice.prob*100+'%"></i>'+
-    '<u style="left:'+value*100+'%"></u></div><div class="rangeText">'+actions[choice.act]+'　'+pctStudy(choice.prob)+'　<span>'+choice.low.toFixed(5)+' 〜 '+choice.high.toFixed(5)+'</span></div>'
+    '<u style="left:'+value*100+'%"></u></div><div class="rangeText">'+actionName(a,choice.act)+'　'+pctStudy(choice.prob)+'　<span>'+choice.low.toFixed(5)+' 〜 '+choice.high.toFixed(5)+'</span></div>'
 }
 export function studyFrame(row,reader,index){
   const {i,scene,options}=row.frames[index],focus=row.focus
@@ -75,7 +77,7 @@ export function studyFrame(row,reader,index){
     const snap=scene[index].frame
     const view=reader<0?still(snap,id):personalStill(snap,id)
     return '<div class="garden '+(index?'trial':'source')+'"><div class="row"><b>条件 '+side+'</b><span>'+snap.actors[id].name+'　'+labelOf(snap.actors[id])+'</span></div>'+view+
-      (choice?outcomeScale(choice[side],choice.value):'')+
+      (choice?outcomeScale(choice[side],choice.value,snap.actors[id]):'')+
       (reader<0?'':'<div class="details">'+clues(snap,reader)+'</div>')+'</div>'
   }
   return '<div class="row studyHeading"><b>シード '+row.seed+'　＋'+i+'手'+(index===row.index?(row.difference?'　行動に差':'　最終ターン'):'')+'</b><small>'+d.day+'日目 '+d.time+'　T '+f.tick+'</small></div>'+

@@ -71,9 +71,9 @@ h3{font-size:16px}
 .pad [data-act="0"]{grid-area:wait;font-size:13px}
 .pad [data-act="2"]{grid-area:right}
 .pad [data-act="3"]{grid-area:down}
-.actions [data-act="5"]:enabled{background:#ffeddb;color:#943f24;border-color:#edb187}
+.actions [data-act="5"]:enabled,.actions [data-act="9"]:enabled,.actions [data-act="11"]:enabled,.actions [data-act="12"]:enabled{background:#ffeddb;color:#943f24;border-color:#edb187}
 .actions{grid-template-columns:1fr 1fr}
-.actions [data-act="5"],#controls.manual #manual{grid-column:1/-1;font-size:14px}
+.actions button:not([data-act="6"]):not([data-act="7"]),#controls.manual #manual{grid-column:1/-1;font-size:14px}
 #controls.manual .muted{margin:0;text-align:center}
 .recent{margin-top:18px;padding:14px 20px}
 .recent h2{font-size:17px}
@@ -356,4 +356,17 @@ dialog.wide{width:min(1000px,94vw)}
  .brand{display:flex;gap:5px}
  .seedRow{grid-template-columns:1fr 1.1fr}
  .seedRow button{padding:5px}
+}
+
+.naps.misses button{background:#fff5e6;border-color:#e8d0af;color:#78401f}
+.naps.misses small{color:#855333}
+.pad [data-act="6"],.pad [data-act="7"]{grid-row:3;font-size:12px;box-shadow:none;background:#f7f8ee}
+.pad [data-act="6"]{grid-column:1}
+.pad [data-act="7"]{grid-column:3}
+@media (orientation:portrait) and (max-height:965px) and (min-width:661px){
+ .bar{margin:3px 0 6px}
+ .columns{gap:6px}
+ .maptools{padding:4px 8px}
+ aside{padding:6px 14px;row-gap:6px}
+ .actions button[data-act="5"]:first-child:nth-last-child(4),#controls .actions button[data-act="11"]{grid-column:auto;font-size:12px;white-space:normal;line-height:1.15}
 }

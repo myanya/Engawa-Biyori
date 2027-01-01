@@ -1,18 +1,25 @@
 import {brain,random,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
 export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0],[0,0],[0,0],[0,0]]
-export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る']
-export const types={bed:'猫ベッド',food:'ごはん',box:'段ボール',rock:'植木鉢'}
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす']
+export function actionName(a,k){
+  if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
+  if(a.crouch!==undefined&&k===5)return a.cat?'頬を寄せる':'背を撫でる'
+  return actions[k]
+}
+export const types={bed:'猫ベッド',food:'ごはん',box:'段ボール',rock:'植木鉢',step:'踏み台',fence:'塀'}
 export const clone=v=>typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v))
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
-export function create(seed=447,rng='split'){
+export function create(seed=447,rng='split',rules=rng==='legacy'?3:4){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295||!['split','legacy'].includes(rng))throw Error('invalid garden seed')
-  const w={format:'engawa-6',rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-7',rules,traces:[],misses:[],rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
+  if(rules===4)for(const [type,x,y] of [['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]])
+    w.items.push({type,x,y})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
@@ -20,6 +27,10 @@ export function create(seed=447,rng='split'){
      body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
      mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
      nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null}
+    if(rules===4){
+      Object.assign(a,{crouch:false,hand:null,flinch:false,gesture:null})
+      if(a.cat)a.body.zones={back:0,cheek:0}
+    }
     w.actors.push(a)
   }
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
@@ -49,12 +60,36 @@ export function note(w,type,text,ids,spot){
   }
   return e
 }
+export function levelAt(w,p){
+  const item=w.items.find(o=>at(o,p))
+  return item?.type==='fence'?2:item?.type==='step'?1:0
+}
+function withinReach(w,a,b){
+  return dist(a,b)===1&&levelAt(w,a)<2&&levelAt(w,b)<2
+}
+// Only vacated cells leave a trace. Its widening radius trades precision for
+// range. The observer never gets a name, an absolute position or a time.
+export const traceLife=8
+function scent(w,a){
+  let best=0,odor=null
+  for(const r of w.traces||[]){
+    if(r.cat===a.cat)continue
+    const d=dist(a,r)
+    if(d>1+Math.floor(r.age/2))continue
+    const score=11-r.age-2*d
+    if(score<=best)continue
+    best=score
+    odor={x:Math.sign(r.x-a.x),y:Math.sign(r.y-a.y),power:Math.min(3,Math.ceil(score/4))}
+  }
+  return odor
+}
 export function visible(w,a,p){
   let dx=p.x-a.x,dy=p.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy))
-  if(dx*dx+dy*dy>a.mind.vision**2)return false
+  const high=levelAt(w,a)===2
+  if(dx*dx+dy*dy>(a.mind.vision+Number(high))**2)return false
   for(let i=1;i<n;i++){
     const x=Math.round(a.x+i*dx/n),y=Math.round(a.y+i*dy/n)
-    if(w.items.some(o=>o.type==='rock'&&o.x===x&&o.y===y))return false
+    if(w.items.some(o=>o.x===x&&o.y===y&&(o.type==='rock'||o.type==='fence'&&!high&&levelAt(w,p)<2)))return false
   }
   if(dist(a,p)>1&&p.cat&&w.items.some(o=>o.type==='box'&&at(o,p)))return false
   return true
@@ -66,7 +101,7 @@ export function sense(w,a){
     else if(dist(a,b)<=6&&b.act>=1&&b.act<=4)heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
   }
   for(const o of w.items)if(o.type==='food'&&dist(a,o)<=6)smell.push(o)
-  return {seen,heard,smell}
+  return {seen,heard,smell,odor:scent(w,a)}
 }
 function remember(w,a,obs){
   for(const b of obs.seen)a.memory['p'+b.id]={x:b.x,y:b.y,cat:b.cat,id:b.id,t:w.tick}
@@ -86,19 +121,31 @@ function targets(w,a,obs){
 function reachable(w,a,p){
   if(p.x<0||p.x>=W||p.y<0||p.y>=H)return false
   if(!a.cat && ((a.y<=1)!==(p.y<=1))&&Math.abs(a.x-5)>1)return false
+  if(levelAt(w,p)>(a.cat?levelAt(w,a)+1:0))return false
   return !w.items.some(o=>at(p,o)&&(o.type==='rock'||(!a.cat&&o.type==='box')))
 }
 function progress(a,p,target){return target?dist(a,target)-dist(p,target):0}
 function options(w,a,obs,forced=false){
   const g=targets(w,a,obs),opts=[]
-  let peer=g.friend, close=peer&&dist(a,peer)===1&&obs.seen.includes(peer)
+  const modern=w.rules===4,raised=a.hand!=null
+  const threat=a.cat&&obs.seen.find(b=>b.hand===a.id)
+  const peer=modern?(raised?obs.seen.find(b=>b.id===a.hand):
+    obs.seen.find(b=>b.cat!==a.cat&&withinReach(w,a,b))||g.friend):g.friend
+  const seen=obs.seen.includes(peer),close=seen&&withinReach(w,a,peer)
   let nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
-  for(let k=0;k<8;k++){
-    const [dx,dy]=dirs[k],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
+  for(let k=0;k<(modern?actions.length:8);k++){
+    const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
-    if(k===5&&!close||k===6&&!nearFood)continue
+    if(k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
+    if(modern){
+      if(k===8&&(a.cat||raised||a.crouch))continue
+      if(k===9&&(a.cat||raised||!close))continue
+      if(k===10&&!raised&&!a.crouch)continue
+      if((k===11||k===5&&!a.cat)&&(!raised||!close))continue
+      if(k===12&&!threat)continue
+    }
     const dp=progress(a,p,peer),df=progress(a,p,g.food),db=progress(a,p,g.bed)
     const dir=g.sound?(dx*g.sound.x+dy*g.sound.y):0
     const x=[1,a.h,a.f,a.s,Number(!!close),+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
@@ -106,8 +153,22 @@ function options(w,a,obs,forced=false){
     // Light action priors bootstrap basic locomotion and self-care, never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
+    if(modern){
+      const o=obs.odor
+      // Append to the original 27 features in stable order. No trace source
+      // coordinates or unobserved postures enter the learning buffer.
+      x.push(+(k===8),+(k===9),+(k===10),+(k===11),+(k===12),
+        +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
+        +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
+        o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0)
+      if(k===8)prior+=seen&&dist(a,peer)<=2?.06:-.32
+      if(k===9)prior+=.18*a.s
+      if(k===5||k===11)prior+=.1*a.s
+      if(raised&&k===0)prior+=.04
+    }
+    const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11?peer.id:null
     const pred=prediction(a,x)
-    opts.push({k,x,p,pred,peer:k===5?peer.id:null,prior})
+    opts.push({k,x,p,pred,peer:target,prior})
   }
   return opts
 }
@@ -127,14 +188,66 @@ function sampleChoice(w,list,id){
 }
 export function interact(w,plans){
   const pairs=new Map()
-  for(const [id,choice] of plans.entries())if(choice.k===5){
+  for(const [id,choice] of plans.entries())if(choice.k===5||choice.k===11){
     const other=choice.peer
-    if(dist(w.actors[id],w.actors[other])!==1)continue
+    if(other==null||!withinReach(w,w.actors[id],w.actors[other]))continue
     const cat=Math.min(id,other),man=Math.max(id,other),key=cat+'-'+man
+    if(w.rules===4&&(plans[cat].k===12||id===man&&w.actors[man].hand!==cat))continue
     if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[]})
-    pairs.get(key).by.push(id)
+    const pair=pairs.get(key)
+    pair.by.push(id)
+    if(w.rules===4){
+      const zone=id===cat||choice.k===11?'cheek':'back'
+      if(!pair.parts)pair.parts=[]
+      if(!pair.parts.includes(zone))pair.parts.push(zone)
+    }
   }
   return [...pairs.values()]
+}
+// Resolve hands against the final positions, using only the target selected
+// before movement. No automatic pursuit, substitution or flight.
+function gestures(w,before,pairs){
+  w.traces=w.traces.filter(r=>r.age<traceLife-1).map(r=>({...r,age:r.age+1}))
+  for(const b of before){
+    const {a,x,y}=b
+    a.flinch=false
+    a.gesture=null
+    if(!at(b,a)){
+      w.traces.push({x,y,cat:a.cat,age:0})
+      if(a.cat&&levelAt(w,a)===2&&levelAt(w,b)!==2)
+        recordEvent(w,'height',a.name+'が踏み台から塀に跳び乗った。',[a.id])
+    }
+  }
+  for(const {a,c} of before){
+    if(a.cat)continue
+    const k=c.k,peer=k===9?c.peer:a.hand
+    if(k===8)a.crouch=true
+    if((k===10&&a.hand==null)||(k>=1&&k<=4)||k===6||k===7)a.crouch=false
+    a.hand=null
+    if(peer==null)continue
+    const cat=w.actors[peer],caught=pairs.some(p=>p.cat===peer&&p.man===a.id)
+    let result,text
+    if(caught)result='touch'
+    else if(![0,5,9,11].includes(k)){
+      result='withdraw';text=a.name+'がそっと手を引いた。'
+    }else if(cat.act===12){
+      result='avoid';text=cat.name+'が'+a.name+'の手をひらりとかわした。'
+    }else if(!withinReach(w,a,cat)){
+      result='miss';text=cat.name+'が離れ、'+a.name+'の手は空を切った。'
+    }else{
+      a.hand=peer
+      if(k===0)continue
+      result='reach'
+      const startle=cat.body.base+cat.body.habit[a.id]-cat.body.stress<(a.crouch?.24:.5)
+      if(startle){
+        cat.flinch=true
+        cat.body.stress=clamp(cat.body.stress+(a.crouch?.025:.075))
+      }
+      text=a.name+'が'+(a.crouch?'しゃがんで':'')+cat.name+'に手を伸ばした。'+(startle?cat.name+'はびくっ。':'')
+    }
+    a.gesture={peer,result}
+    if(text)recordEvent(w,'gesture',text,[a.id,peer])
+  }
 }
 // Only the drawing data is retained. A frame is never a simulation checkpoint.
 export const leadIn=8
@@ -150,19 +263,21 @@ function recordSenses(w,a){
   const memory=Object.values(a.memory).filter(m=>m.id!=null&&m.t<w.tick&&!seen.includes(m.id))
     .map(({id,t,x,y})=>({id,t,x,y}))
   return {vision:a.mind.vision,seen,heard:obs.heard,smell:obs.smell.map(o=>w.items.indexOf(o)),
-    memory,reports:[],manual:!!a.last?.manual}
+    memory,reports:[],manual:!!a.last?.manual,...(obs.odor?{odor:obs.odor}:{})}
 }
 export function captureFrame(w){
   return {
     tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
-    actors:w.actors.map(({id,cat,name,x,y,act,face})=>({id,cat,name,x,y,act,face})),
-    pairs:w.pairs.map(({cat,man,by})=>({cat,man,by:[...by]})),
+    actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})=>
+      ({id,cat,name,x,y,act,face,...(w.rules===4?{crouch,hand,flinch,gesture}:{})})),
+    pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],...(parts?{parts:[...parts]}:{})})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
 }
 // Each pair has three possible first approaches and up to two habituations.
 // These small visual records live with their world, outside the rolling log.
 function pendingMoments(w){
+  if(w.rules===4&&w.misses.length<2)return true
   if(Object.keys(w.counts).length<3*pairKeys(w.actors).length)return true
   return w.actors.some(a=>w.actors.some(b=>a.cat!==b.cat&&a.body.base+a.body.habit[b.id]<.5))
 }
@@ -170,6 +285,7 @@ export function savedScenes(w){
   return [...Object.values(w.firsts).filter(p=>p.frames.length),...w.moments].sort((a,b)=>a.t-b.t)
 }
 export function sceneForEvent(w,e){
+  if(e?.type==='gesture')return w.misses.find(m=>m.t===e.t&&m.event.n===e.n&&m.event.branch===e.branch)
   if(!e||!['touch','body'].includes(e.type))return
   const [a,b]=e.ids,cat=Math.min(a,b),man=Math.max(a,b)
   const first=w.firsts[cat+'-'+man]
@@ -198,7 +314,7 @@ function beforeTurn(w){
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
   const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
-  return {tick,branch,seed,serial,catch:total,actors,counts:{...w.counts},items:w.items,
+  return {tick,branch,seed,serial,catch:total,traces:w.traces,actors,counts:{...w.counts},items:w.items,
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
 export function observation(w,frame=captureFrame(w)){
@@ -226,7 +342,7 @@ export function originFor(w,e){
 export function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
-  const past={format:w.format,rng:w.rng,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={format:w.format,rng:w.rng,rules:w.rules,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -263,6 +379,7 @@ export function step(w,control={},measure=null){
   }
   w.tick++
   const pairs=interact(w,plans)
+  if(w.rules===4)gestures(w,before,pairs)
   for(const p of pairs){
     const {cat,man,by,key}=p,A=people[cat],B=people[man]
     p.start=!w.pairs.some(o=>o.key===key)
@@ -273,7 +390,7 @@ export function step(w,control={},measure=null){
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
-      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+'をそっと撫でた。'
+      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+(p.parts?(p.parts.includes('cheek')?'の頬':'の背中'):'')+'をそっと撫でた。'
     if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man))){
       const {branch,n}=recordEvent(w,'touch',(first?'初めて、':'')+msg,[cat,man])
       if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
@@ -295,7 +412,14 @@ export function step(w,control={},measure=null){
     let joy=0,conflict=0,peer=null
     for(const p of touching){
       peer=a.cat?p.man:p.cat
-      const feel=clamp(a.body.base+a.body.habit[peer]-a.body.stress-.09*a.h)
+      // Touch sensitivity is physical, distinct from learned action values.
+      const zones=a.body.zones
+      const local=zones?p.parts.reduce((sum,z)=>sum+zones[z]+(z==='cheek'?.055:-.035),0)/p.parts.length:0
+      const feel=clamp(a.body.base+a.body.habit[peer]+local-a.body.stress-.09*a.h)
+      if(zones&&a.body.adapt){
+        a.body.zones={...zones}
+        for(const z of p.parts)a.body.zones[z]+=.06*(.2-zones[z])
+      }
       const relief=Math.min(a.s,.4*feel+.055)
       a.s-=relief
       // A satisfying touch pays less when the need is already met; unpleasant stimuli persist.
@@ -312,10 +436,11 @@ export function step(w,control={},measure=null){
       }
     }
     const tendency=progress(b,a,goal.food)*b.h*.28+progress(b,a,goal.bed)*b.f*.17+
-      progress(b,a,goal.friend)*(b.s*a.traits.desire*.29-a.body.stress*.3)
+      progress(b,a,goal.friend)*(b.s*a.traits.desire*.29-a.body.stress*.3)+
+      (a.cat&&levelAt(w,a)===2?.026:0)
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
-    const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+(k===5&&!touching.length?.055:0)
+    const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
     const reward=clamp(joy-conflict+tendency+food+rest-cost,-1.5,1.5)
     a.last={reward,joy,conflict,food,rest,cost,tendency,manual:b.manual,peer,
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
@@ -331,7 +456,7 @@ export function step(w,control={},measure=null){
     samples[a.id].after=options(w,a,obs,a.asleep>0).map(o=>o.x)
   }
   let frame
-  const napCount=w.naps.length
+  const napCount=w.naps.length,missCount=w.misses.length
   if(!measure&&w.serial!==priorSerial){
     // A simultaneous turn has one resolved view, even with several events.
     frame=captureFrame(w)
@@ -339,12 +464,15 @@ export function step(w,control={},measure=null){
       if(e.n<=priorSerial)break
       e.frame=frame
       const id=e.ids[0]
+      if(e.type==='gesture'&&['miss','avoid'].includes(people[id].gesture.result)&&!w.misses.some(m=>m.man===id)){
+        w.misses.push({kind:'miss',t:w.tick,man:id,cat:e.ids[1],event:e,frames:[...w.trail,frame]})
+      }
       if(e.type==='sleep'&&people[id].cat&&!w.naps.some(n=>n.ids[0]===id)&&
         people.some(b=>!b.cat&&!frame.senses[b.id].seen.includes(id)))w.naps.push(e)
     }
     storeMoments(w,moments,frame)
   }
-  if(!measure&&(moments.length||w.naps.length!==napCount)){
+  if(!measure&&(moments.length||w.naps.length!==napCount||w.misses.length!==missCount)){
     // Use the same numeric representation (including signed zero) before
     // and after a save. Simultaneous milestones share one checkpoint.
     w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
@@ -364,18 +492,24 @@ export function edit(w,i,type,x,y){
     return true
   }
   if(type==='move'){
+    if(!w.actors[i].cat&&levelAt(w,{x,y}))return false
     if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
+    if(w.rules===4){
+      Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
+      for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
+    }
     w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
     note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
   }
   if(type==='erase'){
-    if(atIndex<0)return false
+    if(atIndex<0||levelAt(w,{x,y})&&w.actors.some(a=>at(a,{x,y})))return false
     const item=w.items.splice(atIndex,1)[0]
     note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
+  if(w.rules!==4&&['step','fence'].includes(type))return false
   if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
   note(w,'edit',types[type]+'を置いた。',[],{x,y})
@@ -456,7 +590,7 @@ export class History{
     if(typeof change==='number'){
       if(!choices(w,a,true).some(c=>c.k===change))throw Error('invalid action')
       control[id]=change
-      label=a.name+'の１手を「'+actions[original.actors[id].act]+'」から「'+actions[change]+'」に変更'
+      label=a.name+'の１手を「'+actionName(a,original.actors[id].act)+'」から「'+actionName(a,change)+'」に変更'
     }else if(change==='adapt'||change==='learn'||change==='dream'){
       const key={adapt:'身体の慣れ',learn:'学習',dream:'夢の再学習'}[change]
       const part=change==='adapt'?a.body:a.mind

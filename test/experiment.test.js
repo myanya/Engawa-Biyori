@@ -67,7 +67,7 @@ test('seed parser accepts uint32 and Japanese delimiters, rejects repetitions, f
    assert.throws(()=>parseSeeds(input))
 })
 test('opportunities require a legal selected partner, excluding ongoing touches, simultaneous contacts and missing denominators are distinct',()=>{
- const w=create(),c=studyDefaults()
+ const w=create(447,'split',3),c=studyDefaults()
  const s={turns:0,error:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null}
  const measure=(...args)=>measurePair(s,c,...args)
  step(w,wait,measure)
@@ -93,8 +93,8 @@ test('opportunities require a legal selected partner, excluding ongoing touches,
  assert.equal(pooled.firstCatN,1)
  assert.ok(Number.isFinite(pooled.error))
 })
-test('default paired run shows the same draw at the first different decision and agrees with the live policy',()=>{
- const c=studyDefaults(),w=create()
+test('v0.3 paired run shows the same draw at the first different decision and agrees with the live policy',()=>{
+ const c=studyDefaults(),w=create(447,'split',3)
  const rows=trial(w,c),r=rows[0],sample=r.frames[r.index]
  assert.deepEqual(rows.map(r=>r.difference),[66,34,224,70,127])
  assert.ok(rows.every(row=>row.frames.length===9))
