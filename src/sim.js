@@ -1,0 +1,273 @@
+import {brain,random,prediction,clamp,update} from './brain.js'
+export const W=11,H=8
+export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0],[0,0],[0,0],[0,0]]
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る']
+export const types={bed:'猫ベッド',food:'ごはん',box:'段ボール',rock:'植木鉢'}
+export const clone=v=>typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v))
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
+const at=(a,b)=>a.x===b.x&&a.y===b.y
+const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
+export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
+export function create(seed=447){
+  const w={format:'engawa-1',seed:seed>>>0,tick:0,items:[
+    ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
+  ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
+  const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
+              ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
+  for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
+    const a={id:i,cat:i<2,name,label,x,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
+     body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
+     mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
+     nn:brain(w,12),memory:{},contacts:0,init:0,last:null}
+    w.actors.push(a)
+  }
+  note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
+  return w
+}
+export function note(w,type,text,ids){
+  w.events.unshift({n:++w.serial,t:w.tick,type,text,ids})
+  if(w.events.length>120)w.events.pop()
+}
+export function visible(w,a,p){
+  let dx=p.x-a.x,dy=p.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy))
+  if(dx*dx+dy*dy>a.mind.vision**2)return false
+  for(let i=1;i<n;i++){
+    const x=Math.round(a.x+i*dx/n),y=Math.round(a.y+i*dy/n)
+    if(w.items.some(o=>o.type==='rock'&&o.x===x&&o.y===y))return false
+  }
+  if(dist(a,p)>1&&p.cat&&w.items.some(o=>o.type==='box'&&at(o,p)))return false
+  return true
+}
+export function sense(w,a){
+  const seen=[],heard=[],smell=[]
+  for(const b of w.actors)if(a!==b){
+    if(visible(w,a,b))seen.push(b)
+    else if(dist(a,b)<=6&&b.act>=1&&b.act<=4)heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
+  }
+  for(const o of w.items)if(o.type==='food'&&dist(a,o)<=6)smell.push(o)
+  return {seen,heard,smell}
+}
+function remember(w,a,obs){
+  for(const b of obs.seen)a.memory['p'+b.id]={x:b.x,y:b.y,cat:b.cat,id:b.id,t:w.tick}
+  for(const o of w.items)if(visible(w,a,o)||obs.smell.includes(o))a.memory['i'+o.x+'-'+o.y]={...o,t:w.tick}
+  for(const [key,m] of Object.entries(a.memory)){
+    const stale=m.id!=null?w.tick-m.t>a.mind.memory:w.tick-m.t>4*a.mind.memory
+    const empty=visible(w,a,m)&&(m.id!=null?!at(w.actors[m.id],m):!w.items.some(o=>at(o,m)&&o.type===m.type))
+    if(stale||empty)delete a.memory[key]
+  }
+}
+function targets(w,a,obs){
+  const mem=Object.values(a.memory)
+  return {friend:near(a,obs.seen.filter(b=>b.cat!==a.cat))||near(a,mem.filter(m=>m.cat!=null&&m.cat!==a.cat)),
+   food:near(a,[...obs.smell,...mem.filter(m=>m.type==='food')]),bed:near(a,mem.filter(m=>m.type==='bed')),
+   sound:obs.heard[0]}
+}
+function reachable(w,a,p){
+  if(p.x<0||p.x>=W||p.y<0||p.y>=H)return false
+  if(!a.cat && ((a.y<=1)!==(p.y<=1))&&Math.abs(a.x-5)>1)return false
+  return !w.items.some(o=>at(p,o)&&(o.type==='rock'||(!a.cat&&o.type==='box')))
+}
+function progress(a,p,target){return target?dist(a,target)-dist(p,target):0}
+function options(w,a,obs,forced=false){
+  const g=targets(w,a,obs),opts=[]
+  let peer=g.friend, close=peer&&dist(a,peer)===1&&obs.seen.includes(peer)
+  let nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
+  const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
+  for(let k=0;k<8;k++){
+    const [dx,dy]=dirs[k],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
+    if(forced&&k!==7)continue
+    if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
+    if(k===5&&!close||k===6&&!nearFood)continue
+    const dp=progress(a,p,peer),df=progress(a,p,g.food),db=progress(a,p,g.bed)
+    const dir=g.sound?(dx*g.sound.x+dy*g.sound.y):0
+    const x=[1,a.h,a.f,a.s,Number(!!close),+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
+      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...dirs.map((_,i)=>+(k===i))]
+    // Light action priors bootstrap basic locomotion and self-care, never force a social response.
+    let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
+    if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
+    const pred=prediction(a,x)
+    opts.push({k,x,p,pred,peer:k===5?peer.id:null,prior})
+  }
+  return opts
+}
+export function choices(w,a,manual=false){
+  const obs=sense(w,a)
+  const list=options(w,a,obs,!manual&&a.asleep>0)
+  const peak=Math.max(...list.map(e=>e.pred.value+e.prior))
+  let total=0
+  for(const e of list){e.prob=Math.exp((e.pred.value+e.prior-peak)/a.mind.temp);total+=e.prob}
+  for(const e of list)e.prob/=total
+  return list
+}
+function sampleChoice(w,list){
+  let u=random(w)
+  for(const e of list)if((u-=e.prob)<=0)return e
+  return list[list.length-1]
+}
+export function interact(w,plans){
+  const pairs=new Map()
+  for(const [id,choice] of plans.entries())if(choice.k===5){
+    const other=choice.peer
+    if(dist(w.actors[id],w.actors[other])!==1)continue
+    const cat=Math.min(id,other),man=Math.max(id,other),key=cat+'-'+man
+    if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[]})
+    pairs.get(key).by.push(id)
+  }
+  return [...pairs.values()]
+}
+// State transitions are simultaneous. No observer can inspect another agent's planned action.
+export function step(w,control={}){
+  const people=w.actors
+  const before=people.map(a=>{
+    const obs=sense(w,a);remember(w,a,obs)
+    const manual=Object.hasOwn(control,a.id),list=choices(w,a,manual)
+    let c=sampleChoice(w,list)
+    if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0)
+    return {a,c,list,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+  })
+  const plans=before.map(b=>b.c)
+  for(const b of before){
+    const {a,c}=b
+    if(plans.filter(v=>at(v.p,c.p)).length===1){
+      if(a.x!==c.p.x)a.face=Math.sign(c.p.x-a.x)
+      a.x=c.p.x;a.y=c.p.y
+    }
+    a.act=c.k
+    a.asleep=c.k===7?(!b.sleep?4:Math.max(0,a.asleep-1)):0
+  }
+  w.tick++
+  const pairs=interact(w,plans)
+  for(const p of pairs){
+    const {cat,man,by,key}=p,A=people[cat],B=people[man]
+    p.start=!w.pairs.some(o=>o.key===key)
+    if(!p.start)continue
+    A.contacts++;B.contacts++;w.catch++
+    const who=by.length===2?'同時に':(by[0]===cat?'猫から':'人から')
+    const q=who+key,first=!w.counts[q]
+    w.counts[q]=(w.counts[q]||0)+1
+    by.forEach(i=>people[i].init++)
+    let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
+      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+'をそっと撫でた。'
+    if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man)))
+      note(w,'touch',(first?'初めて、':'')+msg,[cat,man])
+  }
+  w.pairs=pairs
+  let samples=[]
+  for(const b of before){
+    const {a,c,goal}=b,k=c.k
+    const bed=w.items.some(o=>o.type==='bed'&&at(o,a))
+    const moved=!at(b,a)
+    const touching=pairs.filter(p=>p.cat===a.id||p.man===a.id)
+    const ate=k===6&&w.items.some(o=>o.type==='food'&&dist(o,a)<=1)
+    a.h=clamp(a.h+.008-(ate?.54:0))
+    a.f=clamp(a.f+(k===7?-(bed?.2:.135):moved?.017:.009))
+    a.s=clamp(a.s+.012*a.traits.desire)
+    a.body.stress*=.976
+    let joy=0,conflict=0,peer=null
+    for(const p of touching){
+      peer=a.cat?p.man:p.cat
+      const feel=clamp(a.body.base+a.body.habit[peer]-a.body.stress-.09*a.h)
+      const relief=Math.min(a.s,.4*feel+.055)
+      a.s-=relief
+      // A satisfying touch pays less when the need is already met; unpleasant stimuli persist.
+      const comfort=(feel-.39)*a.traits.care*(feel<.39?1:Math.min(1,b.s*2))
+      joy+=(p.start?1:.4)*(.85*comfort+relief*2.4*a.traits.desire)
+      if(p.by.includes(a.id))conflict+=a.traits.conflict*(p.start?1:.3)
+      if(a.body.adapt){
+        const old=a.body.habit[peer]
+        a.body.habit[peer]=clamp(old+.055*(1-a.body.base-old),0,1-a.body.base)
+        if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5)
+          note(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+      }
+    }
+    const tendency=progress(b,a,goal.food)*b.h*.28+progress(b,a,goal.bed)*b.f*.17+
+      progress(b,a,goal.friend)*(b.s*a.traits.desire*.29-a.body.stress*.3)
+    const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
+    const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
+    const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+(k===5&&!touching.length?.055:0)
+    const reward=clamp(joy-conflict+tendency+food+rest-cost,-1.5,1.5)
+    a.last={reward,joy,conflict,food,rest,cost,tendency,manual:b.manual,peer,
+      probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
+    samples.push({tick:w.tick,x:c.x,action:k,peer,y:[reward,a.h-b.h,a.f-b.f,a.s-b.s,+moved,+!!touching.length],
+      alternatives:b.list.map(e=>({k:e.k,x:e.x}))})
+    if(k===7&&!b.sleep)note(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
+    if(ate&&b.h>.38)note(w,'food',a.name+'がごはんを食べた。',[a.id])
+    if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))note(w,'hide',a.name+'が段ボールに入った。',[a.id])
+  }
+  // Observe the resulting state before updating any network.
+  for(const a of people){
+    const obs=sense(w,a);remember(w,a,obs)
+    samples[a.id].after=options(w,a,obs,a.asleep>0).map(o=>o.x)
+  }
+  for(const a of people)update(w,a,samples[a.id],a.act===7)
+  return w
+}
+export function edit(w,i,type,x,y){
+  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=W||y<0||y>=H)return false
+  const atIndex=w.items.findIndex(v=>at(v,{x,y}))
+  if(type==='sound'){
+    let ids=[]
+    for(const a of w.actors)if(dist(a,{x,y})<4){a.body.stress=clamp(a.body.stress+.7);ids.push(a.id)}
+    note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids)
+    return true
+  }
+  if(type==='move'){
+    if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
+    Object.assign(w.actors[i],{x,y,asleep:0,act:0})
+    w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
+    note(w,'edit',w.actors[i].name+'の位置を変更。',[i])
+    return true
+  }
+  if(type==='erase'){
+    if(atIndex<0)return false
+    const item=w.items.splice(atIndex,1)[0]
+    note(w,'edit',types[item.type]+'を片付けた。',[])
+    return true
+  }
+  if(!Object.hasOwn(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
+  w.items.push({x,y,type})
+  note(w,'edit',types[type]+'を置いた。',[])
+  return true
+}
+export function resizeBrain(w,i,n){
+  if(![8,12,24,40].includes(n))throw Error('width')
+  const a=w.actors[i];a.nn=brain(w,n);a.last=null
+  note(w,'edit',a.name+'のNNを作り直した。',[i])
+}
+// Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
+export class History{
+  constructor(w){this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
+  mark(){this.points.set(this.w.tick,clone(this.w))}
+  advance(c={}){
+    const t=this.w.tick
+    if(Object.keys(c).length)this.inputs.set(t,{...c})
+    step(this.w,c)
+    if(this.w.tick%16===0)this.mark()
+    this.prune()
+  }
+  prune(){
+    const low=this.w.tick-320
+    for(const k of this.points.keys())if(k<low-16)this.points.delete(k)
+    for(const k of this.inputs.keys())if(k<low-16)this.inputs.delete(k)
+  }
+  get earliest(){return Math.max(this.w.tick-320,this.points.keys().next().value)}
+  read(t){
+    if(!Number.isInteger(t)||t<this.earliest||t>this.w.tick)throw Error('outside history')
+    const k=Math.max(...[...this.points.keys()].filter(v=>v<=t))
+    const copy=clone(this.points.get(k))
+    while(copy.tick<t)step(copy,this.inputs.get(copy.tick)||{})
+    return copy
+  }
+  fork(t){
+    const w=this.read(t)
+    this.archive={w:this.w,points:this.points,inputs:this.inputs}
+    this.w=w;this.points=new Map();this.inputs=new Map()
+    note(w,'edit','ここから世界を分岐。',[])
+    this.mark()
+  }
+  swap(){
+    if(!this.archive)return
+    const tmp={w:this.w,points:this.points,inputs:this.inputs}
+    Object.assign(this,this.archive);this.archive=tmp
+  }
+}
