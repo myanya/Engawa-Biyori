@@ -19,22 +19,15 @@ export function drawAt(seed,stream,id,turn,slot=0){
   x=mix32(x+(turn>>>0))
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
-export function random(w,stream,id,turn,slot){
-  if(w.rng==='split')return drawAt(w.seed,stream,id,turn,slot)
-  // Older saves use the cursor that was actually saved with their networks.
-  w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
-  return w.seed/4294967296
-}
-export const CLASSIC_FEATURES=27, FEATURE_COUNT=45
-function net(next,width,count,inputs){
+export const FEATURE_COUNT=45
+function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
-  return {a:Array.from({length:width},()=>row(inputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
+  return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
 export function brain(w,width,id){
   let slot=0
-  const next=()=>random(w,'weights',id,w.tick,slot++)
-  const inputs=w.rules===3?CLASSIC_FEATURES:FEATURE_COUNT
-  return {q:net(next,width,1,inputs),world:net(next,width,6,inputs),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+  const next=()=>drawAt(w.seed,'weights',id,w.tick,slot++)
+  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){
@@ -86,12 +79,12 @@ export function update(w,a,e,asleep){
   if(!asleep||!a.mind.dream)return
   // Sleep replays a real transition; the alternative is an estimate, not a newly observed reward.
   let v=nn.buffer.map(s=>.15+Math.abs(s.y[0]))
-  let u=random(w,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
+  let u=drawAt(w.seed,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
   const m=nn.buffer[v.findIndex(b=>(u-=b)<=0)]||e
   train(a,m,.55)
   nn.dreams++
   const others=m.alternatives.filter(c=>c.k!==m.action)
-  const alt=others[Math.floor(random(w,'alternative',a.id,w.tick)*others.length)]
+  const alt=others[Math.floor(drawAt(w.seed,'alternative',a.id,w.tick)*others.length)]
   nn.lastDream={tick:w.tick,source:m.tick,k:m.action,r:m.y[0],peer:m.peer,
     alternative:alt?{k:alt.k,r:prediction(a,alt.x).model[0]}:null}
 }

@@ -1,12 +1,10 @@
 // Journal projections are read-only. Only the town may use the global narrative.
-// Missing snapshots are different from recorded turns without a sighting.
 export function momentEvent(p){
   if(p.kind==='miss')return p.event
   const body=p.kind==='body',ids=body?[p.subject,p.subject===p.cat?p.man:p.cat]:[p.cat,p.man]
-  return {t:p.t,type:body?'body':'touch',ids,frame:p.frames[p.frames.length-1],branch:p.ref?.branch,n:p.ref?.n}
+  return {t:p.t,type:body?'body':'touch',ids,frame:p.frames[p.frames.length-1],branch:p.ref.branch,n:p.ref.n}
 }
 export function eventKey(e){
-  if(e.branch==null)return '旧版の記録'
   return '世界 '+(e.branch+1)+'　#'+e.n
 }
 const outcome=(role,label,text)=>({role,label,text,known:role==='self'||role==='seen'||role==='heard'})
@@ -21,17 +19,15 @@ function selfContact(f,e,id){
   const name=f.actors[peer].name
   const pair=f.pairs.find(p=>p.cat===cat&&p.man===man)
   if(pair.by.length===2)return id===cat?name+'の手と、わたしのほっぺ。ぴたりと重なった。':name+'に手を伸ばしたら、同時にほっぺが触れた。'
-  if(pair.parts&&pair.by.includes(man)){
+  if(pair.by.includes(man)){
     const part=pair.parts.includes('back')?'背中':'頬'
     return id===cat?name+'が、'+part+'を撫でてくれた。':name+'の'+part+'をそっと撫でた。'
   }
-  if(id===cat)return pair.by.includes(id)?name+'に、こっちからすりすり。':name+'が、そっと撫でてくれた。'
-  return pair.by.includes(id)?name+'をそっと撫でた。':name+'のほうから頬を寄せてきた。'
+  return id===cat?name+'に、こっちからすりすり。':name+'のほうから頬を寄せてきた。'
 }
 export function diaryLine(e,id){
   if(id<0)return {role:'town',label:'町の記録',text:e.text,known:true}
-  const f=e.frame,obs=f?.senses?.[id]
-  if(!obs)return outcome('missing','記録なし','このときの知覚は保存されていません。')
+  const f=e.frame,obs=f.senses[id]
   const me=f.actors[id],subject=e.ids[0],a=f.actors[subject],mine=subject===id
   const self=text=>outcome('self','体験',text)
   const saw=text=>outcome('seen','目撃',text)
@@ -74,7 +70,7 @@ export function personalDiary(w,id){
   const rows=[]
   for(const e of w.events){
     const line=diaryLine(e,id)
-    if(line.known)rows.push({n:e.n,t:e.t,type:e.type,role:line.label,text:line.text,hasFrame:true})
+    if(line.known)rows.push({n:e.n,t:e.t,type:e.type,role:line.label,text:line.text})
   }
   return rows
 }
@@ -82,8 +78,7 @@ function bearing(h){
   return (h.y<0?'北':h.y>0?'南':'')+(h.x<0?'西':h.x>0?'東':'')
 }
 export function clues(f,id){
-  const obs=f?.senses?.[id]
-  if(!obs)return ''
+  const obs=f.senses[id]
   const names=obs.seen.map(i=>f.actors[i].name)
   const sounds=[...new Set(obs.heard.map(bearing))]
   const last=obs.memory.slice().sort((a,b)=>b.t-a.t)[0]

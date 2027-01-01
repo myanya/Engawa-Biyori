@@ -2,7 +2,7 @@ import {switches,studyForm,studySubjects,studyChange,studyReport,studyFrame} fro
 import {parseSeeds,studyDefaults,runStudy,summarize,ratio,studyCSV} from './experiment.js'
 import {diaryLine,personalDiary,clues,eventKey,momentEvent} from './diary.js'
 import {create,History,choices,actionName,levelAt,types,edit,note,clock,resizeBrain,pairKeys,savedScenes,sceneForEvent,captureFrame} from './sim.js'
-import {loadWorld,saveLimit} from './save.js'
+import {loadWorld,saveLimit,UnsupportedGarden} from './save.js'
 import {scene,portrait,cell,labelOf,meter,entry,still,personalStill,nfmt,signed} from './view.js'
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
@@ -46,9 +46,9 @@ function draw(){
   $('edit').disabled=m
   $('study').disabled=m
   $('editbar').hidden=!ui.tool
-  if(ui.tool)$('editbar').innerHTML=Object.entries({...types,move:'選択個体を移す',sound:'物音',erase:'片付ける'}).filter(([k])=>w.rules===4||!['step','fence'].includes(k)).map(([k,t])=>'<button class="'+(ui.tool===k?'on':'')+'" data-tool="'+k+'">'+t+'</button>').join('')
+  if(ui.tool)$('editbar').innerHTML=Object.entries({...types,move:'選択個体を移す',sound:'物音',erase:'片付ける'}).map(([k,t])=>'<button class="'+(ui.tool===k?'on':'')+'" data-tool="'+k+'">'+t+'</button>').join('')
   const d=a.nn.lastDream
-  const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts||[])
+  const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts)
   const tactile=part.length?'　'+[...new Set(part.map(z=>z==='back'?'背中':'頬'))].join('・'):''
   const desc=a.flinch?'びくっ。少し緊張が高まりました。':
     a.hand!=null?w.actors[a.hand].name+'に手を伸ばしています。':
@@ -63,21 +63,21 @@ function draw(){
   if(key!==lastEvents)$('events').innerHTML=m?'操作中は本人の知覚だけを表示します。AIに戻すと町の観察日記を開けます。':w.events.slice(0,3).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')
   lastEvents=key
   for(const id of ['log','alllog'])$(id).disabled=m
-  const mode=m?[chosen,w.rules,a.hand,a.crouch].join('-'):'auto'
+  const mode=m?[chosen,a.hand,a.crouch].join('-'):'auto'
   if(controlsFor===mode){
     if(m)syncActions(w,a)
     return
   }
   controlsFor=mode
   $('controls').classList.toggle('manual',m)
-  const moves=w.rules!==4?[5]:a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
-  const buttons=[1,4,0,2,3,...moves,6,7].map(k=>{
+  const moves=a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
+  const button=k=>{
     const label=k===10&&a.hand==null?'立ち上がる':actionName(a,k)
     return '<button data-act="'+k+'" aria-label="'+label+'">'+(['待つ','↑','→','↓','←'][k]||label)+'</button>'
-  })
+  }
   const manual='<button class="primary" id="manual">'+(m?'AIに戻す':'自分で操作')+'</button>'
-  const pad=w.rules===4?[...buttons.slice(0,5),...buttons.slice(-2)]:buttons.slice(0,5)
-  const extra=w.rules===4?buttons.slice(5,-2):buttons.slice(5)
+  const pad=[1,4,0,2,3,6,7].map(button)
+  const extra=moves.map(button)
   $('controls').innerHTML=(m?'<div class="direct"><div class="pad">'+pad.join('')+
     '</div><div class="actions">'+extra.join('')+manual+'</div></div>':manual)+
     '<button id="lab">研究室</button><button id="inspect">内面を見る</button><button id="dream">夢の記録</button>'+
@@ -91,7 +91,6 @@ function draw(){
 function syncActions(w,a){
   const menu=choices(w,a,true),can=new Set(menu.map(e=>e.k))
   $('controls').querySelectorAll('[data-act]').forEach(b=>b.disabled=!can.has(+b.dataset.act))
-  if(w.rules!==4)return
   const approach=menu.find(e=>e.k===5||e.k===9),dodge=menu.find(e=>e.k===12)
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
@@ -172,7 +171,7 @@ document.addEventListener('keydown',e=>{
   if($('panel').open||ui.tool||e.metaKey||e.altKey||e.ctrlKey)return
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return
   let k=['Space','ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyT','KeyE','KeyS','KeyC','KeyR','KeyX','KeyP','KeyD'].indexOf(e.code)
-  if(k===5&&hist.w.rules===4&&!active().cat&&active().hand==null)k=9
+  if(k===5&&!active().cat&&active().hand==null)k=9
   if(ui.manual&&k!==-1){e.preventDefault();if(choices(hist.w,active(),true).some(b=>b.k===k))playOne(k);else toast('この場所ではできません')}
   else if(k===0&&!e.repeat){e.preventDefault();setplay(!playing)}
 })
@@ -193,10 +192,8 @@ function inspect(){
     text+=meter(b.name+'への慣れ',a.body.habit[b.id]/Math.max(.001,1-a.body.base))
     if(known)text+='<small>最後に見た位置　('+known.x+', '+known.y+')　'+(w.tick-known.t)+'手前</small>'
   }
-  if(w.rules===4){
-    if(a.cat)text+=meter('頬の慣れ',a.body.zones.cheek/.2)+meter('背中の慣れ',a.body.zones.back/.2)
-    text+='<h3>現在の知覚</h3><p>'+clues(captureFrame(w),a.id)+'</p>'
-  }
+  if(a.cat)text+=meter('頬の慣れ',a.body.zones.cheek/.2)+meter('背中の慣れ',a.body.zones.back/.2)
+  text+='<h3>現在の知覚</h3><p>'+clues(captureFrame(w),a.id)+'</p>'
   text+='<h3>学習状態</h3><p>行動価値と世界モデルは個体別。各NNは入力'+a.nn.q.a[0].length+'、隠れ層'+a.nn.q.a.length+'。経験 '+a.nn.buffer.length+'件、報酬予測の誤差（移動平均） '+a.nn.loss.toFixed(3)+'。</p>'
   show(a.name+'の内面',text)
 }
@@ -289,8 +286,7 @@ function paintScene(e,f,title,caption,partner){
     $('clues').textContent=''
     return
   }
-  const obs=f.senses?.[reader]
-  const line=atEvent||!obs?diaryLine({...e,frame:f},reader):{label:'このとき',text:labelOf(f.actors[reader])}
+  const line=atEvent?diaryLine({...e,frame:f},reader):{label:'このとき',text:labelOf(f.actors[reader])}
   $('role').textContent=line.label
   $('story').textContent=line.text
   $('clues').textContent=clues(f,reader)
@@ -323,10 +319,10 @@ function album(w){
   const cards=keys.map(key=>{
     const [cat,man]=key.split('-').map(i=>w.actors[i]),p=w.firsts[key]
     const name=cat.name+' と '+man.name
-    const faces=pairPortrait(cat,man,!!p?.frames.length)
-    const label=!p?'まだ触れ合っていません':p.t===null?'日時・きっかけの記録なし':sceneCaption(p)
+    const faces=pairPortrait(cat,man,!!p)
+    const label=!p?'まだ触れ合っていません':sceneCaption(p)
     const body=faces+'<span><strong>'+name+'</strong><small>'+label+'</small></span>'
-    if(!p||p.legacy)return '<div class="keepsake empty">'+body+(p?'<small>旧版のため場面の記録なし</small>':'')+'</div>'
+    if(!p)return '<div class="keepsake empty">'+body+'</div>'
     return '<button class="keepsake" data-clip="'+key+'" aria-label="'+name+'の初キャッチを再生">'+body+'<span class="triangle">▶</span></button>'
   })
   return '<div class="row"><h3>初めてのキャッチ</h3><span class="tag">'+Object.keys(w.firsts).length+' / '+keys.length+' 組が出会いました</span></div>'+
@@ -386,10 +382,8 @@ function diary(){
   if(reader>=0){
     const archived=new Set(w.events.filter(e=>sceneForEvent(w,e)).map(e=>e.n))
     const rows=personalDiary(w,reader).map(e=>entry(e,hist.earliest,archived.has(e.n)))
-    const old=w.events.some(e=>!e.frame?.senses)||savedScenes(w).some(p=>!momentEvent(p).frame.senses)
     show(diaryName(),readers()+'<p>自分の体験と、見たり聞いたりしたことを綴ります。</p>'+
       '<button id="allMoments">大切な場面を見る　›</button>'+misses(w)+naps(w)+
-      (old?'<p class="muted">旧版で知覚が保存されなかった場面は、町の記録からご覧ください。</p>':'')+
       '<h3>最近の記録</h3>'+(rows.join('')||'<p class="note">まだ記録がありません。</p>'))
     changeReader=diary
     btn('allMoments',momentsList)
@@ -427,7 +421,6 @@ function replay(e){
   if(!e)return
   const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
   if(past&&saved)return watchClip(saved)
-  if(past&&!e.frame)return
   let t=e.t,f
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
@@ -440,11 +433,7 @@ function replay(e){
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
   function frame(){
-    if(t===e.t&&e.frame)f=e.frame
-    else{
-      f=captureFrame(hist.read(t))
-      if(t===e.t)delete f.senses // A legacy row has no evidence of the original perspective.
-    }
+    f=t===e.t?e.frame:captureFrame(hist.read(t))
     if(!past){
       // Edits at the same tick share a single branch point after the final edit.
       const laterEdit=t===e.t&&hist.w.events.some(other=>other.t===t&&other.n>e.n&&other.type==='edit')
@@ -525,7 +514,7 @@ function pointStory(f,id){
   if(!pair)return a.name+'は'+['その場で待機。','北へ。','東へ。','南へ。','西へ。','手が届かなかった。','食事中。','お昼寝中。','しゃがんだ。','手を伸ばした。','姿勢を戻した。','手が届かなかった。','身をかわした。'][a.act]
   const cat=f.actors[pair.cat].name,man=f.actors[pair.man].name
   if(pair.by.length===2)return cat+'と'+man+'が同時にタッチ。'
-  return pair.by[0]===pair.cat?cat+'から'+man+'にすりすり。':man+'が'+cat+(pair.parts?(pair.parts.includes('back')?'の背中':'の頬'):'')+'をなでなで。'
+  return pair.by[0]===pair.cat?cat+'から'+man+'にすりすり。':man+'が'+cat+(pair.parts.includes('back')?'の背中':'の頬')+'をなでなで。'
 }
 function compareGardens(){
   const x=hist.w.experiment
@@ -577,7 +566,7 @@ function compareGardens(){
 btn('compare',()=>compareGardens())
 
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。旧版の庭では１手で「触れる」を選びます。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -594,27 +583,24 @@ function saveBlob(name,b){
 btn('file',()=>{
   const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length
   const w=hist.w
-  const seedLabel=w.rng==='split'?(w.rules===4?'v0.4':'v0.3')+'　初期シード '+w.seed:'旧版の乱数方式'
+  const seedLabel='初期シード '+w.seed
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>以前の庭は当時のルールで再開します。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.4の新しい庭で保存したJSONを開けます。</small></div>'+
     '<h3>シードを指定して始める</h3><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
-    '<div class="row"><button id="random">ランダムで開始</button><button id="classic">v0.3の庭</button><button id="legacy">旧版の庭（447）</button></div>')
-  $('gardenSeed').value=String(w.rng==='split'?w.seed:447)
+    '<div class="row"><button id="random">ランダムで開始</button></div>')
+  $('gardenSeed').value=String(w.seed)
   btn('export',download)
   btn('load',()=>$('upload').click())
-  function bySeed(rules){
+  btn('new',()=>{
     let seeds
     try{seeds=parseSeeds($('gardenSeed').value)}catch(e){alert(e.message);return}
     if(seeds.length!==1){alert('庭を作るときはシードを１つだけ指定してください。');return}
-    replaceWorld(create(seeds[0],'split',rules))
-  }
-  btn('new',()=>bySeed(4))
-  btn('classic',()=>bySeed(3))
+    replaceWorld(create(seeds[0]))
+  })
   btn('random',()=>replaceWorld(create(Math.floor(Math.random()*4294967296))))
-  btn('legacy',()=>replaceWorld(create(447,'legacy')))
 })
 function replaceWorld(w){
   if(!confirm('現在の世界と比較用の世界を置き換えますか？'))return
@@ -629,7 +615,7 @@ $('upload').onchange=async()=>{
     if(!$('panel').open||!$('load'))return
     scene(w,0);w.events.forEach(e=>entry(e,0))
     replaceWorld(w)
-  }catch{alert('読み込めませんでした。元の世界を保持しています。縁側日和の保存JSONを指定してください。')}
+  }catch(e){alert(e instanceof UnsupportedGarden?e.message:'読み込めませんでした。元の世界を保持しています。縁側日和の保存JSONを指定してください。')}
   finally{$('upload').value=''}
 }
 let studyTimer=null,studyResult=null,draft=studyDefaults()
@@ -656,7 +642,7 @@ function studySetup(){
     $('differences').textContent=studyChange(w.actors,draft)
     $('startNote').textContent=draft.source==='fresh'?'シードごとに初期の庭を２つ用意します。今の庭は停止したままです。':
       'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
-    $('studyPlan').textContent=(w.rules===4?'v0.4':'v0.3')+' のルールで、同じシードのAとBに同じ抽選値を使います。'
+    $('studyPlan').textContent='同じシードのAとBに同じ抽選値を使います。'
   }
   refresh()
   if(studyResult)btn('studyLast',studyResults)

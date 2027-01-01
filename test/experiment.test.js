@@ -31,21 +31,16 @@ test('split draws are keyed by seed, actor, purpose, absolute turn and slot, nev
  assert.deepEqual(others,w.actors.slice(1))
 })
 test('with learning rate zero a sleeping cat cannot move the other three actors’ draws',()=>{
- for(const mode of ['split','legacy']){
-  const a=create(447,mode)
-  for(const v of a.actors)v.mind.rate=0
-  const b=clone(a)
-  b.actors[0].mind.dream=false
-  let diverged=false
-  for(let i=0;i<80;i++){
-    step(a,{0:7});step(b,{0:7})
-    if(a.actors.slice(1).some((v,j)=>v.act!==b.actors[j+1].act))diverged=true
-    if(mode==='split')same(a.actors.slice(1),b.actors.slice(1))
-  }
-  assert.equal(diverged,mode==='legacy')
-  assert.equal(a.actors[0].nn.dreams,80)
-  assert.equal(b.actors[0].nn.dreams,0)
+ const a=create()
+ for(const v of a.actors)v.mind.rate=0
+ const b=clone(a)
+ b.actors[0].mind.dream=false
+ for(let i=0;i<80;i++){
+   step(a,{0:7});step(b,{0:7})
+   same(a.actors.slice(1),b.actors.slice(1))
  }
+ assert.equal(a.actors[0].nn.dreams,80)
+ assert.equal(b.actors[0].nn.dreams,0)
 })
 test('daytime and dream training can run independently, including with adaptation frozen',()=>{
  for(const online of [true,false])for(const dream of [true,false]){
@@ -67,61 +62,63 @@ test('seed parser accepts uint32 and Japanese delimiters, rejects repetitions, f
    assert.throws(()=>parseSeeds(input))
 })
 test('opportunities require a legal selected partner, excluding ongoing touches, simultaneous contacts and missing denominators are distinct',()=>{
- const w=create(447,'split',3),c=studyDefaults()
- const s={turns:0,error:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null}
+ const w=create(),c=studyDefaults()
+ const s={turns:0,error:0,reaches:0,dodges:0,withdrawals:0,misses:0,opportunities:0,cat:0,human:0,both:0,first:null,firstCat:null}
  const measure=(...args)=>measurePair(s,c,...args)
  step(w,wait,measure)
  assert.equal(summarize([s]).rate,null)
  assert.equal(summarize([s]).first,null)
  edit(w,2,'move',4,5)
+ step(w,{...wait,2:9},measure)
  step(w,{...wait,0:5,2:5},measure)
  assert.equal(s.both,1)
- assert.equal(s.opportunities,1)
+ assert.equal(s.opportunities,2)
  assert.equal(s.firstCat,null)
  assert.equal(summarize([s]).rate,0)
  step(w,{...wait,0:5},measure)
  step(w,wait,measure)
- assert.equal(s.opportunities,1)
+ assert.equal(s.opportunities,2)
  step(w,{...wait,0:5},measure)
- assert.equal(s.firstCat,5)
- assert.equal(summarize([s]).rate,.5)
- const b={...s,opportunities:8,cat:0,first:null,firstCat:null}
+ assert.equal(s.firstCat,6)
+ assert.equal(summarize([s]).rate,1/3)
+ const b={...s,opportunities:7,cat:0,first:null,firstCat:null}
  const pooled=summarize([s,b])
  assert.equal(pooled.rate,.1)
- assert.equal(pooled.first,2)
+ assert.equal(pooled.first,3)
  assert.equal(pooled.firstN,1)
  assert.equal(pooled.firstCatN,1)
  assert.ok(Number.isFinite(pooled.error))
 })
-test('v0.3 paired run shows the same draw at the first different decision and agrees with the live policy',()=>{
- const c=studyDefaults(),w=create(447,'split',3)
- const rows=trial(w,c),r=rows[0],sample=r.frames[r.index]
- assert.deepEqual(rows.map(r=>r.difference),[66,34,224,70,127])
- assert.ok(rows.every(row=>row.frames.length===9))
+test('paired run shows the same draw at the first different decision and agrees with the live policy',()=>{
+ const c=studyDefaults(),w=create(5)
+ const rows=trial(w,c),r=rows[1],sample=r.frames[r.index]
+ assert.deepEqual(rows.map(r=>r.difference),[null,62,112,84,12])
+ assert.equal(rows[0].frames.at(-1).i,c.turns)
+ assert.ok(rows.slice(1).every(row=>row.frames.length===9))
  const choice=sample.options[0]
- assert.equal(choice.value,drawAt(447,'action',0,66))
+ assert.equal(choice.value,drawAt(5,'action',0,62))
  assert.equal(choice.A.act,2)
- assert.equal(choice.B.act,1)
+ assert.equal(choice.B.act,3)
  for(const key of ['A','B']){
   const v=choice[key]
   assert.ok(choice.value>=v.low&&choice.value<v.high)
  }
  assert.equal(sample.scene[0].frame.tick,sample.scene[1].frame.tick)
  const first=summarize(rows.map(row=>row.A)),second=summarize(rows.map(row=>row.B))
- assert.deepEqual([first.opportunities,first.cat,first.count],[79,8,23])
- assert.deepEqual([second.opportunities,second.cat,second.count],[88,8,25])
- for(let i=0;i<66;i++)step(w)
+ assert.deepEqual([first.opportunities,first.cat,first.count],[137,28,35])
+ assert.deepEqual([second.opportunities,second.cat,second.count],[165,36,43])
+ for(let i=0;i<62;i++)step(w)
  assert.deepEqual(sample.scene[0].frame.actors.map(a=>[a.act,a.x,a.y]),w.actors.map(a=>[a.act,a.x,a.y]))
  const result={config:c,rows,start:0,branch:null}
- assert.match(studyReport(result),/10.1%/)
- assert.match(studyFrame(r,-1,r.index),/0.34290/)
+ assert.match(studyReport(result),/20.4%/)
+ assert.match(studyFrame(r,-1,r.index),/0.88586/)
  const csv=studyCSV(result)
  assert.equal(csv.charCodeAt(0),0xfeff)
  assert.equal(csv.trim().split('\r\n').length,11)
  assert.ok(!/undefined|NaN|Infinity/.test(csv))
 })
-test('experiments never mutate a live or archived garden, equal conditions match even with old saves and seed order reversed',()=>{
- const h=new History(create(447,'legacy'))
+test('experiments never mutate a live or archived garden, equal conditions match with seed order reversed',()=>{
+ const h=new History(create())
  for(let i=0;i<80;i++)h.advance()
  h.fork(71)
  const before=JSON.stringify(h.w),parent=JSON.stringify(h.archive.w)
@@ -139,7 +136,7 @@ test('experiments never mutate a live or archived garden, equal conditions match
  assert.ok(JSON.stringify(h.w)===before)
  assert.ok(JSON.stringify(h.archive.w)===parent)
 })
-test('new worlds, split checkpoints and legacy saves all continue from the correct generator',()=>{
+test('worlds, checkpoints and saves continue from the same draws',()=>{
  const h=new History(create())
  for(let i=0;i<450;i++)h.advance()
  const fresh=new History(loadWorld(JSON.stringify(h.w)))
@@ -151,16 +148,4 @@ test('new worlds, split checkpoints and legacy saves all continue from the corre
  fresh.swap()
  for(let i=0;i<10;i++){fresh.advance();h.advance()}
  same(fresh.w,h.w)
- const old=create(447,'legacy')
- for(let i=0;i<50;i++)step(old)
- const serialized=clone(old)
- serialized.format='engawa-5'
- delete serialized.rng
- const migrated=loadWorld(JSON.stringify(serialized))
- assert.equal(migrated.rng,'legacy')
- for(let i=0;i<35;i++){step(old);step(migrated)}
- same(migrated.actors,old.actors)
- assert.equal(migrated.seed,old.seed)
- serialized.format='engawa-6'
- assert.throws(()=>loadWorld(JSON.stringify(serialized)))
 })

@@ -66,7 +66,7 @@ async function run(){
   check(one('#play').textContent.includes('停止'),'日記から観察に復帰')
   click('#play')
   click('#file')
-  rotate((w,h)=>targets('#export,#load,#gardenSeed,#new,#classic,#legacy,#random,#close',h))
+  rotate((w,h)=>targets('#export,#load,#gardenSeed,#new,#random,#close',h))
   click('#close')
   const beforeStudy=time()
   click('#study')
@@ -124,7 +124,7 @@ async function run(){
   checkHearts()
   check(one('#point').textContent.includes('T 8'),'自発的なキャッチ')
   click('#close')
-  click('#file');click('#legacy')
+  click('#file');click('#new')
   for(let i=0;i<130;i++)click('#step')
   const then=time()
   click('#log')
@@ -132,17 +132,17 @@ async function run(){
   check(!!one('[data-clip]'),'初キャッチを記録')
   click('[data-nap="1"]')
   const point=one('#point').textContent
-  check(point.endsWith('T 13'),'お昼寝を開く')
-  for(const [id,role] of [[0,'体験'],[3,'目撃'],[2,'目撃なし']]){
+  check(point.endsWith('T 16'),'お昼寝を開く')
+  for(const [id,role] of [[0,'体験'],[1,'目撃'],[2,'目撃なし']]){
     click('[data-reader="'+id+'"]')
-    check(one('#point').textContent===point&&one('#identity').textContent==='世界 1　#5','視点切替で一件を保持')
+    check(one('#point').textContent===point&&one('#identity').textContent==='世界 1　#9','視点切替で一件を保持')
     check(one('#role').textContent===role,'日記の視点')
     check(one('[data-reader][aria-pressed="true"]').dataset.reader===String(id),'選択中の視点')
     rotate((w,h)=>targets('[data-reader],#prev,#next,#branch,#back,#close',h))
   }
   check(!one('#frame [data-who="0"]')&&!one('#story').textContent.includes('ミケ'),'見逃した昼寝')
   click('#back')
-  check(!one('[data-nap="1"]')&&!one('[data-event="5"]'),'個人の日記の範囲')
+  check(!one('[data-nap="1"]')&&!one('[data-event="9"]'),'個人の日記の範囲')
   click('[data-reader="-1"]')
   click('[data-clip]')
   check(one('#toggleClip').textContent==='▶ 最初から再生','初キャッチは停止して開く')
@@ -158,28 +158,30 @@ async function run(){
   check(one('#distance').textContent.includes('瞬間'),'最終コマ')
   click('#back');click('#close')
   check(time()===then&&one('#play').textContent.includes('再生'),'日記から停止状態に復帰')
-  // A direction-specific first and the pair's first both outlive the rewind window.
-  for(let i=130;i<450;i++)click('#step')
+  // Open a first, a new direction and a bodily change while still recent.
+  for(let i=130;i<300;i++)click('#step')
   click('#log')
-  for(const [id,t] of [[10,42],[16,56],[23,79]]){
-    const sel='[data-event="'+id+'"]'
-    check(!one(sel).disabled,'期限後の再生ボタン')
-    click(sel)
-    check(one('#toggleClip')&&!one('#branch'),'再生専用')
-    check(one('#toggleClip').textContent==='▶ 最初から再生','期限後も停止して開く')
+  for(const [id,t] of [[27,99],[50,146],[88,223]]){
+    click('[data-event="'+id+'"]')
+    check(one('#branch')&&one('#savedClip'),'日記と保存した場面')
+    click('#savedClip')
+    check(one('#toggleClip').textContent==='▶ 最初から再生','停止して開く')
     checkHearts()
     check(one('#point').textContent.endsWith('T '+t),'場面の対応')
     click('#back')
   }
+  click('#close')
+  for(let i=300;i<550;i++)click('#step')
+  click('#log')
   click('#allMoments')
-  check(d.querySelectorAll('[data-moment]').length===14,'大切な場面一覧')
-  for(let i=0;i<14;i++){
+  check(d.querySelectorAll('[data-moment]').length===11,'大切な場面一覧')
+  for(let i=0;i<11;i++){
     click('[data-moment="'+i+'"]')
     checkHearts()
     check(one('#clipState').textContent==='停止中'&&one('#next').disabled,'思い出を開いた瞬間')
     click('#back')
   }
-  click('[data-moment="0"]')
+  click('[data-moment="2"]')
   click('[data-reader="2"]')
   rotate((w,h)=>{
     targets('[data-reader],#prev,#toggleClip,#next,#back,#close',h)
@@ -196,24 +198,24 @@ async function run(){
   // The original time is outside the rolling history. Both the original
   // and the experiment use the same reader, without advancing on rotation.
   const sourceTime=time()
-  click('#log');click('[data-clip="1-2"]')
+  click('#log');click('#allMoments');click('[data-moment="5"]')
   rotate((w,h)=>targets('#whatIf,#toggleClip,#back,#close',h))
   click('#whatIf')
   check(one('#condition').value==='0'&&one('#actorChoice').value==='2','初キャッチの１手を選ぶ')
   rotate((w,h)=>targets('#condition,#actorChoice,#startTrial,#freeTrial,#cancelTrial,#close',h))
   click('#startTrial')
-  check(one('#sourceStory').textContent.includes('同時')&&one('#trialStory').textContent.includes('クロから'),'キャッチの違い')
+  check(one('#sourceStory').textContent.includes('同時')&&one('#trialStory').textContent.includes('ミケから'),'キャッチの違い')
   for(const id of [-1,1,2,0,3]){
     click('[data-reader="'+id+'"]')
     rotate((w,h)=>{
       targets('[data-reader],#compareNext,#comparePrev,#returnSource,#keepTrial,#close',h)
-      check(one('#elapsed').textContent.includes('T 42'),'同じ手で比較')
+      check(one('#elapsed').textContent.includes('T 210'),'同じ手で比較')
       check(box(one('#sourceMap')).right<box(one('#trialMap')).left,'２つの庭を並べる')
       check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'比較パネルの横幅')
       check(one('#panel').scrollHeight<=one('#panel').clientHeight+1,'比較パネルの高さ')
     })
   }
-  click('#compareNext');check(one('#elapsed').textContent.includes('T 43'),'分岐先の庭で１手進む')
+  click('#compareNext');check(one('#elapsed').textContent.includes('T 211'),'分岐先の庭で１手進む')
   click('#keepTrial');click('#compare')
   click('#returnSource')
   check(time()===sourceTime&&one('#play').textContent.includes('再生'),'元の庭を保持')

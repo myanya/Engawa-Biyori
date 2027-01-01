@@ -5,7 +5,7 @@ import {FEATURE_COUNT} from '../src/brain.js'
 import {scene,center,cell} from '../src/view.js'
 const wait={0:0,1:0,2:0,3:0}
 function closePair(){
- const w=create(9,'split',3)
+ const w=create(9)
  Object.assign(w.actors[0],{x:4,y:5})
  Object.assign(w.actors[2],{x:5,y:5})
  return w
@@ -31,10 +31,10 @@ test('touch from cat and human, mutual touch is counted once, continuous contact
  assert.ok(w.actors[0].last.conflict>0)
  step(w,{...wait,0:5,2:5})
  assert.equal(w.catch,1)
- step(w,wait)
+ step(w,{...wait,2:9})
  step(w,{...wait,2:5})
  assert.equal(w.catch,2)
- step(w,wait);step(w,{...wait,0:5,2:5})
+ step(w,{...wait,2:9});step(w,{...wait,0:5,2:5})
  assert.equal(w.catch,3)
  assert.equal(w.pairs[0].by.length,2)
 })
@@ -51,10 +51,10 @@ test('body changes independently of weights; labels persist; frozen body still p
  const w=closePair(),[a,,b]=w.actors
  a.mind.learn=false;b.body.adapt=false
  const nn=clone(a.nn)
- for(let i=0;i<12;i++)step(w,{...wait,2:5})
+ for(let i=0;i<12;i++){step(w,{...wait,2:9});step(w,{...wait,2:5})}
  assert.equal(a.body.habit[2]>.2,true)
  assert.equal(b.body.habit[0],0);assert.equal(a.label,'人見知り')
- assert.deepEqual(a.nn,nn);assert.equal(b.nn.updates,12)
+ assert.deepEqual(a.nn,nn);assert.equal(b.nn.updates,24)
 })
 test('dream replays a real transition with counterfactual kept separate',()=>{
  const w=create(),[a,b]=w.actors

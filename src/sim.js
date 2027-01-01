@@ -1,10 +1,10 @@
-import {brain,random,prediction,clamp,update} from './brain.js'
+import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
-export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0],[0,0],[0,0],[0,0]]
+export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
 export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす']
 export function actionName(a,k){
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
-  if(a.crouch!==undefined&&k===5)return a.cat?'頬を寄せる':'背を撫でる'
+  if(k===5)return a.cat?'頬を寄せる':'背を撫でる'
   return actions[k]
 }
 export const types={bed:'猫ベッド',food:'ごはん',box:'段ボール',rock:'植木鉢',step:'踏み台',fence:'塀'}
@@ -13,24 +13,23 @@ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
-export function create(seed=447,rng='split',rules=rng==='legacy'?3:4){
-  if(!Number.isInteger(seed)||seed<0||seed>4294967295||!['split','legacy'].includes(rng))throw Error('invalid garden seed')
-  const w={format:'engawa-7',rules,traces:[],misses:[],rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
-    ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
+// One supported garden. These tags identify the snapshot, never select code paths.
+export const gardenFormat=Object.freeze({format:'engawa-7',rules:4,rng:'split'})
+export function create(seed=447){
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
+  const w={...gardenFormat,traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+    ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
+    ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
-  if(rules===4)for(const [type,x,y] of [['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]])
-    w.items.push({type,x,y})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
     const a={id:i,cat:i<2,name,label,x,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
      body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
      mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
-     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null}
-    if(rules===4){
-      Object.assign(a,{crouch:false,hand:null,flinch:false,gesture:null})
-      if(a.cat)a.body.zones={back:0,cheek:0}
-    }
+     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null,
+     crouch:false,hand:null,flinch:false,gesture:null}
+    if(a.cat)a.body.zones={back:0,cheek:0}
     w.actors.push(a)
   }
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
@@ -127,45 +126,39 @@ function reachable(w,a,p){
 function progress(a,p,target){return target?dist(a,target)-dist(p,target):0}
 function options(w,a,obs,forced=false){
   const g=targets(w,a,obs),opts=[]
-  const modern=w.rules===4,raised=a.hand!=null
+  const raised=a.hand!=null
   const threat=a.cat&&obs.seen.find(b=>b.hand===a.id)
-  const peer=modern?(raised?obs.seen.find(b=>b.id===a.hand):
-    obs.seen.find(b=>b.cat!==a.cat&&withinReach(w,a,b))||g.friend):g.friend
+  const peer=raised?obs.seen.find(b=>b.id===a.hand):
+    obs.seen.find(b=>b.cat!==a.cat&&withinReach(w,a,b))||g.friend
   const seen=obs.seen.includes(peer),close=seen&&withinReach(w,a,peer)
-  let nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
+  const nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
-  for(let k=0;k<(modern?actions.length:8);k++){
+  for(let k=0;k<actions.length;k++){
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
     if(k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
-    if(modern){
-      if(k===8&&(a.cat||raised||a.crouch))continue
-      if(k===9&&(a.cat||raised||!close))continue
-      if(k===10&&!raised&&!a.crouch)continue
-      if((k===11||k===5&&!a.cat)&&(!raised||!close))continue
-      if(k===12&&!threat)continue
-    }
+    if(k===8&&(a.cat||raised||a.crouch))continue
+    if(k===9&&(a.cat||raised||!close))continue
+    if(k===10&&!raised&&!a.crouch)continue
+    if((k===11||k===5&&!a.cat)&&(!raised||!close))continue
+    if(k===12&&!threat)continue
     const dp=progress(a,p,peer),df=progress(a,p,g.food),db=progress(a,p,g.bed)
     const dir=g.sound?(dx*g.sound.x+dy*g.sound.y):0
-    const x=[1,a.h,a.f,a.s,Number(!!close),+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
-      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...dirs.map((_,i)=>+(k===i))]
-    // Light action priors bootstrap basic locomotion and self-care, never force a social response.
+    // No trace coordinates or unobserved postures enter the learning buffer.
+    const o=obs.odor
+    const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
+      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.map((_,i)=>+(k===i)),
+      +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
+      +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0]
+    // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
-    if(modern){
-      const o=obs.odor
-      // Append to the original 27 features in stable order. No trace source
-      // coordinates or unobserved postures enter the learning buffer.
-      x.push(+(k===8),+(k===9),+(k===10),+(k===11),+(k===12),
-        +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
-        +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-        o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0)
-      if(k===8)prior+=seen&&dist(a,peer)<=2?.06:-.32
-      if(k===9)prior+=.18*a.s
-      if(k===5||k===11)prior+=.1*a.s
-      if(raised&&k===0)prior+=.04
-    }
+    if(k===8)prior+=seen&&dist(a,peer)<=2?.06:-.32
+    if(k===9)prior+=.18*a.s
+    if(k===5||k===11)prior+=.1*a.s
+    if(raised&&k===0)prior+=.04
     const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11?peer.id:null
     const pred=prediction(a,x)
     opts.push({k,x,p,pred,peer:target,prior})
@@ -182,7 +175,7 @@ export function choices(w,a,manual=false){
   return list
 }
 function sampleChoice(w,list,id){
-  let u=random(w,'action',id,w.tick+1)
+  let u=drawAt(w.seed,'action',id,w.tick+1)
   for(const e of list)if((u-=e.prob)<=0)return e
   return list[list.length-1]
 }
@@ -192,15 +185,12 @@ export function interact(w,plans){
     const other=choice.peer
     if(other==null||!withinReach(w,w.actors[id],w.actors[other]))continue
     const cat=Math.min(id,other),man=Math.max(id,other),key=cat+'-'+man
-    if(w.rules===4&&(plans[cat].k===12||id===man&&w.actors[man].hand!==cat))continue
-    if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[]})
+    if(plans[cat].k===12||id===man&&w.actors[man].hand!==cat)continue
+    if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[],parts:[]})
     const pair=pairs.get(key)
     pair.by.push(id)
-    if(w.rules===4){
-      const zone=id===cat||choice.k===11?'cheek':'back'
-      if(!pair.parts)pair.parts=[]
-      if(!pair.parts.includes(zone))pair.parts.push(zone)
-    }
+    const zone=id===cat||choice.k===11?'cheek':'back'
+    if(!pair.parts.includes(zone))pair.parts.push(zone)
   }
   return [...pairs.values()]
 }
@@ -269,27 +259,27 @@ export function captureFrame(w){
   return {
     tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
     actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})=>
-      ({id,cat,name,x,y,act,face,...(w.rules===4?{crouch,hand,flinch,gesture}:{})})),
-    pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],...(parts?{parts:[...parts]}:{})})),
+      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})),
+    pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
 }
 // Each pair has three possible first approaches and up to two habituations.
 // These small visual records live with their world, outside the rolling log.
 function pendingMoments(w){
-  if(w.rules===4&&w.misses.length<2)return true
+  if(w.misses.length<2)return true
   if(Object.keys(w.counts).length<3*pairKeys(w.actors).length)return true
   return w.actors.some(a=>w.actors.some(b=>a.cat!==b.cat&&a.body.base+a.body.habit[b.id]<.5))
 }
 export function savedScenes(w){
-  return [...Object.values(w.firsts).filter(p=>p.frames.length),...w.moments].sort((a,b)=>a.t-b.t)
+  return [...Object.values(w.firsts),...w.moments].sort((a,b)=>a.t-b.t)
 }
 export function sceneForEvent(w,e){
   if(e?.type==='gesture')return w.misses.find(m=>m.t===e.t&&m.event.n===e.n&&m.event.branch===e.branch)
   if(!e||!['touch','body'].includes(e.type))return
   const [a,b]=e.ids,cat=Math.min(a,b),man=Math.max(a,b)
   const first=w.firsts[cat+'-'+man]
-  if(e.type==='touch'&&first?.frames.length&&first.t===e.t)return first
+  if(e.type==='touch'&&first?.t===e.t)return first
   return w.moments.find(p=>p.t===e.t&&p.cat===cat&&p.man===man&&p.kind===e.type&&
     (p.kind!=='body'||p.subject===a))
 }
@@ -341,8 +331,8 @@ export function originFor(w,e){
 }
 export function restoreOrigin(w,o){
   const t=o.base.tick
-  const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
-  const past={format:w.format,rng:w.rng,rules:w.rules,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
+  const past={...gardenFormat,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -379,7 +369,7 @@ export function step(w,control={},measure=null){
   }
   w.tick++
   const pairs=interact(w,plans)
-  if(w.rules===4)gestures(w,before,pairs)
+  gestures(w,before,pairs)
   for(const p of pairs){
     const {cat,man,by,key}=p,A=people[cat],B=people[man]
     p.start=!w.pairs.some(o=>o.key===key)
@@ -390,7 +380,7 @@ export function step(w,control={},measure=null){
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
-      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+(p.parts?(p.parts.includes('cheek')?'の頬':'の背中'):'')+'をそっと撫でた。'
+      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+(p.parts.includes('cheek')?'の頬':'の背中')+'をそっと撫でた。'
     if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man))){
       const {branch,n}=recordEvent(w,'touch',(first?'初めて、':'')+msg,[cat,man])
       if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
@@ -495,10 +485,8 @@ export function edit(w,i,type,x,y){
     if(!w.actors[i].cat&&levelAt(w,{x,y}))return false
     if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
-    if(w.rules===4){
-      Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
-      for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
-    }
+    Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
+    for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
     w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
     note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
@@ -509,7 +497,6 @@ export function edit(w,i,type,x,y){
     note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
-  if(w.rules!==4&&['step','fence'].includes(type))return false
   if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
   note(w,'edit',types[type]+'を置いた。',[],{x,y})

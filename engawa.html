@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.4.0 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.4.1 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -207,7 +207,6 @@ dialog.personal::backdrop{background:#233e38}
 .storyline small,.storyline .tag{white-space:nowrap}
 #clues{font-size:12px;color:#496556;line-height:1.5}
 #clues:not(:empty){padding-top:5px}
-.lost{padding:35px 12px;text-align:center;background:#edf2ed;border-radius:12px}
 .naps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .naps button{background:#f4f7f9;border-color:#d4e0e4;color:#375769;padding:6px 14px;gap:11px}
 .naps span{flex:1;text-align:left}
@@ -389,7 +388,7 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.4.0</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.4.1</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -419,7 +418,7 @@ dialog.wide{width:min(1000px,94vw)}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.4.0　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.4.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -451,22 +450,15 @@ function drawAt(seed,stream,id,turn,slot=0){
   x=mix32(x+(turn>>>0))
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
-function random(w,stream,id,turn,slot){
-  if(w.rng==='split')return drawAt(w.seed,stream,id,turn,slot)
-  // Older saves use the cursor that was actually saved with their networks.
-  w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0
-  return w.seed/4294967296
-}
-const CLASSIC_FEATURES=27, FEATURE_COUNT=45
-function net(next,width,count,inputs){
+const FEATURE_COUNT=45
+function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
-  return {a:Array.from({length:width},()=>row(inputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
+  return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
 function brain(w,width,id){
   let slot=0
-  const next=()=>random(w,'weights',id,w.tick,slot++)
-  const inputs=w.rules===3?CLASSIC_FEATURES:FEATURE_COUNT
-  return {q:net(next,width,1,inputs),world:net(next,width,6,inputs),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+  const next=()=>drawAt(w.seed,'weights',id,w.tick,slot++)
+  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){
@@ -518,23 +510,23 @@ function update(w,a,e,asleep){
   if(!asleep||!a.mind.dream)return
   // Sleep replays a real transition; the alternative is an estimate, not a newly observed reward.
   let v=nn.buffer.map(s=>.15+Math.abs(s.y[0]))
-  let u=random(w,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
+  let u=drawAt(w.seed,'recall',a.id,w.tick)*v.reduce((x,y)=>x+y,0)
   const m=nn.buffer[v.findIndex(b=>(u-=b)<=0)]||e
   train(a,m,.55)
   nn.dreams++
   const others=m.alternatives.filter(c=>c.k!==m.action)
-  const alt=others[Math.floor(random(w,'alternative',a.id,w.tick)*others.length)]
+  const alt=others[Math.floor(drawAt(w.seed,'alternative',a.id,w.tick)*others.length)]
   nn.lastDream={tick:w.tick,source:m.tick,k:m.action,r:m.y[0],peer:m.peer,
     alternative:alt?{k:alt.k,r:prediction(a,alt.x).model[0]}:null}
 }
 
 
 const W=11,H=8
-const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0],[0,0],[0,0],[0,0]]
+const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
 const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす']
 function actionName(a,k){
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
-  if(a.crouch!==undefined&&k===5)return a.cat?'頬を寄せる':'背を撫でる'
+  if(k===5)return a.cat?'頬を寄せる':'背を撫でる'
   return actions[k]
 }
 const types={bed:'猫ベッド',food:'ごはん',box:'段ボール',rock:'植木鉢',step:'踏み台',fence:'塀'}
@@ -543,24 +535,23 @@ const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
-function create(seed=447,rng='split',rules=rng==='legacy'?3:4){
-  if(!Number.isInteger(seed)||seed<0||seed>4294967295||!['split','legacy'].includes(rng))throw Error('invalid garden seed')
-  const w={format:'engawa-7',rules,traces:[],misses:[],rng,branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
-    ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
+// One supported garden. These tags identify the snapshot, never select code paths.
+const gardenFormat=Object.freeze({format:'engawa-7',rules:4,rng:'split'})
+function create(seed=447){
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
+  const w={...gardenFormat,traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+    ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
+    ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
-  if(rules===4)for(const [type,x,y] of [['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]])
-    w.items.push({type,x,y})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
     const a={id:i,cat:i<2,name,label,x,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
      body:{base:aff,habit:[0,0,0,0],adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
      mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
-     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null}
-    if(rules===4){
-      Object.assign(a,{crouch:false,hand:null,flinch:false,gesture:null})
-      if(a.cat)a.body.zones={back:0,cheek:0}
-    }
+     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null,
+     crouch:false,hand:null,flinch:false,gesture:null}
+    if(a.cat)a.body.zones={back:0,cheek:0}
     w.actors.push(a)
   }
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
@@ -657,45 +648,39 @@ function reachable(w,a,p){
 function progress(a,p,target){return target?dist(a,target)-dist(p,target):0}
 function options(w,a,obs,forced=false){
   const g=targets(w,a,obs),opts=[]
-  const modern=w.rules===4,raised=a.hand!=null
+  const raised=a.hand!=null
   const threat=a.cat&&obs.seen.find(b=>b.hand===a.id)
-  const peer=modern?(raised?obs.seen.find(b=>b.id===a.hand):
-    obs.seen.find(b=>b.cat!==a.cat&&withinReach(w,a,b))||g.friend):g.friend
+  const peer=raised?obs.seen.find(b=>b.id===a.hand):
+    obs.seen.find(b=>b.cat!==a.cat&&withinReach(w,a,b))||g.friend
   const seen=obs.seen.includes(peer),close=seen&&withinReach(w,a,peer)
-  let nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
+  const nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
-  for(let k=0;k<(modern?actions.length:8);k++){
+  for(let k=0;k<actions.length;k++){
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
     if(k===5&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
-    if(modern){
-      if(k===8&&(a.cat||raised||a.crouch))continue
-      if(k===9&&(a.cat||raised||!close))continue
-      if(k===10&&!raised&&!a.crouch)continue
-      if((k===11||k===5&&!a.cat)&&(!raised||!close))continue
-      if(k===12&&!threat)continue
-    }
+    if(k===8&&(a.cat||raised||a.crouch))continue
+    if(k===9&&(a.cat||raised||!close))continue
+    if(k===10&&!raised&&!a.crouch)continue
+    if((k===11||k===5&&!a.cat)&&(!raised||!close))continue
+    if(k===12&&!threat)continue
     const dp=progress(a,p,peer),df=progress(a,p,g.food),db=progress(a,p,g.bed)
     const dir=g.sound?(dx*g.sound.x+dy*g.sound.y):0
-    const x=[1,a.h,a.f,a.s,Number(!!close),+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
-      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...dirs.map((_,i)=>+(k===i))]
-    // Light action priors bootstrap basic locomotion and self-care, never force a social response.
+    // No trace coordinates or unobserved postures enter the learning buffer.
+    const o=obs.odor
+    const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
+      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.map((_,i)=>+(k===i)),
+      +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
+      +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0]
+    // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
-    if(modern){
-      const o=obs.odor
-      // Append to the original 27 features in stable order. No trace source
-      // coordinates or unobserved postures enter the learning buffer.
-      x.push(+(k===8),+(k===9),+(k===10),+(k===11),+(k===12),
-        +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
-        +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-        o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0)
-      if(k===8)prior+=seen&&dist(a,peer)<=2?.06:-.32
-      if(k===9)prior+=.18*a.s
-      if(k===5||k===11)prior+=.1*a.s
-      if(raised&&k===0)prior+=.04
-    }
+    if(k===8)prior+=seen&&dist(a,peer)<=2?.06:-.32
+    if(k===9)prior+=.18*a.s
+    if(k===5||k===11)prior+=.1*a.s
+    if(raised&&k===0)prior+=.04
     const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11?peer.id:null
     const pred=prediction(a,x)
     opts.push({k,x,p,pred,peer:target,prior})
@@ -712,7 +697,7 @@ function choices(w,a,manual=false){
   return list
 }
 function sampleChoice(w,list,id){
-  let u=random(w,'action',id,w.tick+1)
+  let u=drawAt(w.seed,'action',id,w.tick+1)
   for(const e of list)if((u-=e.prob)<=0)return e
   return list[list.length-1]
 }
@@ -722,15 +707,12 @@ function interact(w,plans){
     const other=choice.peer
     if(other==null||!withinReach(w,w.actors[id],w.actors[other]))continue
     const cat=Math.min(id,other),man=Math.max(id,other),key=cat+'-'+man
-    if(w.rules===4&&(plans[cat].k===12||id===man&&w.actors[man].hand!==cat))continue
-    if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[]})
+    if(plans[cat].k===12||id===man&&w.actors[man].hand!==cat)continue
+    if(!pairs.has(key))pairs.set(key,{key,cat,man,by:[],parts:[]})
     const pair=pairs.get(key)
     pair.by.push(id)
-    if(w.rules===4){
-      const zone=id===cat||choice.k===11?'cheek':'back'
-      if(!pair.parts)pair.parts=[]
-      if(!pair.parts.includes(zone))pair.parts.push(zone)
-    }
+    const zone=id===cat||choice.k===11?'cheek':'back'
+    if(!pair.parts.includes(zone))pair.parts.push(zone)
   }
   return [...pairs.values()]
 }
@@ -799,27 +781,27 @@ function captureFrame(w){
   return {
     tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
     actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})=>
-      ({id,cat,name,x,y,act,face,...(w.rules===4?{crouch,hand,flinch,gesture}:{})})),
-    pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],...(parts?{parts:[...parts]}:{})})),
+      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})),
+    pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
 }
 // Each pair has three possible first approaches and up to two habituations.
 // These small visual records live with their world, outside the rolling log.
 function pendingMoments(w){
-  if(w.rules===4&&w.misses.length<2)return true
+  if(w.misses.length<2)return true
   if(Object.keys(w.counts).length<3*pairKeys(w.actors).length)return true
   return w.actors.some(a=>w.actors.some(b=>a.cat!==b.cat&&a.body.base+a.body.habit[b.id]<.5))
 }
 function savedScenes(w){
-  return [...Object.values(w.firsts).filter(p=>p.frames.length),...w.moments].sort((a,b)=>a.t-b.t)
+  return [...Object.values(w.firsts),...w.moments].sort((a,b)=>a.t-b.t)
 }
 function sceneForEvent(w,e){
   if(e?.type==='gesture')return w.misses.find(m=>m.t===e.t&&m.event.n===e.n&&m.event.branch===e.branch)
   if(!e||!['touch','body'].includes(e.type))return
   const [a,b]=e.ids,cat=Math.min(a,b),man=Math.max(a,b)
   const first=w.firsts[cat+'-'+man]
-  if(e.type==='touch'&&first?.frames.length&&first.t===e.t)return first
+  if(e.type==='touch'&&first?.t===e.t)return first
   return w.moments.find(p=>p.t===e.t&&p.cat===cat&&p.man===man&&p.kind===e.type&&
     (p.kind!=='body'||p.subject===a))
 }
@@ -871,8 +853,8 @@ function originFor(w,e){
 }
 function restoreOrigin(w,o){
   const t=o.base.tick
-  const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
-  const past={format:w.format,rng:w.rng,rules:w.rules,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
+  const past={...gardenFormat,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -909,7 +891,7 @@ function step(w,control={},measure=null){
   }
   w.tick++
   const pairs=interact(w,plans)
-  if(w.rules===4)gestures(w,before,pairs)
+  gestures(w,before,pairs)
   for(const p of pairs){
     const {cat,man,by,key}=p,A=people[cat],B=people[man]
     p.start=!w.pairs.some(o=>o.key===key)
@@ -920,7 +902,7 @@ function step(w,control={},measure=null){
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
-      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+(p.parts?(p.parts.includes('cheek')?'の頬':'の背中'):'')+'をそっと撫でた。'
+      A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+(p.parts.includes('cheek')?'の頬':'の背中')+'をそっと撫でた。'
     if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man))){
       const {branch,n}=recordEvent(w,'touch',(first?'初めて、':'')+msg,[cat,man])
       if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
@@ -1025,10 +1007,8 @@ function edit(w,i,type,x,y){
     if(!w.actors[i].cat&&levelAt(w,{x,y}))return false
     if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
-    if(w.rules===4){
-      Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
-      for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
-    }
+    Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
+    for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
     w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
     note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
@@ -1039,7 +1019,6 @@ function edit(w,i,type,x,y){
     note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
-  if(w.rules!==4&&['step','fence'].includes(type))return false
   if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
   note(w,'edit',types[type]+'を置いた。',[],{x,y})
@@ -1171,11 +1150,11 @@ function configurePair(w,config,side){
   }
 }
 function makeSample(live,config,seed){
-  if(config.source==='fresh')return create(seed,'split',live?.rules??4)
+  if(config.source==='fresh')return create(seed)
   // Only copy the causal state. No historical footage or other branch is
   // needed, and random draws after the split use the specified trial seed.
-  const {rules,traces,tick,items,actors,pairs,counts,branch,catch:total}=live
-  return {...clone({rules,traces,tick,items,actors,pairs,counts,branch}),catch:total,seed,rng:'split',
+  const {traces,tick,items,actors,pairs,counts,branch,catch:total}=live
+  return {...clone({traces,tick,items,actors,pairs,counts,branch}),catch:total,seed,
     serial:0,events:[],naps:[],misses:[]}
 }
 function emptyStats(){
@@ -1278,10 +1257,10 @@ function studyCSV(result){
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.4.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.4.1',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      f.actors[0].crouch===undefined?'v0.3':'v0.4',s.reaches,s.misses,s.dodges,s.withdrawals])
+      'v0.4',s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
@@ -1299,7 +1278,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||a.crouch!==undefined&&(a.cat?k===12:integer(k,8,11))
+  return integer(k,0,7)||(a.cat?k===12:integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -1307,14 +1286,13 @@ const directions=['猫から','人から','同時に']
 
 function checkActor(a,tick){
   const {nn,mind,body,traits,last}=a
-  const width=nn.q.a.length,modern=a.crouch!==undefined
-  const inputs=modern?FEATURE_COUNT:CLASSIC_FEATURES,limit=modern?13:8
+  const width=nn.q.a.length
   const actionID=k=>validAction(a,k)
-  if(modern&&a.cat)valid(numeric(body.zones.back,0,.2)&&numeric(body.zones.cheek,0,.2))
+  if(a.cat)valid(numeric(body.zones.back,0,.2)&&numeric(body.zones.cheek,0,.2))
   else valid(body.zones===undefined)
   valid([8,12,24,40].includes(width))
   for(const [net,n] of [[nn.q,1],[nn.world,6]]){
-    valid(list(net.a,width)&&net.a.every(v=>vector(v,inputs)))
+    valid(list(net.a,width)&&net.a.every(v=>vector(v,FEATURE_COUNT)))
     valid(list(net.b,n)&&net.b.every(v=>vector(v,width))&&vector(net.bias,n))
   }
   valid(integer(nn.updates,0,tick)&&integer(nn.dreams,0,tick)&&Number.isFinite(nn.loss))
@@ -1331,9 +1309,9 @@ function checkActor(a,tick){
     [last.reward,last.joy,last.conflict,last.food,last.rest,last.cost,last.tendency].every(Number.isFinite))
   valid(list(nn.buffer,0,mind.memory))
   for(const s of nn.buffer){
-    valid(integer(s.tick,1,tick)&&actionID(s.action)&&(s.peer===null||actorID(s.peer))&&vector(s.x,inputs)&&vector(s.y,6))
-    valid(list(s.after,1,limit)&&s.after.every(x=>vector(x,inputs)))
-    valid(list(s.alternatives,1,limit)&&s.alternatives.every(c=>actionID(c.k)&&vector(c.x,inputs)))
+    valid(integer(s.tick,1,tick)&&actionID(s.action)&&(s.peer===null||actorID(s.peer))&&vector(s.x,FEATURE_COUNT)&&vector(s.y,6))
+    valid(list(s.after,1,actions.length)&&s.after.every(x=>vector(x,FEATURE_COUNT)))
+    valid(list(s.alternatives,1,actions.length)&&s.alternatives.every(c=>actionID(c.k)&&vector(c.x,FEATURE_COUNT)))
   }
   const d=nn.lastDream
   if(d!==null)valid(integer(d.tick,1,tick)&&integer(d.source,1,d.tick)&&actionID(d.k)&&Number.isFinite(d.r)&&
@@ -1358,15 +1336,12 @@ function checkSenses(f){
     valid(list(o.smell,obs.smell.length)&&obs.smell.every((item,i)=>item===f.items[o.smell[i]]))
   }
 }
-function checkFrame(f,roster,keys,tick){
+function checkFrame(f,roster,keys,tick,live=false){
   valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
   valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
     locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
   valid(list(f.items,0,W*H)&&f.items.every(o=>locationOK(o)&&Object.prototype.hasOwnProperty.call(types,o.type)))
-  const modern=roster[0].crouch!==undefined
-  if(!modern)valid(!f.items.some(o=>['step','fence'].includes(o.type)))
   for(const a of f.actors){
-    if(!modern){valid(a.crouch===undefined&&a.hand===undefined&&a.gesture===undefined&&a.flinch===undefined);continue}
     valid(typeof a.crouch==='boolean'&&typeof a.flinch==='boolean')
     if(a.cat)valid(!a.crouch&&a.hand===null&&a.gesture===null)
     else{
@@ -1385,28 +1360,15 @@ function checkFrame(f,roster,keys,tick){
     valid(integer(p.cat,0,1)&&integer(p.man,2,3))
     const a=f.actors[p.cat],b=f.actors[p.man]
     valid(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
-    if(modern){
-      valid(levelAt(f,a)<2&&list(p.parts,1,2)&&p.parts.every(z=>z==='back'||z==='cheek'))
-      valid(new Set(p.parts).size===p.parts.length)
-    }else valid(p.parts===undefined)
-    if(f.senses)valid(initiators(p))
+    valid(levelAt(f,a)<2&&list(p.parts,1,2)&&p.parts.every(z=>z==='back'||z==='cheek'))
+    valid(new Set(p.parts).size===p.parts.length&&initiators(p))
   }
-  if(f.senses!==undefined)checkSenses(f)
+  if(!live)checkSenses(f)
 }
 
-// v1 logged a "first" for each direction. Only the earliest of a complete
-// set of those notes identifies the pair's first encounter unambiguously.
-function migrateFirst(w,key){
-  const [cat,man]=key.split('-').map(Number)
-  const entries=w.events.filter(e=>e.type==='touch'&&e.ids.join('-')===key&&e.text.startsWith('初めて、'))
-  const known=directions.filter(d=>w.counts[d+key]).length
-  const e=entries.length===known?entries[entries.length-1]:null
-  const by=e?(e.text.includes('同時に')?[cat,man]:[e.text.startsWith('初めて、'+w.actors[cat].name)?cat:man]):[]
-  return {cat,man,by,t:e?.t??null,frames:[],legacy:true}
-}
 function checkScene(p,w,roster,keys){
   valid(integer(p.t,1,w.tick)&&list(p.frames,2,leadIn+1))
-  if(p.ref!==undefined)valid(integer(p.ref.n,1,w.serial)&&integer(p.ref.branch,0,w.branch)&&p.frames[p.frames.length-1].senses)
+  valid(record(p.ref)&&integer(p.ref.n,1,w.serial)&&integer(p.ref.branch,0,w.branch))
   p.frames.forEach((f,i)=>checkFrame(f,roster,keys,p.t+1-p.frames.length+i))
   valid(p.frames[p.frames.length-1].pairs.some(o=>pairOf(o)===pairOf(p)))
 }
@@ -1421,11 +1383,11 @@ function checkMoments(w,roster,keys){
   const seen=new Set(),turns=new Set()
   function claim(id){valid(!seen.has(id));seen.add(id)}
   for(const [key,p] of Object.entries(w.firsts)){
-    if(p.t!==null)claim(directionOf(p)+key)
+    claim(directionOf(p)+key)
   }
   for(const p of w.moments){
     const key=pairOf(p),first=w.firsts[key]
-    valid(integer(p.cat,0,1)&&integer(p.man,2,3)&&first&&integer(p.t,first.t??1,w.tick))
+    valid(integer(p.cat,0,1)&&integer(p.man,2,3)&&first&&integer(p.t,first.t,w.tick))
     checkScene(p,w,roster,keys)
     if(p.kind==='touch'){
       const q=directionOf(p)+key
@@ -1440,9 +1402,6 @@ function checkMoments(w,roster,keys){
   }
 }
 function checkAlbum(w,roster,keys){
-  const legacy=w.format==='engawa-1'
-  if(legacy){w.firsts={};w.trail=[]}
-  if(legacy||w.format==='engawa-2')w.moments=[]
   valid(record(w.firsts)&&Object.keys(w.firsts).every(k=>keys.includes(k)))
   valid(list(w.trail,0,leadIn))
   w.trail.forEach((f,i)=>checkFrame(f,roster,keys,w.tick-w.trail.length+i))
@@ -1453,25 +1412,19 @@ function checkAlbum(w,roster,keys){
     valid(counts.every(n=>integer(n,0,w.tick)))
     const count=counts.reduce((sum,n)=>sum+n,0)
     total+=count
-    if(legacy&&count)w.firsts[key]=migrateFirst(w,key)
     if(!count){valid(!Object.prototype.hasOwnProperty.call(w.firsts,key));continue}
     const p=w.firsts[key]
     valid(record(p)&&p.kind===undefined&&pairOf(p)===key&&actorID(p.cat)&&actorID(p.man))
-    if(p.legacy===true){
-      valid(list(p.frames,0))
-      if(p.t===null){valid(list(p.by,0));continue}
-    }else checkScene(p,w,roster,keys)
+    checkScene(p,w,roster,keys)
     valid(integer(p.t,1,w.tick)&&w.counts[directionOf(p)+key]>0)
   }
   valid(w.catch===total)
   checkMoments(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
-  w.format='engawa-7'
 }
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
     ['start','touch','sleep','food','edit','hide','body','gesture','height'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
-  if(e.branch===undefined&&e.frame===undefined)return // Old diary text without observations.
   valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
   if(e.spot!==undefined)valid(locationOK(e.spot))
   if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
@@ -1487,9 +1440,9 @@ function checkEvent(e,w,roster,keys){
 }
 function checkState(w,roster,keys){
   valid(integer(w.tick)&&integer(w.seed,0,4294967295))
-  valid(list(w.traces,0,w.rules===4?traceLife*4:0)&&w.traces.every(r=>
+  valid(list(w.traces,0,traceLife*4)&&w.traces.every(r=>
     locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
-  checkFrame(w,roster,keys,w.tick)
+  checkFrame(w,roster,keys,w.tick,true)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
   valid(integer(w.branch))
@@ -1503,7 +1456,7 @@ function checkPoints(points,t,roster,keys){
   })
 }
 function checkOrigins(w,roster,keys){
-  valid(list(w.misses,0,w.rules===4?2:0)&&new Set(w.misses.map(p=>p.man)).size===w.misses.length)
+  valid(list(w.misses,0,2)&&new Set(w.misses.map(p=>p.man)).size===w.misses.length)
   for(const m of w.misses){
     const e=m.event
     checkEvent(e,w,roster,keys)
@@ -1513,15 +1466,16 @@ function checkOrigins(w,roster,keys){
     valid(JSON.stringify(m.frames[m.frames.length-1])===JSON.stringify(e.frame))
   }
   const clips=[...savedScenes(w),...w.misses]
-  valid(list(w.origins,0,clips.length+w.naps.length))
+  const turns=new Set([...clips,...w.naps].map(item=>item.t))
+  valid(list(w.origins,turns.size))
   let last=-1
   for(const o of w.origins){
     const b=o.base,t=b.tick+1
     valid(integer(b.tick,last+1,w.tick-1)&&integer(b.branch,0,w.branch)&&b.serial<w.serial)
     last=b.tick
     valid(!['origins','experiment','firsts','moments','naps','format','rng','rules','misses'].some(k=>k in b))
-    const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<t))
-    const past={...b,rules:w.rules,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
+    const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<t))
+    const past={...b,firsts,moments:w.moments.filter(p=>p.t<t)}
     checkState(past,roster,keys)
     checkAlbum(past,roster,keys)
     valid(list(o.after,Math.min(compareTurns,w.tick-b.tick)))
@@ -1556,21 +1510,13 @@ function checkJSON(v){
     }
   }
 }
+class UnsupportedGarden extends Error {}
 function loadWorld(text){
   const w=JSON.parse(text)
+  if(!record(w)||!Object.entries(gardenFormat).every(([key,value])=>w[key]===value))
+    throw new UnsupportedGarden('この版の庭とは保存形式が異なります。現在の庭はそのままです。')
   checkJSON(w)
-  valid(typeof w.format==='string'&&/^engawa-[1-7]$/.test(w.format))
-  const version=Number(w.format.slice(7))
-  if(version<4){w.branch=0;w.naps=[]}
-  if(version<5){w.origins=[];delete w.experiment}
-  if(version<6)w.rng='legacy'
-  if(version<7){
-    w.rules=3;w.traces=[];w.misses=[]
-    for(const o of w.origins)o.base.traces=[]
-  }
-  valid(w.rules===3||w.rules===4&&w.rng==='split')
-  const roster=create(447,'split',w.rules).actors,keys=pairKeys(roster)
-  valid(w.rng==='split'||w.rng==='legacy')
+  const roster=create().actors,keys=pairKeys(roster)
   checkState(w,roster,keys)
   valid(list(w.naps,0,2))
   for(const e of w.naps){
@@ -1586,14 +1532,12 @@ function loadWorld(text){
 }
 
 // Journal projections are read-only. Only the town may use the global narrative.
-// Missing snapshots are different from recorded turns without a sighting.
 function momentEvent(p){
   if(p.kind==='miss')return p.event
   const body=p.kind==='body',ids=body?[p.subject,p.subject===p.cat?p.man:p.cat]:[p.cat,p.man]
-  return {t:p.t,type:body?'body':'touch',ids,frame:p.frames[p.frames.length-1],branch:p.ref?.branch,n:p.ref?.n}
+  return {t:p.t,type:body?'body':'touch',ids,frame:p.frames[p.frames.length-1],branch:p.ref.branch,n:p.ref.n}
 }
 function eventKey(e){
-  if(e.branch==null)return '旧版の記録'
   return '世界 '+(e.branch+1)+'　#'+e.n
 }
 const outcome=(role,label,text)=>({role,label,text,known:role==='self'||role==='seen'||role==='heard'})
@@ -1608,17 +1552,15 @@ function selfContact(f,e,id){
   const name=f.actors[peer].name
   const pair=f.pairs.find(p=>p.cat===cat&&p.man===man)
   if(pair.by.length===2)return id===cat?name+'の手と、わたしのほっぺ。ぴたりと重なった。':name+'に手を伸ばしたら、同時にほっぺが触れた。'
-  if(pair.parts&&pair.by.includes(man)){
+  if(pair.by.includes(man)){
     const part=pair.parts.includes('back')?'背中':'頬'
     return id===cat?name+'が、'+part+'を撫でてくれた。':name+'の'+part+'をそっと撫でた。'
   }
-  if(id===cat)return pair.by.includes(id)?name+'に、こっちからすりすり。':name+'が、そっと撫でてくれた。'
-  return pair.by.includes(id)?name+'をそっと撫でた。':name+'のほうから頬を寄せてきた。'
+  return id===cat?name+'に、こっちからすりすり。':name+'のほうから頬を寄せてきた。'
 }
 function diaryLine(e,id){
   if(id<0)return {role:'town',label:'町の記録',text:e.text,known:true}
-  const f=e.frame,obs=f?.senses?.[id]
-  if(!obs)return outcome('missing','記録なし','このときの知覚は保存されていません。')
+  const f=e.frame,obs=f.senses[id]
   const me=f.actors[id],subject=e.ids[0],a=f.actors[subject],mine=subject===id
   const self=text=>outcome('self','体験',text)
   const saw=text=>outcome('seen','目撃',text)
@@ -1661,7 +1603,7 @@ function personalDiary(w,id){
   const rows=[]
   for(const e of w.events){
     const line=diaryLine(e,id)
-    if(line.known)rows.push({n:e.n,t:e.t,type:e.type,role:line.label,text:line.text,hasFrame:true})
+    if(line.known)rows.push({n:e.n,t:e.t,type:e.type,role:line.label,text:line.text})
   }
   return rows
 }
@@ -1669,8 +1611,7 @@ function bearing(h){
   return (h.y<0?'北':h.y>0?'南':'')+(h.x<0?'西':h.x>0?'東':'')
 }
 function clues(f,id){
-  const obs=f?.senses?.[id]
-  if(!obs)return ''
+  const obs=f.senses[id]
   const names=obs.seen.map(i=>f.actors[i].name)
   const sounds=[...new Set(obs.heard.map(bearing))]
   const last=obs.memory.slice().sort((a,b)=>b.t-a.t)[0]
@@ -1830,8 +1771,7 @@ function still(w,selected,partner){
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
 }
 function personalStill(f,id){
-  const obs=f?.senses?.[id]
-  if(!obs)return '<div class="lost">当時の視点を復元できません。</div>'
+  const obs=f.senses[id]
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+
     scene(f,id,{recorded:obs,manual:true,ears:true,names:true})+'</svg>'
 }
@@ -1843,9 +1783,9 @@ function meter(title,v,color='#428474'){
 }
 const evtName={gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 function entry(e,earliest,saved=false){
-  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved&&!e.frame&&!e.hasFrame
-  const mark=disabled?'':expired&&saved?'<span class="triangle">▶</span>':'›'
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired&&saved?'title="保存した場面を再生"':'')+
+  const date=clock(e.t),preserved=e.t<earliest&&saved
+  const mark=preserved?'<span class="triangle">▶</span>':'›'
+  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(preserved?'title="保存した場面を再生"':'')+
     '><time>'+date.day+'日 '+date.time+'</time><em>'+(e.role||evtName[e.type])+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }
 
@@ -1902,8 +1842,8 @@ function studyReport(result){
     '<div class="studyHeading">'+studyChange(actors,c)+'</div><div class="gardens rates">'+ratePanel('A',A)+ratePanel('B',B)+'</div>'+
     '<table class="summaryTable"><thead><tr><th>対象のふたり</th><th>条件 A</th><th>条件 B</th></tr></thead><tbody>'+
     line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
-    (actors[0].crouch===undefined?'':line('手を伸ばした回数',s=>s.reaches+'回')+
-      line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ ')))+
+    line('手を伸ばした回数',s=>s.reaches+'回')+
+      line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ '))+
     line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
     line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
     '<details class="how"><summary>集計方法と実験条件</summary><p>猫が自分からこの人に触れられる手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。手を伸ばした回数と中断などの結果は、それぞれが起きた手で数えます。</p>'+
@@ -1984,9 +1924,9 @@ function draw(){
   $('edit').disabled=m
   $('study').disabled=m
   $('editbar').hidden=!ui.tool
-  if(ui.tool)$('editbar').innerHTML=Object.entries({...types,move:'選択個体を移す',sound:'物音',erase:'片付ける'}).filter(([k])=>w.rules===4||!['step','fence'].includes(k)).map(([k,t])=>'<button class="'+(ui.tool===k?'on':'')+'" data-tool="'+k+'">'+t+'</button>').join('')
+  if(ui.tool)$('editbar').innerHTML=Object.entries({...types,move:'選択個体を移す',sound:'物音',erase:'片付ける'}).map(([k,t])=>'<button class="'+(ui.tool===k?'on':'')+'" data-tool="'+k+'">'+t+'</button>').join('')
   const d=a.nn.lastDream
-  const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts||[])
+  const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts)
   const tactile=part.length?'　'+[...new Set(part.map(z=>z==='back'?'背中':'頬'))].join('・'):''
   const desc=a.flinch?'びくっ。少し緊張が高まりました。':
     a.hand!=null?w.actors[a.hand].name+'に手を伸ばしています。':
@@ -2001,21 +1941,21 @@ function draw(){
   if(key!==lastEvents)$('events').innerHTML=m?'操作中は本人の知覚だけを表示します。AIに戻すと町の観察日記を開けます。':w.events.slice(0,3).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')
   lastEvents=key
   for(const id of ['log','alllog'])$(id).disabled=m
-  const mode=m?[chosen,w.rules,a.hand,a.crouch].join('-'):'auto'
+  const mode=m?[chosen,a.hand,a.crouch].join('-'):'auto'
   if(controlsFor===mode){
     if(m)syncActions(w,a)
     return
   }
   controlsFor=mode
   $('controls').classList.toggle('manual',m)
-  const moves=w.rules!==4?[5]:a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
-  const buttons=[1,4,0,2,3,...moves,6,7].map(k=>{
+  const moves=a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
+  const button=k=>{
     const label=k===10&&a.hand==null?'立ち上がる':actionName(a,k)
     return '<button data-act="'+k+'" aria-label="'+label+'">'+(['待つ','↑','→','↓','←'][k]||label)+'</button>'
-  })
+  }
   const manual='<button class="primary" id="manual">'+(m?'AIに戻す':'自分で操作')+'</button>'
-  const pad=w.rules===4?[...buttons.slice(0,5),...buttons.slice(-2)]:buttons.slice(0,5)
-  const extra=w.rules===4?buttons.slice(5,-2):buttons.slice(5)
+  const pad=[1,4,0,2,3,6,7].map(button)
+  const extra=moves.map(button)
   $('controls').innerHTML=(m?'<div class="direct"><div class="pad">'+pad.join('')+
     '</div><div class="actions">'+extra.join('')+manual+'</div></div>':manual)+
     '<button id="lab">研究室</button><button id="inspect">内面を見る</button><button id="dream">夢の記録</button>'+
@@ -2029,7 +1969,6 @@ function draw(){
 function syncActions(w,a){
   const menu=choices(w,a,true),can=new Set(menu.map(e=>e.k))
   $('controls').querySelectorAll('[data-act]').forEach(b=>b.disabled=!can.has(+b.dataset.act))
-  if(w.rules!==4)return
   const approach=menu.find(e=>e.k===5||e.k===9),dodge=menu.find(e=>e.k===12)
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
@@ -2110,7 +2049,7 @@ document.addEventListener('keydown',e=>{
   if($('panel').open||ui.tool||e.metaKey||e.altKey||e.ctrlKey)return
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return
   let k=['Space','ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyT','KeyE','KeyS','KeyC','KeyR','KeyX','KeyP','KeyD'].indexOf(e.code)
-  if(k===5&&hist.w.rules===4&&!active().cat&&active().hand==null)k=9
+  if(k===5&&!active().cat&&active().hand==null)k=9
   if(ui.manual&&k!==-1){e.preventDefault();if(choices(hist.w,active(),true).some(b=>b.k===k))playOne(k);else toast('この場所ではできません')}
   else if(k===0&&!e.repeat){e.preventDefault();setplay(!playing)}
 })
@@ -2131,10 +2070,8 @@ function inspect(){
     text+=meter(b.name+'への慣れ',a.body.habit[b.id]/Math.max(.001,1-a.body.base))
     if(known)text+='<small>最後に見た位置　('+known.x+', '+known.y+')　'+(w.tick-known.t)+'手前</small>'
   }
-  if(w.rules===4){
-    if(a.cat)text+=meter('頬の慣れ',a.body.zones.cheek/.2)+meter('背中の慣れ',a.body.zones.back/.2)
-    text+='<h3>現在の知覚</h3><p>'+clues(captureFrame(w),a.id)+'</p>'
-  }
+  if(a.cat)text+=meter('頬の慣れ',a.body.zones.cheek/.2)+meter('背中の慣れ',a.body.zones.back/.2)
+  text+='<h3>現在の知覚</h3><p>'+clues(captureFrame(w),a.id)+'</p>'
   text+='<h3>学習状態</h3><p>行動価値と世界モデルは個体別。各NNは入力'+a.nn.q.a[0].length+'、隠れ層'+a.nn.q.a.length+'。経験 '+a.nn.buffer.length+'件、報酬予測の誤差（移動平均） '+a.nn.loss.toFixed(3)+'。</p>'
   show(a.name+'の内面',text)
 }
@@ -2227,8 +2164,7 @@ function paintScene(e,f,title,caption,partner){
     $('clues').textContent=''
     return
   }
-  const obs=f.senses?.[reader]
-  const line=atEvent||!obs?diaryLine({...e,frame:f},reader):{label:'このとき',text:labelOf(f.actors[reader])}
+  const line=atEvent?diaryLine({...e,frame:f},reader):{label:'このとき',text:labelOf(f.actors[reader])}
   $('role').textContent=line.label
   $('story').textContent=line.text
   $('clues').textContent=clues(f,reader)
@@ -2261,10 +2197,10 @@ function album(w){
   const cards=keys.map(key=>{
     const [cat,man]=key.split('-').map(i=>w.actors[i]),p=w.firsts[key]
     const name=cat.name+' と '+man.name
-    const faces=pairPortrait(cat,man,!!p?.frames.length)
-    const label=!p?'まだ触れ合っていません':p.t===null?'日時・きっかけの記録なし':sceneCaption(p)
+    const faces=pairPortrait(cat,man,!!p)
+    const label=!p?'まだ触れ合っていません':sceneCaption(p)
     const body=faces+'<span><strong>'+name+'</strong><small>'+label+'</small></span>'
-    if(!p||p.legacy)return '<div class="keepsake empty">'+body+(p?'<small>旧版のため場面の記録なし</small>':'')+'</div>'
+    if(!p)return '<div class="keepsake empty">'+body+'</div>'
     return '<button class="keepsake" data-clip="'+key+'" aria-label="'+name+'の初キャッチを再生">'+body+'<span class="triangle">▶</span></button>'
   })
   return '<div class="row"><h3>初めてのキャッチ</h3><span class="tag">'+Object.keys(w.firsts).length+' / '+keys.length+' 組が出会いました</span></div>'+
@@ -2324,10 +2260,8 @@ function diary(){
   if(reader>=0){
     const archived=new Set(w.events.filter(e=>sceneForEvent(w,e)).map(e=>e.n))
     const rows=personalDiary(w,reader).map(e=>entry(e,hist.earliest,archived.has(e.n)))
-    const old=w.events.some(e=>!e.frame?.senses)||savedScenes(w).some(p=>!momentEvent(p).frame.senses)
     show(diaryName(),readers()+'<p>自分の体験と、見たり聞いたりしたことを綴ります。</p>'+
       '<button id="allMoments">大切な場面を見る　›</button>'+misses(w)+naps(w)+
-      (old?'<p class="muted">旧版で知覚が保存されなかった場面は、町の記録からご覧ください。</p>':'')+
       '<h3>最近の記録</h3>'+(rows.join('')||'<p class="note">まだ記録がありません。</p>'))
     changeReader=diary
     btn('allMoments',momentsList)
@@ -2365,7 +2299,6 @@ function replay(e){
   if(!e)return
   const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
   if(past&&saved)return watchClip(saved)
-  if(past&&!e.frame)return
   let t=e.t,f
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
@@ -2378,11 +2311,7 @@ function replay(e){
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
   function frame(){
-    if(t===e.t&&e.frame)f=e.frame
-    else{
-      f=captureFrame(hist.read(t))
-      if(t===e.t)delete f.senses // A legacy row has no evidence of the original perspective.
-    }
+    f=t===e.t?e.frame:captureFrame(hist.read(t))
     if(!past){
       // Edits at the same tick share a single branch point after the final edit.
       const laterEdit=t===e.t&&hist.w.events.some(other=>other.t===t&&other.n>e.n&&other.type==='edit')
@@ -2463,7 +2392,7 @@ function pointStory(f,id){
   if(!pair)return a.name+'は'+['その場で待機。','北へ。','東へ。','南へ。','西へ。','手が届かなかった。','食事中。','お昼寝中。','しゃがんだ。','手を伸ばした。','姿勢を戻した。','手が届かなかった。','身をかわした。'][a.act]
   const cat=f.actors[pair.cat].name,man=f.actors[pair.man].name
   if(pair.by.length===2)return cat+'と'+man+'が同時にタッチ。'
-  return pair.by[0]===pair.cat?cat+'から'+man+'にすりすり。':man+'が'+cat+(pair.parts?(pair.parts.includes('back')?'の背中':'の頬'):'')+'をなでなで。'
+  return pair.by[0]===pair.cat?cat+'から'+man+'にすりすり。':man+'が'+cat+(pair.parts.includes('back')?'の背中':'の頬')+'をなでなで。'
 }
 function compareGardens(){
   const x=hist.w.experiment
@@ -2515,7 +2444,7 @@ function compareGardens(){
 btn('compare',()=>compareGardens())
 
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。旧版の庭では１手で「触れる」を選びます。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -2532,27 +2461,24 @@ function saveBlob(name,b){
 btn('file',()=>{
   const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length
   const w=hist.w
-  const seedLabel=w.rng==='split'?(w.rules===4?'v0.4':'v0.3')+'　初期シード '+w.seed:'旧版の乱数方式'
+  const seedLabel='初期シード '+w.seed
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>以前の庭は当時のルールで再開します。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.4の新しい庭で保存したJSONを開けます。</small></div>'+
     '<h3>シードを指定して始める</h3><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
-    '<div class="row"><button id="random">ランダムで開始</button><button id="classic">v0.3の庭</button><button id="legacy">旧版の庭（447）</button></div>')
-  $('gardenSeed').value=String(w.rng==='split'?w.seed:447)
+    '<div class="row"><button id="random">ランダムで開始</button></div>')
+  $('gardenSeed').value=String(w.seed)
   btn('export',download)
   btn('load',()=>$('upload').click())
-  function bySeed(rules){
+  btn('new',()=>{
     let seeds
     try{seeds=parseSeeds($('gardenSeed').value)}catch(e){alert(e.message);return}
     if(seeds.length!==1){alert('庭を作るときはシードを１つだけ指定してください。');return}
-    replaceWorld(create(seeds[0],'split',rules))
-  }
-  btn('new',()=>bySeed(4))
-  btn('classic',()=>bySeed(3))
+    replaceWorld(create(seeds[0]))
+  })
   btn('random',()=>replaceWorld(create(Math.floor(Math.random()*4294967296))))
-  btn('legacy',()=>replaceWorld(create(447,'legacy')))
 })
 function replaceWorld(w){
   if(!confirm('現在の世界と比較用の世界を置き換えますか？'))return
@@ -2567,7 +2493,7 @@ $('upload').onchange=async()=>{
     if(!$('panel').open||!$('load'))return
     scene(w,0);w.events.forEach(e=>entry(e,0))
     replaceWorld(w)
-  }catch{alert('読み込めませんでした。元の世界を保持しています。縁側日和の保存JSONを指定してください。')}
+  }catch(e){alert(e instanceof UnsupportedGarden?e.message:'読み込めませんでした。元の世界を保持しています。縁側日和の保存JSONを指定してください。')}
   finally{$('upload').value=''}
 }
 let studyTimer=null,studyResult=null,draft=studyDefaults()
@@ -2594,7 +2520,7 @@ function studySetup(){
     $('differences').textContent=studyChange(w.actors,draft)
     $('startNote').textContent=draft.source==='fresh'?'シードごとに初期の庭を２つ用意します。今の庭は停止したままです。':
       'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
-    $('studyPlan').textContent=(w.rules===4?'v0.4':'v0.3')+' のルールで、同じシードのAとBに同じ抽選値を使います。'
+    $('studyPlan').textContent='同じシードのAとBに同じ抽選値を使います。'
   }
   refresh()
   if(studyResult)btn('studyLast',studyResults)

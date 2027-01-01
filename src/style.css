@@ -202,7 +202,6 @@ dialog.personal::backdrop{background:#233e38}
 .storyline small,.storyline .tag{white-space:nowrap}
 #clues{font-size:12px;color:#496556;line-height:1.5}
 #clues:not(:empty){padding-top:5px}
-.lost{padding:35px 12px;text-align:center;background:#edf2ed;border-radius:12px}
 .naps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .naps button{background:#f4f7f9;border-color:#d4e0e4;color:#375769;padding:6px 14px;gap:11px}
 .naps span{flex:1;text-align:left}

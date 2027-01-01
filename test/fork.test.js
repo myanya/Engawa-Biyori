@@ -5,14 +5,14 @@ import {momentEvent} from '../src/diary.js'
 import {loadWorld,saveLimit} from '../src/save.js'
 
 function garden(t){
-  const h=new History(create(447,'legacy'))
+  const h=new History(create())
   while(h.w.tick<t)h.advance()
   return h
 }
 const first=h=>momentEvent(h.w.firsts['1-2'])
 const reload=w=>loadWorld(JSON.stringify(w))
 const same=(a,b)=>assert.ok(JSON.stringify(a)===JSON.stringify(b))
-const state=w=>[w.tick,w.seed,w.actors,w.items,w.pairs,w.counts,w.catch]
+const state=w=>[w.tick,w.seed,w.traces,w.actors,w.items,w.pairs,w.counts,w.catch]
 
 test('every protected moment survives a full day, reload and exact pre-turn restoration without future events',()=>{
   const h=garden(3600)
@@ -20,15 +20,15 @@ test('every protected moment survives a full day, reload and exact pre-turn rest
   assert.ok(Buffer.byteLength(save)<saveLimit)
   const restored=new History(loadWorld(save))
   assert.equal(restored.earliest,3600)
-  const events=[...savedScenes(restored.w).map(momentEvent),...restored.w.naps].sort((a,b)=>a.t-b.t)
-  assert.equal(events.length,16)
-  const clock=create(447,'legacy')
+  const events=[...savedScenes(restored.w).map(momentEvent),...restored.w.naps,...restored.w.misses.map(momentEvent)].sort((a,b)=>a.t-b.t)
+  assert.equal(events.length,17)
+  const clock=create()
   for(const e of events){
     while(clock.tick<e.t-1)step(clock)
     const {base,after}=restored.prepare(e)
     assert.equal(after.length,16)
     same(state(base),state(clock))
-    for(const key of ['events','trail','firsts','moments','naps','origins'])same(base[key],clock[key])
+    for(const key of ['events','trail','firsts','moments','naps','misses','origins'])same(base[key],clock[key])
     for(const p of after){
       step(base)
       same(observation(base),p)
@@ -37,25 +37,26 @@ test('every protected moment survives a full day, reload and exact pre-turn rest
   same(restored.w,h.w)
 })
 test('change only the human’s turn, compare actual observations and swap back with both timelines intact',()=>{
-  const h=garden(501),before=JSON.stringify(h.w),plan=h.prepare(first(h))
+  const h=garden(501),before=JSON.stringify(h.w),plan=h.prepare(momentEvent(h.w.moments.find(p=>p.t===210)))
   assert.equal(h.earliest,181)
-  assert.equal(plan.base.tick,41)
+  assert.equal(plan.base.tick,209)
   const copy=structuredClone(plan.base)
   step(copy,{2:0})
   h.tryChange(plan,2,0)
   const x=h.w.experiment
   assert.equal(x.parent,0)
   assert.equal(h.w.branch,1)
-  assert.equal(h.w.tick,42)
-  assert.deepEqual(x.reference[1].frame.pairs[0].by,[1,2])
-  assert.deepEqual(x.trial[1].frame.pairs[0].by,[1])
+  assert.equal(h.w.tick,210)
+  assert.deepEqual(x.reference[1].frame.pairs[0].by,[0,2])
+  assert.deepEqual(x.trial[1].frame.pairs[0].by,[0])
   assert.equal(x.reference[1].total,x.trial[1].total)
-  assert.match(x.label,/田中さん.*触れる.*待つ/)
+  assert.match(x.label,/田中さん.*頬を撫でる.*待つ/)
   same(state(h.w),state(copy))
   assert.equal(h.w.actors[2].last.manual,true)
-  assert.equal(h.w.actors[2].nn.updates,42)
-  assert.equal(h.w.events[1].text.includes(x.label),true)
-  assert.equal(h.w.firsts['1-2'].ref.branch,1)
+  assert.equal(h.w.actors[2].nn.updates,210)
+  assert.equal(h.w.events.some(e=>e.text.includes(x.label)),true)
+  assert.equal(h.w.firsts['0-2'].ref.branch,0)
+  assert.ok(!h.w.moments.some(p=>p.t===210))
   for(let i=0;i<22;i++)h.advance()
   assert.equal(x.trial.length,17)
   assert.equal(h.w.actors[2].last.manual,false)
@@ -72,7 +73,7 @@ test('change only the human’s turn, compare actual observations and swap back 
   same(expected,h.w)
 })
 test('recent diary entries and pinned naps can be tried without inventing a future',()=>{
-  const h=garden(13),nap=h.w.naps[1]
+  const h=garden(16),nap=h.w.naps[1]
   const plan=h.prepare(nap)
   assert.equal(plan.after.length,1)
   assert.ok(!plan.base.naps.some(e=>e.ids[0]===0))
@@ -93,7 +94,7 @@ test('recent diary entries and pinned naps can be tried without inventing a futu
 test('free editing at the exact start keeps the original bed and learned memories isolated, including nested forks',()=>{
   const h=garden(500),root=JSON.stringify(h.w)
   h.tryChange(h.prepare(first(h)),2,'free')
-  assert.equal(h.w.tick,41)
+  assert.equal(h.w.tick,111)
   const x=h.w.experiment
   assert.ok(edit(h.w,0,'bed',0,0));h.mark()
   assert.equal(x.changes.length,1)
@@ -117,6 +118,7 @@ test('simultaneous events share one origin, retaining other manual choices and t
   const h=garden(0)
   assert.ok(edit(h.w,2,'move',4,5));assert.ok(edit(h.w,3,'move',9,6))
   h.mark()
+  h.advance({0:0,1:0,2:0,3:9})
   h.advance({0:5,1:5,2:0,3:5})
   assert.equal(savedScenes(h.w).length,2)
   assert.equal(h.w.origins.length,1)
@@ -131,14 +133,8 @@ test('simultaneous events share one origin, retaining other manual choices and t
   h.swap()
   assert.ok(JSON.stringify(h.w)===original)
 })
-test('v0.2.0 only retains drawings, damaged origins and malformed comparisons are rejected',()=>{
-  const h=garden(44),copy=structuredClone(h.w)
-  copy.format='engawa-4'
-  delete copy.origins
-  const old=new History(reload(copy))
-  assert.ok(!old.canTry(first(old)))
-  assert.equal(first(old).frame.tick,42)
-  assert.throws(()=>old.prepare(first(old)))
+test('damaged origins and malformed comparisons are rejected',()=>{
+  const h=garden(120)
   for(const mutate of [
     w=>w.origins[0].base.actors[0].nn.q.a[0].pop(),
     w=>w.origins[1].base.tick++,
@@ -151,7 +147,7 @@ test('v0.2.0 only retains drawings, damaged origins and malformed comparisons ar
     assert.throws(()=>reload(broken))
   }
   h.tryChange(h.prepare(first(h)),2,'learn')
-  assert.equal(h.w.actors[2].nn.updates,41)
+  assert.equal(h.w.actors[2].nn.updates,111)
   h.w.experiment.reference[0].frame.tick++
   assert.throws(()=>reload(h.w))
 })

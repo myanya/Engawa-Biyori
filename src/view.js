@@ -142,8 +142,7 @@ export function still(w,selected,partner){
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
 }
 export function personalStill(f,id){
-  const obs=f?.senses?.[id]
-  if(!obs)return '<div class="lost">当時の視点を復元できません。</div>'
+  const obs=f.senses[id]
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+
     scene(f,id,{recorded:obs,manual:true,ears:true,names:true})+'</svg>'
 }
@@ -155,8 +154,8 @@ export function meter(title,v,color='#428474'){
 }
 const evtName={gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 export function entry(e,earliest,saved=false){
-  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved&&!e.frame&&!e.hasFrame
-  const mark=disabled?'':expired&&saved?'<span class="triangle">▶</span>':'›'
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired&&saved?'title="保存した場面を再生"':'')+
+  const date=clock(e.t),preserved=e.t<earliest&&saved
+  const mark=preserved?'<span class="triangle">▶</span>':'›'
+  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(preserved?'title="保存した場面を再生"':'')+
     '><time>'+date.day+'日 '+date.time+'</time><em>'+(e.role||evtName[e.type])+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }

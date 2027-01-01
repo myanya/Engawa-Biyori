@@ -6,57 +6,55 @@ import {still} from '../src/view.js'
 
 const wait={0:0,1:0,2:0,3:0}
 const reload=w=>loadWorld(JSON.stringify(w))
-function oldSave(w){
-  const {firsts,moments,trail,...old}=w
-  return JSON.stringify({...old,format:'engawa-1'})
-}
 function pair(){
-  const w=create(447,'split',3)
+  const w=create()
   edit(w,2,'move',4,5)
   return w
 }
 test('one permanent first per pair, including a first-turn touch, both directions and simultaneous',()=>{
   for(const [by,actions] of [[[0],{0:5}],[[2],{2:5}],[[0,2],{0:5,2:5}]]){
     const w=pair()
+    if(actions[2])step(w,{...wait,2:9})
     step(w,{...wait,...actions})
     const first=w.firsts['0-2']
     assert.deepEqual(first.by,by)
-    assert.deepEqual(first.frames.map(f=>f.tick),[0,1])
+    assert.deepEqual(first.frames.map(f=>f.tick),actions[2]?[0,1,2]:[0,1])
     const saved=JSON.stringify(first)
-    step(w,wait);step(w,{...wait,0:5,2:5})
+    step(w,{...wait,2:9});step(w,{...wait,0:5,2:5})
     edit(w,2,'move',6,4)
     assert.equal(w.catch,2)
     assert.equal(JSON.stringify(reload(w).firsts['0-2']),saved)
   }
 })
 test('3,600 turns, full diary rollover, JSON and repeated viewing leave the world and learning intact',()=>{
-  const h=new History(create(447,'legacy'))
+  const h=new History(create())
   const entries=[]
   while(h.w.tick<3600){
     h.advance()
     for(const e of h.w.events){
       if(e.t<h.w.tick)break
       const important=e.type==='body'||e.type==='touch'&&e.text.startsWith('初めて、')
-      assert.equal(!!sceneForEvent(h.w,e),important)
+      const missed=h.w.misses.some(p=>p.event.n===e.n)
+      assert.equal(!!sceneForEvent(h.w,e),important||missed)
       if(important)entries.push(e)
     }
   }
   assert.equal(h.earliest,3280)
   assert.equal(h.w.events.length,120)
-  assert.ok(h.w.events.every(e=>e.t>121))
-  assert.throws(()=>h.read(42))
+  assert.ok(h.w.events.every(e=>e.t>200))
+  assert.throws(()=>h.read(8))
   const w=reload(h.w),before=JSON.stringify(w)
-  assert.deepEqual(w.naps.map(e=>e.t),[2,13])
+  assert.deepEqual(w.naps.map(e=>e.t),[2,16])
   assert.ok(!w.naps[1].frame.senses[2].seen.includes(0))
-  assert.ok(w.naps[1].frame.senses[3].seen.includes(0))
-  assert.equal(w.trail.length,0)
-  assert.deepEqual(Object.values(w.firsts).map(p=>p.t),[42,49,88,121])
-  assert.deepEqual(w.firsts['1-2'].by,[1,2])
+  assert.ok(w.naps[1].frame.senses[1].seen.includes(0))
+  assert.equal(w.trail.length,8)
+  assert.deepEqual(Object.values(w.firsts).map(p=>p.t),[8,99,112,200])
+  assert.deepEqual(w.firsts['1-2'].by,[1])
   const scenes=savedScenes(w)
-  assert.equal(scenes.length,14)
+  assert.equal(scenes.length,13)
   assert.equal(scenes.filter(p=>p.kind==='body').length,2)
-  assert.equal(scenes.filter(p=>p.kind==='touch').length,8)
-  assert.deepEqual(entries.map(e=>sceneForEvent(w,e)),scenes)
+  assert.equal(scenes.filter(p=>p.kind==='touch').length,7)
+  assert.deepEqual(entries.sort((a,b)=>a.n-b.n).map(e=>sceneForEvent(w,e)),scenes)
   assert.ok(w.events.every(e=>!sceneForEvent(w,e)))
   for(let i=0;i<2;i++)for(const p of scenes){
     assert.equal(p.frames.length,9)
@@ -89,31 +87,24 @@ test('save just before a first preserves the eight preceding turns including edi
   assert.ok(edit(copy,0,'erase',0,0))
   assert.deepEqual(frames,w.firsts['0-2'].frames)
 })
-test('v1 migration distinguishes a new pair from a known or lost first, never backfills from a later direction',()=>{
+test('only the current save format, rules and split draws can be loaded',()=>{
   const w=pair()
-  const empty=loadWorld(oldSave(w))
-  assert.equal(empty.format,'engawa-7')
-  assert.deepEqual(empty.firsts,{})
-  step(empty,{...wait,0:5})
-  assert.equal(empty.firsts['0-2'].frames.length,2)
-  step(w,{...wait,2:5});step(w,wait);step(w,{...wait,0:5})
-  const known=loadWorld(oldSave(w))
-  assert.deepEqual(known.firsts['0-2'],{cat:0,man:2,t:1,by:[2],frames:[],legacy:true})
-  assert.deepEqual(known.actors,w.actors)
-  w.events=w.events.slice(0,1)
-  const lost=loadWorld(oldSave(w))
-  step(lost,wait);step(lost,{...wait,0:5,2:5})
-  assert.deepEqual(reload(lost).firsts['0-2'],{cat:0,man:2,t:null,by:[],frames:[],legacy:true})
+  step(w,{...wait,0:5})
+  assert.equal(reload(w).catch,1)
+  for(const fields of [{format:'engawa-6'},{format:'engawa-1'},{rules:3},{rng:'legacy'},{rng:null},{rules:undefined}]){
+    assert.throws(()=>reload({...w,...fields}),/保存形式/)
+  }
 })
 test('forked worlds keep their own firsts, including two firsts on a single turn',()=>{
   const h=new History(pair())
   edit(h.w,3,'move',9,6);h.mark()
+  h.advance({...wait,3:9})
   h.advance({...wait,0:5,3:5})
   assert.deepEqual(Object.keys(h.w.firsts),['0-2','1-3'])
   const parent=JSON.stringify(h.w)
   h.fork(0)
   assert.deepEqual(h.w.firsts,{})
-  h.advance({...wait,2:5})
+  h.advance({...wait,2:9});h.advance({...wait,2:5})
   h.swap();assert.equal(JSON.stringify(h.w),parent)
   h.swap();assert.deepEqual(h.w.firsts['0-2'].by,[2])
 })
@@ -134,15 +125,13 @@ test('invalid and incomplete saves, inconsistent clips or damaged networks fail 
   assert.throws(()=>loadWorld('{"tick"'))
   assert.throws(()=>loadWorld('{"__proto__":{}}'))
 })
-test('v0.1.1 clips survive migration and the next new direction still records after a save',()=>{
+test('the next new direction still records after a save',()=>{
   const w=pair()
   step(w,{...wait,0:5})
-  const v2={...w,format:'engawa-2'}
-  delete v2.moments
-  const h=new History(reload(v2))
+  const h=new History(reload(w))
   const previous=h.w.events.find(e=>e.type==='touch')
   assert.equal(previous.t,1)
-  step(h.w,wait)
+  step(h.w,{...wait,2:9})
   step(h.w,{...wait,2:5})
   const next=h.w.events.find(e=>e.type==='touch')
   const restored=reload(h.w)
@@ -155,7 +144,7 @@ test('simultaneous body and touch milestones are separate and branch-local',()=>
   const w=pair()
   for(const i of [0,2])w.actors[i].body.base=.49
   const h=new History(w)
-  h.advance({...wait,0:5,2:5})
+  h.advance({...wait,2:9});h.advance({...wait,0:5,2:5})
   const events=w.events.filter(e=>['body','touch'].includes(e.type))
   assert.equal(events.length,3)
   const restored=reload(w)
@@ -172,14 +161,14 @@ test('simultaneous body and touch milestones are separate and branch-local',()=>
   broken.moments.push(broken.moments[0])
   assert.throws(()=>reload(broken))
   const damaged=reload(w)
-  damaged.moments[0].frames[1].pairs=[]
+  damaged.moments[0].frames.at(-1).pairs=[]
   assert.throws(()=>reload(damaged))
 })
 
 test('a focused memory shows hearts only when that exact pair is touching',()=>{
   const w=pair()
   edit(w,3,'move',5,4)
-  step(w,{...wait,3:5})
+  step(w,{...wait,3:9});step(w,{...wait,3:5})
   assert.deepEqual(w.pairs.map(p=>p.key),['0-3'])
   assert.doesNotMatch(still(w,0,2),/data-heart-for=/)
   const scene=still(w,0,3)
