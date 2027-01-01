@@ -1,6 +1,6 @@
 import {diaryLine,personalDiary,clues,eventKey,momentEvent} from './diary.js'
 import {create,History,choices,actions,types,edit,note,clock,resizeBrain,pairKeys,savedScenes,sceneForEvent,captureFrame} from './sim.js'
-import {loadWorld} from './save.js'
+import {loadWorld,saveLimit} from './save.js'
 import {scene,portrait,cell,labelOf,meter,entry,still,personalStill,nfmt,signed} from './view.js'
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
@@ -32,6 +32,8 @@ function draw(){
   $('step').disabled=!!ui.tool
   $('step').textContent=m?'待つ':'１手進む'
   $('mode').textContent=ui.tool?'配置するマスを選択':m?a.name+'を操作中':(playing?'● 観察中':'Ⅱ 一時停止')+'　／　'+w.catch+' キャッチ'
+  $('compare').hidden=!w.experiment||m||!!ui.tool
+  if(!m&&!ui.tool&&(hist.archive||w.branch))$('mode').textContent='世界'+(w.branch+1)+'　'+$('mode').textContent
   const positions=w.actors.map(v=>({x:v.x,y:v.y}))
   const animate=previousFrame&&w.tick===previousFrame.t+1&&rate===1
   $('scene').innerHTML=scene(w,chosen,{...ui,prev:animate?previousFrame.pos:null})
@@ -87,6 +89,7 @@ function playOne(k=0){
 function stopClip(){clearInterval(clipTimer);clipTimer=null}
 function show(title,html){
   stopClip();changeReader=null
+  $('panel').classList.toggle('wide',false)
   $('panel').classList.toggle('personal',reader>=0)
   $('dtitle').textContent=title
   $('content').innerHTML=html
@@ -267,7 +270,7 @@ function momentsList(){
       '<span class="momentTitle">'+sceneTitle(p)+'</span><span class="triangle">▶</span></button>'
   }).filter(Boolean)
   show(reader<0?'大切な場面':diaryName()+'　／　大切な場面',readers()+
-    '<div class="row"><button id="toDiary">‹ 観察日記へ</button><small>古い順 ・ '+rows.length+'件 ・ 再生専用</small></div>'+
+    '<div class="row"><button id="toDiary">‹ 観察日記へ</button><small>古い順 ・ '+rows.length+'件 ・ 時間は停止中</small></div>'+
     (reader<0?'<p>猫から、人から、ふたり同時。それぞれの初キャッチと、相手に触れられることに慣れた瞬間を残します。</p>':'')+
     (rows.join('')||'<p class="note">この視点で見られる場面はまだありません。</p>'))
   changeReader=momentsList
@@ -287,7 +290,15 @@ function album(w){
   return '<div class="row"><h3>初めてのキャッチ</h3><span class="tag">'+Object.keys(w.firsts).length+' / '+keys.length+' 組が出会いました</span></div>'+
     '<div class="album">'+cards.join('')+'</div>'+
     '<button id="allMoments">大切な場面をすべて見る　'+savedScenes(w).length+'件　›</button>'+
-    '<p class="muted">▶ は何ターン経っても再生できます。終了前に世界を保存してください。</p>'
+    '<p class="muted">▶ で思い出を開き、「直前から分岐」で違う１手を試せます。終了前に世界を保存してください。</p>'
+}
+function experimentButton(e){
+  return hist.canTry(e)?'<button id="whatIf" class="primary">直前から分岐</button>':''
+}
+function syncExperiment(e,atEvent){
+  if(!hist.canTry(e))return
+  $('whatIf').disabled=!atEvent||clipTimer!=null||!diaryLine(e,reader).known
+  $('whatIf').textContent=reader<0?'直前から分岐':'町全体で分岐'
 }
 function watchClip(p,back=diary){
   if(!p?.frames.length)return
@@ -298,10 +309,11 @@ function watchClip(p,back=diary){
   let i=frames.length-1
   const event=momentEvent(p),partner=event.ids[1]
   show('', '<div class="clip">'+sceneHeader()+'<div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 最初から再生</button><button id="next">１手後</button></div>'+
-    '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button><small>再生専用 ・ 時間と学習は停止中</small></div></div>')
+    '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button>'+(experimentButton(event)||'<small>再生専用 ・ 直前の状態なし</small>')+'</div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
     paintScene(event,f,sceneTitle(p),names+'　'+sceneCaption(p),partner)
+    syncExperiment(event,!left)
     $('distance').textContent=left?left+'手前':reader>=0?'記録の時点':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
     $('prev').disabled=i===0
     $('next').disabled=!left
@@ -322,6 +334,7 @@ function watchClip(p,back=diary){
   btn('toggleClip',()=>{if(clipTimer==null)play();else{stopClip();paint()}})
   btn('prev',()=>{stopClip();move(-1)})
   btn('next',()=>{stopClip();move(1)})
+  if(hist.canTry(event))btn('whatIf',()=>setupTrial(event,()=>watchClip(p,back)))
   btn('back',()=>{back();$('panel').scrollTop=scroll})
   paint()
 }
@@ -340,19 +353,32 @@ function diary(){
     return
   }
   const filter='<select aria-label="出来事を絞り込む" id="filter">'+['全員',...w.actors.map(a=>a.name)].map((n,i)=>'<option value="'+(i-1)+'" '+(diaryFilter===i-1?'selected':'')+'>'+n+'</option>').join('')+'</select>'
-  show(diaryName(),readers()+album(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button>'+(hist.archive?'<button id="swap">別の世界へ</button>':'')+'</div>'+
+  const gardenTools=w.experiment||hist.archive?'<div class="gardenTools"><b>世界'+(w.branch+1)+'</b>'+
+    (w.experiment?'<button id="trialLink">庭を比べる</button>':'')+
+    (hist.archive?'<button id="swap">別の世界へ　›</button>':'')+'</div>':''
+  show(diaryName(),readers()+gardenTools+album(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button></div>'+
     (hist.earliest===w.tick?'<p>通常の日記からの分岐は、第'+nfmt(w.tick)+'ターンが起点です。</p>':
-    '<p>通常の日記から分岐できるのは、第'+nfmt(hist.earliest)+'〜'+nfmt(w.tick)+'ターンです。</p>')+
+    '<p>通常の日記から「この時点から分岐」を使えるのは、第'+nfmt(hist.earliest)+'〜'+nfmt(w.tick)+'ターンです。</p>')+
     (w.events.filter(e=>diaryFilter<0||e.ids.includes(diaryFilter)).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')||'<p class="note">まだ記録がありません。</p>'))
   btn('allMoments',momentsList)
   changeReader=diary
   $('filter').onchange=()=>{diaryFilter=+$('filter').value;diary()}
   btn('split',()=>fork(w.tick))
-  if(hist.archive)btn('swap',()=>{hist.swap();ui.tool='';tabs();closePanel(false);toast('もう一方の世界へ移りました。')})
+  if(w.experiment)btn('trialLink',()=>compareGardens())
+  if(hist.archive)btn('swap',swapWorld)
+}
+function resetView(){
+  previousFrame=null;lastEvents=null;ui.tool='';diaryFilter=-1;tabs()
+}
+function swapWorld(){
+  hist.swap();resetView();closePanel(false);toast('世界'+(hist.w.branch+1)+'に戻りました。')
+}
+function allowFork(){
+  return !hist.archive||confirm('現在の庭は残ります。比較用の世界'+(hist.archive.w.branch+1)+'を新しい分岐で置き換えますか？')
 }
 function fork(t){
-  if(hist.archive&&!confirm('比較用に残っている別の世界を、新たに分岐した世界と入れ替えますか？'))return
-  hist.fork(t);ui.tool='';tabs();closePanel(false);toast('新しい世界です。日記の「別の世界へ」で戻れます。')
+  if(!allowFork())return
+  hist.fork(t);resetView();closePanel(false);toast('新しい世界です。日記の「別の世界へ」で戻れます。')
 }
 function replay(e){
   if(!e)return
@@ -363,8 +389,9 @@ function replay(e){
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
     '<div class="row"><button id="back">日記一覧</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
-    (past?'':'<button id="branch" class="primary">この時点から分岐</button>')+'</div></div>')
+    experimentButton(e)+(past?'':'<button id="branch">この時点から分岐</button>')+'</div></div>')
   function paint(){
+    syncExperiment(e,t===e.t)
     paintScene(e,f,'観察日記　／　場面を見返す',e.text)
     if(reader<0)$('clues').textContent=f.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
@@ -387,15 +414,126 @@ function replay(e){
     btn('prev',()=>{t--;frame()});btn('next',()=>{t++;frame()})
     btn('branch',()=>fork(t))
   }
+  if(hist.canTry(e))btn('whatIf',()=>setupTrial(e,()=>replay(e)))
   if(saved)btn('savedClip',()=>watchClip(saved))
   btn('back',diary)
   changeReader=paint
   frame()
 }
+// Choosing a condition only previews the fork. The live history changes on
+// the explicit start button, never while browsing or returning to the album.
+function setupTrial(e,back){
+  const plan=hist.prepare(e),original=plan.after[0].frame
+  const previous=reader
+  reader=-1
+  const pair=e.type==='touch'&&original.pairs.find(p=>p.cat===e.ids[0]&&p.man===e.ids[1])
+  let id=pair?pair.by[pair.by.length-1]:e.ids[0],change
+  const date=clock(plan.base.tick)
+  show('もしも、あのとき','<div class="setup"><div class="row"><b>世界'+(hist.w.branch+1)+'　'+date.day+'日目 '+date.time+'</b><span class="tag">T '+plan.base.tick+' から分岐</span></div>'+
+    '<div class="preview"><div id="beforeMap"></div><div><small>元の庭の第'+nfmt(original.tick)+'ターン</small><h3 id="was"></h3><p id="outcome"></p></div></div>'+
+    '<div class="pick"><label>誰の条件を変える？<select id="actorChoice">'+original.actors.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('')+
+    '</select></label><label>変えるのは１つだけ<select id="condition"></select></label></div>'+
+    '<p id="effect" class="note"></p><div class="setupButtons"><button id="cancelTrial">場面に戻る</button><button id="freeTrial">直前の庭で止める</button>'+
+    '<button id="startTrial" class="primary">１手試して比べる</button></div>'+
+    '<p class="muted">元の庭は第'+nfmt(hist.w.tick)+'ターンのまま残ります。寝床を動かすなら、直前の庭で止めて「庭を編集」を使えます。</p></div>')
+  function explain(){
+    const v=$('condition').value
+    change=/^[0-7]$/.test(v)?+v:v
+    const label=typeof change==='number'?'「'+actions[change]+'」を選ぶのは次の１手だけです。その後はAIに戻ります。':
+      change==='same'?'元と同じ入力で１手進めます。両方の庭で結果を確かめられます。':
+      'これまでの経験は残り、変更はこの庭で続きます。行動は元と同じ方法で選びます。'
+    $('effect').textContent=label
+  }
+  function renderOptions(){
+    const a=plan.base.actors[id],act=original.actors[id].act
+    $('beforeMap').innerHTML=still(plan.base,id)
+    $('was').textContent=a.name+'　「'+actions[act]+'」'
+    $('outcome').textContent=pointStory(original,id)
+    const options=choices(plan.base,a,true).filter(c=>c.k!==act).map(c=>[String(c.k),'１手だけ「'+actions[c.k]+'」'])
+    for(const [key,title,on] of [['adapt','身体の慣れ',a.body.adapt],['learn','学習',a.mind.learn],['dream','夢の再学習',a.mind.dream]]){
+      options.push([key,title+(on?'を止める':'を有効にする')])
+    }
+    options.push(['same','変更せずに再現する'])
+    $('condition').innerHTML=options.map(([value,title])=>'<option value="'+value+'">'+title+'</option>').join('')
+    $('condition').value=options[0][0]
+    explain()
+  }
+  function start(option){
+    if(!allowFork())return
+    hist.tryChange(plan,id,option)
+    chosen=id;resetView();reopen=false
+    if(option==='free'){
+      closePanel(false);toast('分岐先で停止中です。編集したら「１手進む」で試せます。')
+    }else{draw();compareGardens()}
+  }
+  $('actorChoice').value=String(id)
+  $('actorChoice').onchange=()=>{id=+$('actorChoice').value;renderOptions()}
+  $('condition').onchange=explain
+  btn('cancelTrial',()=>{reader=previous;back()})
+  btn('freeTrial',()=>start('free'))
+  btn('startTrial',()=>start(change))
+  renderOptions()
+}
+function pointStory(f,id){
+  const a=f.actors[id],pair=f.pairs.find(p=>id===p.cat||id===p.man)
+  if(!pair)return a.name+'は'+['その場で待機。','北へ。','東へ。','南へ。','西へ。','手が届かなかった。','食事中。','お昼寝中。'][a.act]
+  const cat=f.actors[pair.cat].name,man=f.actors[pair.man].name
+  if(pair.by.length===2)return cat+'と'+man+'が同時にタッチ。'
+  return pair.by[0]===pair.cat?cat+'から'+man+'にすりすり。':man+'が'+cat+'をなでなで。'
+}
+function compareGardens(){
+  const x=hist.w.experiment
+  if(!x)return
+  const last=()=>Math.min(x.reference.length,x.trial.length)-1
+  let i=last()
+  const canReturn=hist.archive?.w.branch===x.parent
+  const card=(s,title)=>'<div class="garden '+s+'"><div class="row"><b>'+title+'</b><small id="'+s+'Count"></small></div>'+
+    '<div id="'+s+'Map"></div><strong id="'+s+'Story"></strong><div id="'+s+'Details" class="details"></div></div>'
+  show('ふたつの庭を比べる','<div class="comparison">'+readers()+'<div id="changeSummary"></div>'+
+    '<div class="gardens">'+card('source','元の庭　世界'+(x.parent+1))+card('trial','分岐先　世界'+(hist.w.branch+1))+'</div>'+
+    '<div class="comparisonNav"><button id="comparePrev">１手前</button><b id="elapsed"></b><button id="compareNext"></button></div>'+
+    '<small id="comparisonHint"></small><div class="row compareButtons">'+(canReturn?'<button id="returnSource">元の庭に戻る</button>':'')+
+    '<button id="keepTrial" class="primary">分岐先の庭へ</button></div></div>')
+  $('panel').classList.toggle('wide',true)
+  function paintSide(s,points){
+    const p=points[i],f=p.frame,actor=reader<0?x.focus:reader,a=f.actors[actor]
+    $(s+'Map').innerHTML=reader<0?still(f,actor):personalStill(f,reader)
+    $(s+'Count').textContent=reader<0?'キャッチ ＋'+(p.total-points[0].total):a.name
+    const contact=f.pairs.find(q=>actor===q.man||actor===q.cat)
+    const own=contact?diaryLine({type:'touch',frame:f,ids:[contact.cat,contact.man]},actor).text:labelOf(a)
+    $(s+'Story').textContent=reader<0?pointStory(f,actor):own
+    $(s+'Details').textContent=reader<0?a.name+'　'+labelOf(a)+'　／　接触の報酬 '+signed(p.joy[actor]):clues(f,reader)
+  }
+  function paint(){
+    const t=x.start+i,atEnd=i===last(),d=clock(t)
+    const changes=x.changes.filter(c=>c.t<=t)
+    const edit=changes[changes.length-1]
+    $('changeSummary').textContent=reader<0?x.label+(edit?'　／　'+edit.text+(edit.spot?' ('+edit.spot.x+', '+edit.spot.y+')':''):''):diaryName()+'から見た同じ１手'
+    paintSide('source',x.reference);paintSide('trial',x.trial)
+    $('elapsed').textContent=d.day+'日目 '+d.time+'　T '+t+'　＋'+i+'手'
+    $('comparePrev').disabled=i===0
+    $('compareNext').disabled=atEnd&&i+1>=x.reference.length
+    $('compareNext').textContent=!atEnd?'１手後':i+1<x.reference.length?'分岐先を１手進める':'比較はここまで'
+    $('comparisonHint').textContent='元の庭の記録は分岐から'+(x.reference.length-1)+'手分。'+
+      (hist.w.tick>t?'分岐先の現在は第'+nfmt(hist.w.tick)+'ターンです。':'元の庭の時間と学習は止まっています。')
+  }
+  btn('comparePrev',()=>{if(i>0)i--;paint()})
+  btn('compareNext',()=>{
+    if(i===last()&&i+1<x.reference.length){hist.advance();draw()}
+    if(i<last())i++
+    paint()
+  })
+  changeReader=paint
+  if(canReturn)btn('returnSource',swapWorld)
+  btn('keepTrial',()=>closePanel(false))
+  paint()
+}
+btn('compare',()=>compareGardens())
+
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
-  return 'engawa-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
+  return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
 function download(){
   const name=$('savename').value.trim().replace(/\.json$/i,'').replace(/[\\/:*?"<>|]/g,'-')||defaultName()
@@ -407,9 +545,9 @@ function download(){
 }
 btn('file',()=>{
   const n=savedScenes(hist.w).length
-  show('世界を保存・読込','<p>第'+hist.w.tick+'ターンの世界と全員の学習状態、日記、大切な場面（'+n+'件）を保存します。比較用の世界は、切り替えて別名で保存してください。</p>'+
+  show('世界を保存・読込','<p>第'+hist.w.tick+'ターンの世界と全員の学習状態、日記、大切な場面（'+n+'件）、直前から分岐できる記録（'+hist.w.origins.length+'ターン分）を保存します。比較画面の記録は分岐先に残ります。２つの庭を続けて遊ぶには切り替えて別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<h3>保存した庭を開く</h3><p>通常の巻き戻しは読込時点から始まります。v0.1.xも読めます。旧版で保存されなかった場面や知覚は復元できません。</p>'+
+    '<h3>保存した庭を開く</h3><p>通常の巻き戻しは読込時点から始まります。v0.1.xとv0.2.0も読めます。旧版の思い出に分岐用の学習状態はありません。</p>'+
     '<div class="row"><button id="load">JSONを読み込む</button></div><p class="note">読込と新しい庭の作成では現在の世界と分岐を置き換えます。</p><div class="row"><button id="new">同じ初期状態に戻す</button><button id="random">違う種で始める</button></div>')
   btn('export',download)
   btn('load',()=>$('upload').click())
@@ -424,7 +562,7 @@ $('upload').onchange=async()=>{
   try{
     const file=$('upload').files[0]
     if(!file)return
-    if(file.size>5000000)throw Error()
+    if(file.size>saveLimit)throw Error()
     const w=loadWorld(await file.text())
     if(!$('panel').open||!$('load'))return
     scene(w,0);w.events.forEach(e=>entry(e,0))

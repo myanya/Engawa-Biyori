@@ -9,7 +9,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 export function create(seed=447){
-  const w={format:'engawa-4',branch:0,naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-5',branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -39,6 +39,13 @@ export function note(w,type,text,ids,spot){
   const e=recordEvent(w,type,text,ids)
   if(spot)e.spot=spot
   e.frame=captureFrame(w)
+  const x=w.experiment
+  if(x&&type==='edit'&&w.tick-x.start<=compareTurns){
+    const changes=x.changes
+    changes.push({t:w.tick,text,spot:e.spot})
+    if(changes.length>20)changes.shift()
+    x.trial[w.tick-x.start]=observation(w,e.frame)
+  }
   return e
 }
 export function visible(w,a,p){
@@ -182,11 +189,55 @@ function storeMoments(w,events,frame){
   }
   if(!pendingMoments(w))w.trail=[]
 }
+// Keep the exact state just before a protected event, separately from its
+// picture. Never store the album, other checkpoints or a comparison inside it.
+export const compareTurns=16
+function beforeTurn(w){
+  const {tick,branch,seed,serial,catch:total}=w
+  // During resolution only these parts mutate in place. The networks are
+  // copied once, only if a milestone occurs, before training starts.
+  const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
+  return {tick,branch,seed,serial,catch:total,actors,counts:{...w.counts},items:w.items,
+    pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
+}
+export function observation(w,frame=captureFrame(w)){
+  return {frame,total:w.catch,joy:w.actors.map(a=>a.last?.joy??0)}
+}
+function recordOutcome(w,frame){
+  let point
+  for(const o of w.origins){
+    if(w.tick-o.base.tick>compareTurns)continue
+    if(!point)point=observation(w,frame)
+    o.after.push(point)
+  }
+  const x=w.experiment
+  if(x&&w.tick-x.start<=compareTurns)x.trial.push(point??observation(w,frame))
+}
+// Rolling checkpoints share sealed past records. Only the lists to which
+// subsequent turns append must be independent.
+function copyGarden(w){
+  const {origins,...rest}=w
+  return {...w,...clone(rest),origins:origins.map(o=>({base:o.base,after:o.after.slice()}))}
+}
+export function originFor(w,e){
+  return w.origins.find(o=>o.base.tick===e.t-1&&o.base.branch===e.branch)
+}
+export function restoreOrigin(w,o){
+  const t=o.base.tick
+  const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<=t))
+  const past={format:w.format,...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  // An older milestone can have later observations in the original world.
+  // The new world must never start with those observations in its album.
+  const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
+  return {...clone(past),origins}
+}
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
 export function step(w,control={}){
   const people=w.actors
   const moments=[],priorSerial=w.serial
-  if(pendingMoments(w)){
+  const pending=pendingMoments(w)
+  const prior=pending||w.naps.length<2?beforeTurn(w):null
+  if(pending){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
   }
@@ -275,10 +326,11 @@ export function step(w,control={}){
     const obs=sense(w,a);remember(w,a,obs)
     samples[a.id].after=options(w,a,obs,a.asleep>0).map(o=>o.x)
   }
-  for(const a of people)update(w,a,samples[a.id],a.act===7)
+  let frame
+  const napCount=w.naps.length
   if(w.serial!==priorSerial){
     // A simultaneous turn has one resolved view, even with several events.
-    const frame=captureFrame(w)
+    frame=captureFrame(w)
     for(const e of w.events){
       if(e.n<=priorSerial)break
       e.frame=frame
@@ -288,6 +340,13 @@ export function step(w,control={}){
     }
     storeMoments(w,moments,frame)
   }
+  if(moments.length||w.naps.length!==napCount){
+    // Use the same numeric representation (including signed zero) before
+    // and after a save. Simultaneous milestones share one checkpoint.
+    w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
+  }
+  for(const a of people)update(w,a,samples[a.id],a.act===7)
+  recordOutcome(w,frame)
   return w
 }
 export function edit(w,i,type,x,y){
@@ -325,7 +384,7 @@ export function resizeBrain(w,i,n){
 // Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
 export class History{
   constructor(w){this.nextBranch=w.branch;this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
-  mark(){this.points.set(this.w.tick,clone(this.w))}
+  mark(){this.points.set(this.w.tick,copyGarden(this.w))}
   advance(c={}){
     const t=this.w.tick
     if(Object.keys(c).length)this.inputs.set(t,{...c})
@@ -342,17 +401,70 @@ export class History{
   read(t){
     if(!Number.isInteger(t)||t<this.earliest||t>this.w.tick)throw Error('outside history')
     const k=Math.max(...[...this.points.keys()].filter(v=>v<=t))
-    const copy=clone(this.points.get(k))
+    const copy=copyGarden(this.points.get(k))
     while(copy.tick<t)step(copy,this.inputs.get(copy.tick)||{})
     return copy
   }
-  fork(t){
-    const w=this.read(t)
+  canTry(e){
+    return !!e?.frame?.senses&&e.t>0&&e.type!=='edit'&&
+      (e.t-1>=this.earliest||!!originFor(this.w,e))
+  }
+  prepare(e){
+    if(!this.canTry(e))throw Error('no state before this event')
+    const o=originFor(this.w,e)
+    let base,after
+    if(o){
+      base=restoreOrigin(this.w,o)
+      after=o.after
+    }else{
+      // For a recent, non-protected entry, use the rolling history and the
+      // player's actual inputs. Never extrapolate beyond the original garden.
+      base=this.read(e.t-1)
+      const copy=copyGarden(base)
+      after=[]
+      const end=Math.min(this.w.tick,base.tick+compareTurns)
+      while(copy.tick<end){
+        step(copy,this.inputs.get(copy.tick)||{})
+        after.push(observation(copy))
+        const edited=this.points.get(copy.tick)
+        if(edited&&edited.serial!==copy.serial)break
+      }
+    }
+    return {base,after}
+  }
+  fork(t){this.install(this.read(t),'ここから世界を分岐。')}
+  install(w,text,experiment){
     this.archive={w:this.w,points:this.points,inputs:this.inputs}
     this.w=w;this.points=new Map();this.inputs=new Map()
+    delete w.experiment
     w.branch=++this.nextBranch
-    note(w,'edit','ここから世界を分岐。',[])
+    note(w,'edit',text,[])
+    if(experiment)w.experiment=experiment
     this.mark()
+  }
+  tryChange(plan,id,change){
+    const {base,after}=plan,w=copyGarden(base),a=w.actors[id]
+    const original=after[0].frame,control={}
+    // Preserve manual commands from the original turn, including other actors.
+    for(const b of original.actors)if(original.senses[b.id].manual)control[b.id]=b.act
+    let label
+    if(typeof change==='number'){
+      if(!choices(w,a,true).some(c=>c.k===change))throw Error('invalid action')
+      control[id]=change
+      label=a.name+'の１手を「'+actions[original.actors[id].act]+'」から「'+actions[change]+'」に変更'
+    }else if(change==='adapt'||change==='learn'||change==='dream'){
+      const key={adapt:'身体の慣れ',learn:'学習',dream:'夢の再学習'}[change]
+      const part=change==='adapt'?a.body:a.mind
+      part[change]=!part[change]
+      label=a.name+'の'+key+'を'+(part[change]?'有効にした':'止めた')
+    }else if(change==='same')label='同じ条件で最初の１手を再現'
+    else if(change==='free')label='直前の庭から自由に実験'
+    else throw Error('unknown condition')
+    const originalPoint=observation(base)
+    const experiment={start:w.tick,parent:this.w.branch,focus:id,label,
+      reference:[originalPoint,...clone(after)],trial:[observation(w)],changes:[]}
+    this.install(w,'世界'+(experiment.parent+1)+'から分岐。'+label+'。',experiment)
+    if(change!=='free')this.advance(control)
   }
   swap(){
     if(!this.archive)return

@@ -139,6 +139,30 @@ function run(){
   check(one('#toggleClip').textContent==='▶ 最初から再生','大切な場面は停止して開く')
   rotate((w,h)=>targets('#prev,#toggleClip,#next,#back,#close',h))
   click('#back');click('#toDiary');click('#close')
+  // The original time is outside the rolling history. Both the original
+  // and the experiment use the same reader, without advancing on rotation.
+  const sourceTime=time()
+  click('#log');click('[data-clip="1-2"]')
+  rotate((w,h)=>targets('#whatIf,#toggleClip,#back,#close',h))
+  click('#whatIf')
+  check(one('#condition').value==='0'&&one('#actorChoice').value==='2','初キャッチの１手を選ぶ')
+  rotate((w,h)=>targets('#condition,#actorChoice,#startTrial,#freeTrial,#cancelTrial,#close',h))
+  click('#startTrial')
+  check(one('#sourceStory').textContent.includes('同時')&&one('#trialStory').textContent.includes('クロから'),'キャッチの違い')
+  for(const id of [-1,1,2,0,3]){
+    click('[data-reader="'+id+'"]')
+    rotate((w,h)=>{
+      targets('[data-reader],#compareNext,#comparePrev,#returnSource,#keepTrial,#close',h)
+      check(one('#elapsed').textContent.includes('T 42'),'同じ手で比較')
+      check(box(one('#sourceMap')).right<box(one('#trialMap')).left,'２つの庭を並べる')
+      check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'比較パネルの横幅')
+      check(one('#panel').scrollHeight<=one('#panel').clientHeight+1,'比較パネルの高さ')
+    })
+  }
+  click('#compareNext');check(one('#elapsed').textContent.includes('T 43'),'分岐先の庭で１手進む')
+  click('#keepTrial');click('#compare')
+  click('#returnSource')
+  check(time()===sourceTime&&one('#play').textContent.includes('再生'),'元の庭を保持')
   return 'PASS　'+sizes.length+'画面サイズで確認'
 }
 frame.onload=()=>{

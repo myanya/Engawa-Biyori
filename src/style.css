@@ -223,3 +223,50 @@ dialog.personal::backdrop{background:#233e38}
 .clip .stamp #point:first-child{margin-left:0}
 .clip .stamp .tag{margin-right:5px}
 #savedClip[hidden]{display:none}
+/* Compare observed turns at the same instant in two gardens. */
+#compare{position:absolute;right:12px;top:10px;background:#fff8df;color:#754421;border-color:#d4b478;box-shadow:0 2px 5px #32210f30}
+.gardenTools{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f4f2e6;border-radius:10px}
+.gardenTools b{margin-right:auto;color:var(--green)}
+.setup .preview{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:center;background:#f5f5eb;border-radius:12px;margin:12px 0 16px;padding:9px}
+#content .preview h3{margin:2px 0}
+.pick{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.pick label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--green)}
+.pick select{width:100%;font-size:15px;color:var(--ink);background-color:white}
+.setupButtons{display:grid;gap:7px;grid-template-columns:.85fr 1.28fr 1.2fr}
+.setupButtons button{padding:4px 6px}
+dialog.wide{width:min(1000px,94vw)}
+#changeSummary{font-weight:600;color:var(--green);margin:0 0 10px}
+.gardens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.garden{border:1px solid #d5e3d4;background:#f1f7f0;border-radius:14px;padding:9px 12px;color:#194e41}
+.garden.trial{background:#fffaed;border-color:#e8d9b6;color:#824422}
+.garden strong{display:block}
+.garden .details{line-height:1.55;font-size:13px;color:#455d55}
+#content .garden svg{max-width:max(240px,calc(135vh - 532px));margin:7px auto}
+.comparisonNav{display:grid;align-items:center;grid-template-columns:1fr 1.6fr 1fr;text-align:center;margin:11px 0 6px}
+.comparisonNav button{padding:5px 8px;color:var(--green)}
+#elapsed{font-variant-numeric:tabular-nums}
+#comparisonHint{display:block;text-align:center}
+.compareButtons{margin-top:11px}
+@media (max-height:805px){
+ dialog.wide{max-height:96vh;max-height:96dvh}
+ .comparison .readers{margin-bottom:6px}
+ .garden .details{font-size:12px;line-height:1.42}
+ #content .garden svg{max-width:max(224px,calc(135vh - 601px));margin:5px auto}
+ .garden{padding:6px 9px}
+ .comparisonNav,.compareButtons{margin-top:7px}
+ .setup .preview{grid-template-columns:255px 1fr;margin:7px 0}
+}
+@media(max-width:660px){
+ #compare{font-size:12px;padding:6px}
+ .gardens{gap:6px}
+ .garden{padding:6px;font-size:13px}
+ .garden .details{font-size:12px}
+ .comparisonNav{grid-template-columns:1fr 1.5fr 1.1fr;font-size:13px}
+ .setup .preview{grid-template-columns:1fr 1fr;gap:7px;font-size:13px}
+ #content .preview h3{font-size:14px}
+ .pick{gap:6px;grid-template-columns:40% 1fr}
+ .pick select{font-size:13px;padding:4px}
+ .setupButtons{font-size:13px}
+ .gardenTools{padding:6px;font-size:13px}
+ .gardenTools button{padding:5px}
+}

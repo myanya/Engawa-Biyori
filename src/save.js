@@ -1,5 +1,5 @@
 import {FEATURE_COUNT} from './brain.js'
-import {W,H,types,create,pairKeys,leadIn,sense} from './sim.js'
+import {W,H,types,create,pairKeys,leadIn,sense,compareTurns,savedScenes} from './sim.js'
 
 // Parse into an independent world. The caller only commits after validation.
 const valid=ok=>{if(!ok)throw Error('invalid save')}
@@ -147,7 +147,8 @@ function checkAlbum(w,roster,keys){
   }
   valid(w.catch===total)
   checkMoments(w,roster,keys)
-  w.format='engawa-4'
+  valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
+  w.format='engawa-5'
 }
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
@@ -164,21 +165,75 @@ function checkEvent(e,w,roster,keys){
   if(['sleep','food','hide'].includes(e.type))valid(e.ids.length===1)
   checkFrame(e.frame,roster,keys,e.t)
 }
-export function loadWorld(text){
-  const w=JSON.parse(text,(k,v)=>{
-    valid(!['__proto__','prototype','constructor'].includes(k)&&!/[&"'< >]/.test(k))
-    if(typeof v==='string')valid(!/[&"'<>]/.test(v))
-    if(typeof v==='number')valid(Number.isFinite(v))
-    return v
-  })
-  valid(['engawa-1','engawa-2','engawa-3','engawa-4'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
-  const roster=create().actors,keys=pairKeys(roster)
+function checkState(w,roster,keys){
+  valid(integer(w.tick)&&integer(w.seed,0,4294967295))
   checkFrame(w,roster,keys,w.tick)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
-  if(w.format!=='engawa-4'){w.branch=0;w.naps=[]}
-  valid(integer(w.branch)&&list(w.naps,0,2))
+  valid(integer(w.branch))
   w.events.forEach((e,i)=>{valid(e.n===w.serial-i);checkEvent(e,w,roster,keys)})
+}
+function checkPoints(points,t,roster,keys){
+  points.forEach((p,i)=>{
+    valid(integer(p.total,0,4*(t+i))&&vector(p.joy,roster.length)&&p.frame.senses)
+    checkFrame(p.frame,roster,keys,t+i)
+    if(i)valid(p.total>=points[i-1].total)
+  })
+}
+function checkOrigins(w,roster,keys){
+  const clips=savedScenes(w)
+  valid(list(w.origins,0,clips.length+w.naps.length))
+  let last=-1
+  for(const o of w.origins){
+    const b=o.base,t=b.tick+1
+    valid(integer(b.tick,last+1,w.tick-1)&&integer(b.branch,0,w.branch)&&b.serial<w.serial)
+    last=b.tick
+    valid(!['origins','experiment','firsts','moments','naps','format'].some(k=>k in b))
+    const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t==null||p.t<t))
+    const past={...b,format:w.format,firsts,moments:w.moments.filter(p=>p.t<t)}
+    checkState(past,roster,keys)
+    checkAlbum(past,roster,keys)
+    valid(list(o.after,Math.min(compareTurns,w.tick-b.tick)))
+    checkPoints(o.after,t,roster,keys)
+    const clip=clips.find(p=>p.t===t&&p.ref?.branch===b.branch)
+    const nap=w.naps.find(e=>e.t===t&&e.branch===b.branch)
+    const frame=clip?clip.frames[clip.frames.length-1]:nap?.frame
+    valid(frame&&JSON.stringify(o.after[0].frame)===JSON.stringify(frame))
+  }
+}
+function checkExperiment(w,roster,keys){
+  const x=w.experiment
+  valid(integer(x.start,0,w.tick)&&integer(x.parent,0,w.branch-1)&&actorID(x.focus)&&typeof x.label==='string')
+  valid(list(x.reference,2,compareTurns+1)&&list(x.trial,Math.min(w.tick-x.start,compareTurns)+1))
+  checkPoints(x.reference,x.start,roster,keys)
+  checkPoints(x.trial,x.start,roster,keys)
+  valid(list(x.changes,0,20)&&x.changes.every(c=>integer(c.t,x.start,Math.min(x.start+compareTurns,w.tick))&&
+    typeof c.text==='string'&&(c.spot===undefined||locationOK(c.spot))))
+}
+export const saveLimit=32*1024*1024
+// A save now contains many dense numeric arrays. Validate their values in
+// place, avoiding the per-index work of a JSON reviver on every NN weight.
+function checkJSON(v){
+  if(typeof v==='string')valid(!/[&"'<>]/.test(v))
+  else if(typeof v==='number')valid(Number.isFinite(v))
+  else if(Array.isArray(v)){
+    for(const entry of v)checkJSON(entry)
+  }else if(record(v)){
+    for(const k of Object.keys(v)){
+      valid(!['__proto__','prototype','constructor'].includes(k)&&!/[&"'< >]/.test(k))
+      checkJSON(v[k])
+    }
+  }
+}
+export function loadWorld(text){
+  const w=JSON.parse(text)
+  checkJSON(w)
+  valid(['engawa-1','engawa-2','engawa-3','engawa-4','engawa-5'].includes(w.format))
+  const roster=create().actors,keys=pairKeys(roster)
+  if(!['engawa-4','engawa-5'].includes(w.format)){w.branch=0;w.naps=[]}
+  if(w.format!=='engawa-5'){w.origins=[];delete w.experiment}
+  checkState(w,roster,keys)
+  valid(list(w.naps,0,2))
   for(const e of w.naps){
     checkEvent(e,w,roster,keys)
     valid(e.type==='sleep'&&integer(e.ids[0],0,1)&&e.frame?.senses&&e.frame.actors[e.ids[0]].act===7)
@@ -186,6 +241,7 @@ export function loadWorld(text){
   }
   valid(new Set(w.naps.map(e=>e.ids[0])).size===w.naps.length)
   checkAlbum(w,roster,keys)
-  valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
+  checkOrigins(w,roster,keys)
+  if(w.experiment!==undefined)checkExperiment(w,roster,keys)
   return w
 }
