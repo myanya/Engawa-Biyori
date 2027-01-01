@@ -1,3 +1,4 @@
+import {drawPose,stage,poseNames} from './poses.js'
 import {W,H,sense,visible,actionName,clock,levelAt} from './sim.js'
 export const center=(x,y)=>[238+x*106,[233,331,454,537,620,703,786,869][y]]
 export function cell(x,y){
@@ -7,13 +8,8 @@ export function cell(x,y){
     if(Math.abs(cx-x)<=54&&Math.abs(cy-y)<=50&&r>=0&&r<W)return {x:r,y:i}
   }
 }
-const bounds=[[51,424,372,343],[457,444,348,322],[882,196,294,581],[1306,193,284,586]]
-export function sprite(i,x,y,h,left=false){
-  const [bx,by,bw,bh]=bounds[i],ww=h*bw/bh
-  return '<g transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)"><svg overflow="hidden" x="'+(-ww/2)+'" y="'+(-h)+'" width="'+ww+'" height="'+h+'" viewBox="'+[bx,by,bw,bh].join(' ')+'"><use href="#friends"/></svg></g>'
-}
 export function portrait(a){
-  return '<svg class="portrait" viewBox="0 0 100 100">'+sprite(a.id,50,a.cat?92:172,a.cat?84:168)+'</svg>'
+  return '<svg class="portrait" viewBox="0 0 100 100">'+drawPose(a.id,'stand',50,a.cat?92:172,false,a.cat?84:168)+'</svg>'
 }
 const props={
  step:'<path fill="#985c3c" d="M-39-22H39V1H26V-9H-26V1H-39Z"/><path fill="#d39755" d="M-48-30H48V-17H-48Z"/><path fill="#f9cc84" d="M-48-30L-35-52H35L48-30Z"/><path stroke="#be8347" stroke-width="3" d="M-40-42H40M-31-36H-6M16-47H27"/>',
@@ -25,19 +21,35 @@ const props={
 }
 export const labelOf=a=>a.act===10&&!a.gesture?'立ち上がる':a.act===7?'お昼寝中':a.hand!=null&&a.act===0?'手を伸ばして待つ':
   a.gesture?.result==='miss'?'届かなかった':a.gesture?.result==='avoid'?'かわされた':actionName(a,a.act)
-// Keep the original face and jacket. Bent knees replace the lower body.
-function kneeling(a,x,y,left){
-  const [bx,by,bw]=bounds[a.id],skirt=a.id===2
-  return '<g transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)">'+
-    '<path stroke="#351b32" stroke-width="5" stroke-linejoin="round" d="M-23-36H26L37-27V-14L17-6H-23L-28-13Z" fill="'+(skirt?'#55436a':'#3e3554')+'"/>'+
-    '<path fill="'+(skirt?'#aa4043':'#684339')+'" stroke="#351b32" stroke-width="4" d="M-25-13H-4V-4H-28ZM11-13H27L32-8V-3H11Z"/>'+
-    '<svg overflow="hidden" x="-40" y="-119" width="80" height="95" viewBox="'+[bx,by,bw,345].join(' ')+'"><use href="#friends"/></svg></g>'
+// Fit the visible participants and the outside edges of both heart labels.
+// The world is never recentered on a hidden partner, even on a saved turn.
+function cropFor(cast,subjects){
+  const group=cast.filter(d=>subjects.includes(d.a.id))
+  const x0=Math.min(...group.map(d=>d.x)),x1=Math.max(...group.map(d=>d.x))
+  const top=Math.min(...group.map(d=>d.y-d.h)),bottom=Math.max(...group.map(d=>d.y))
+  const width=Math.ceil(Math.max(444,x1-x0+328,1.5*(bottom-top+165))/3)*3
+  const height=width*2/3
+  const x=Math.max(0,Math.min(1536-width,Math.round((x0+x1-width)/2)))
+  const y=Math.max(0,Math.min(1024-height,Math.round((top+bottom-height-40)/2)))
+  return [x,y,width,height]
 }
-function reaching(a,x,y,toX,toY){
-  const angle=Math.atan2(toY-y,toX-x)*180/Math.PI
-  return '<g pointer-events="none" transform="translate('+x+' '+y+') rotate('+angle+')" stroke="#3c2032" stroke-width="4" stroke-linejoin="round">'+
-    '<path d="M0-9H28V9H0Z" fill="'+(a.id===2?'#fbbb53':'#fff2e2')+'"/>'+
-    '<path d="M27-6H40V-11H48V-7H56V-2H61V6H55V9H41V6H27Z" fill="#ffd3b0"/></g>'
+function accents(d){
+  const x=d.x+(d.left?1:-1)*d.w*.52,y=d.y-d.h*.8
+  let shape=''
+  if(d.pose==='eat'&&d.a.cat){
+    return '<g transform="translate('+(d.x+(d.left?-1:1)*d.w*.31)+' '+(d.y-1)+')" pointer-events="none" fill="#c47932" stroke="#fff2cc" stroke-width="2"><path d="M-9 0h6v6h-6zM0 3h7v6h-7zM10 -1h5v5h-5z"/></g>'
+  }
+  if(d.a.flinch)shape='<path d="M-30 0h17v7h-17zM-20-24l15 13-5 6-15-13zM-2-33h7v17h-7z" fill="#ffb125"/>'
+  else if(d.pose==='dodge')shape='<path d="M-19 6l22-8m-10 18 15-6" fill="none" stroke="#fffbe2" stroke-width="5"/>'
+  else if(d.a.gesture?.result==='miss'||d.a.gesture?.result==='avoid')
+    shape='<path d="M0-10L9 4V12L5 16H-4L-9 12V4Z" fill="#59b5de"/><path d="M-4 6v6h4" fill="none"/>'
+  else if(d.pose==='sleep')shape='<text x="-8" y="4" font-size="25" font-weight="bold" fill="#425d96">Zz</text>'
+  if(!shape)return ''
+  return '<g transform="translate('+x+' '+y+') scale('+(d.left&&d.pose!=='sleep'?-1:1)+' 1)" pointer-events="none" stroke="#fff8de" stroke-width="4" paint-order="stroke">'+shape+'</g>'
+}
+function nameBadge(a,x,y,active){
+  const width=a.cat?90:130
+  return '<g pointer-events="none" transform="translate('+x+' '+y+')"><rect x="'+(-width/2)+'" width="'+width+'" height="38" rx="15" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="27" font-family="sans-serif" font-weight="bold" font-size="25" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
 }
 export function scene(w,chosen,ui={}){
   const pov=ui.recorded
@@ -78,73 +90,60 @@ export function scene(w,chosen,ui={}){
     }
     out+='</g>'
   }
-  // Keep neighbouring sprites legible in a still. Never change map coordinates,
-  // perception or movement. Only name the featured pair in an album scene.
   const focus=ui.focus||[]
-  const contacts=pov?w.pairs.filter(p=>camera.some(a=>a.id===p.cat)&&camera.some(a=>a.id===p.man)):
-    focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
-  const labels=[],hearts=[],arms=[]
-  const drawing=camera.map(a=>{
-    const [cx,ground]=center(a.x,a.y),level=levelAt(w,a)
-    const stacked=camera.some(b=>a.x===b.x&&Math.abs(a.y-b.y)===1&&a.cat!==b.cat&&
-      (ui.names||a.hand!=null||b.hand!=null||a.gesture||b.gesture))
-    return {id:a.id,x:cx+(stacked?(a.cat?-39:39):0),y:ground-level*39,stacked}
-  })
-  for(const a of [...camera].sort((a,b)=>a.y-b.y)){
-    const {x,y,stacked}=drawing.find(d=>d.id===a.id),active=a.id===chosen,sleep=a.act===7
-    const featured=!focus.length||focus.includes(a.id)
-    // The sleeper can still feel contact. A single heart is anchored to
-    // their own label without revealing the other participant's position.
-    const touch=(pov&&active?w.pairs:contacts).find(p=>p.cat===a.id||p.man===a.id)
-    const ht=a.cat?86:a.crouch?119:160
-    let top=y+30-ht
-    out+='<g data-who="'+a.id+'"><ellipse cx="'+x+'" cy="'+(y+24)+'" rx="47" ry="18" fill="#42251952"/>'
-    if(ui.prev&&!ui.manual){
-      const prev=ui.prev[a.id]
-      const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39
-      if(x!==px||y!==py)out+='<animateTransform attributeName="transform" type="translate" values="'+(px-x)+' '+(py-y)+';'+Math.round((px-x)*.5)+' '+(Math.round((py-y)*.5)-13)+';0 0" dur=".28s" begin="indefinite" class="hop" fill="freeze"/>'
-    }
-    if(active)out+='<ellipse cx="'+x+'" cy="'+(y+24)+'" rx="54" ry="22" stroke="#fffaf0" stroke-width="6" fill="#fff3b046"/>'
-    const peer=drawing.find(d=>d.id===(a.hand??a.gesture?.peer))
-    const left=peer?peer.x<x:a.face<0
-    out+=a.crouch?kneeling(a,x,y+30,left):sprite(a.id,x,y+30,ht,left)
-    if(peer&&(a.hand!=null||a.gesture?.result==='touch'||a.gesture?.result==='avoid'))
-      arms.push(reaching(a,x+(left?-15:15),top+79,peer.x,peer.y-24))
-    const word=a.flinch?'びくっ':a.act===12?'ひらり':a.gesture?.result==='miss'?'すかっ':
-      a.act===9&&!touch?'そっ…':a.act===8?'すとん':a.act===5&&a.cat&&touch?'すりっ':''
-    if(word&&(!ui.names||!touch)){
-      const side=left?-1:1
-      labels.push('<text pointer-events="none" x="'+(x+side*79)+'" y="'+(top+22)+'" text-anchor="middle" fill="#733e29" stroke="#fff9df" stroke-width="10" paint-order="stroke" font-size="31" font-weight="bold">'+word+'</text>')
-    }
-    if(active||ui.names&&featured){
-      const yy=top-56,wide=a.cat?102:146
-      const labelX=x+(stacked?(a.cat?-34:34):0)
-      const tag='<g transform="translate('+labelX+' '+yy+')"><rect x="'+(-wide/2)+'" width="'+wide+'" height="45" rx="18" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="33" font-family="sans-serif" font-weight="bold" font-size="28" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
-      if(ui.names&&touch){
-        // Place each heart on the outside edge of the pair, above all sprites and labels.
-        const other=w.actors[a.cat?touch.man:touch.cat]
-        const side=pov&&!contacts.includes(touch)?1:Math.sign(a.x-other.x)||(a.cat?-1:1)
-        const hx=labelX+side*(wide/2+22)
-        hearts.push('<g data-heart-for="'+a.id+'" pointer-events="none"><title>♥ '+a.name+
-          '</title><use href="#heart" x="'+(hx-38)+'" y="'+(yy-29)+'" width="76" height="72"/></g>')
-      }
-      if(ui.names)labels.push(tag)
-      else out+=tag
-    }
-    if((touch&&!ui.names)||(!touch&&sleep)){
-      out+='<text x="'+(x+(stacked&&a.cat?-66:36))+'" y="'+(top+(ui.names?32:18))+'" fill="'+(touch?'#dd4b40':'#425d96')+'" paint-order="stroke" stroke="#fffdeb" stroke-width="8" font-family="sans-serif" font-weight="bold" font-size="44">'+(touch?'♥':'Zz')+'</text>'
-    }
-    out+='</g>'
+  const cast=stage(w,camera,center,levelAt,focus,!!ui.tool)
+  const chosenPose=cast.find(d=>d.a.id===chosen)
+  const subjects=focus.length>1?[...focus]:[chosen,chosenPose.partner]
+  // A shared encounter can include a second cat or a second person.
+  for(const d of cast)if(d.onFarSide&&(subjects.includes(d.partner)||subjects.includes(d.a.id))){
+    subjects.push(d.a.id,d.partner,cast.find(v=>v.a.id===d.partner).partner)
   }
-  return out+arms.join('')+labels.join('')+hearts.join('')
+  const crop=ui.zoom?cropFor(cast,subjects):[0,0,1536,1024]
+  const visibleIds=cast.map(d=>d.a.id)
+  const contacts=ui.manual?w.pairs.filter(p=>visibleIds.includes(p.cat)&&visibleIds.includes(p.man)):
+    focus.length>1?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
+  const shadows=[],figures=[],labels=[],hearts=[]
+  // A foreground hand is part of a complete human pose. Keep that pose on
+  // top of its cat, while unrelated figures still follow the depth of the map.
+  const order=d=>d.y+(d.partner!=null?(d.a.cat?-24:24):0)
+  for(const d of cast.slice().sort((a,b)=>order(a)-order(b))){
+    const {a,pose,x,y,h,left}=d,active=a.id===chosen,top=y-h
+    const other=cast.find(v=>v.a.id===d.partner)
+    const touch=(pov&&active?w.pairs:contacts).find(p=>p.cat===a.id||p.man===a.id)
+    const featured=!focus.length||focus.includes(a.id)
+    const baseY=y-6+(pose==='leap'?14:0)
+    const rx=Math.min(48,d.w*.44)
+    let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
+    if(ui.prev&&!ui.manual&&a.act>=1&&a.act<=4){
+      const prev=ui.prev[a.id]
+      const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
+      const dx=px-d.cx,dy=py-d.ground
+      if(dx||dy)figure+='<animateTransform attributeName="transform" type="translate" values="'+dx+' '+dy+';'+Math.round(dx*.5)+' '+(Math.round(dy*.5)-(pose==='leap'?27:13))+';0 0" dur=".28s" begin="indefinite" class="hop" fill="freeze"/>'
+    }
+    shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
+    if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
+    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+'</g>')
+    const side=other?Math.sign(x-other.x):a.cat?-1:1
+    const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
+    const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*(a.cat?59:65):x
+    const ly=Math.max(13,(other?Math.min(top,other.y-other.h):top)-50)
+    if(named)labels.push(nameBadge(a,lx,ly,active))
+    if(touch){
+      // The sleeper may feel contact but cannot locate the other participant.
+      const hx=named?lx+side*(a.cat?58:79):x+side*41
+      const size=ui.names?(ui.zoom?54:76):48
+      const hy=Math.max(size/2,named?ly+9:top)
+      hearts.push('<g data-heart-for="'+a.id+'" pointer-events="none"><title>♥ '+a.name+
+        '</title><use href="#heart" x="'+(hx-size/2)+'" y="'+(hy-size/2)+'" width="'+size+'" height="'+size+'"/></g>')
+    }
+  }
+  return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+'</svg>'
 }
-export function still(w,selected,partner){
-  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
+export function still(w,selected,partner,zoom=false){
+  return scene(w,selected,{names:true,zoom,focus:partner==null?[]:[selected,partner]})
 }
-export function personalStill(f,id){
-  const obs=f.senses[id]
-  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+
-    scene(f,id,{recorded:obs,manual:true,ears:true,names:true})+'</svg>'
+export function personalStill(f,id,zoom=false){
+  return scene(f,id,{recorded:f.senses[id],manual:true,ears:true,names:true,zoom})
 }
 export const nfmt=n=>n.toLocaleString('ja-JP')
 export const signed=n=>(n>=0?'+':'')+n.toFixed(2)

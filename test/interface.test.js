@@ -10,7 +10,7 @@ function boot(){
  const html=readFileSync('engawa.html','utf8')
  const version=JSON.parse(readFileSync('package.json','utf8')).version
  assert.ok(html.includes('class="version">v'+version+'</span>'))
- assert.equal(html.match(/data:image\/png;base64,/g).length,2)
+ assert.equal(html.match(/data:image\/png;base64,/g).length,4)
  assert.ok(!html.includes('src="./src/'))
  const el=new Map(),handlers={}
  const register=html=>{
@@ -376,4 +376,36 @@ test('v0.4 tablet handoff, preserved miss, two-digit actions and another first c
  click('startTrial')
  assert.match($('changeSummary').textContent,/手を引く/)
  assert.doesNotMatch($('trialMap').html,/data-heart-for/)
+})
+test('the pose book pauses the clock and both zoom controls preserve the current turn',()=>{
+ const {$,click,cb,timers,dispatch}=boot()
+ const full=/class="board" viewBox="0 0 1536 1024"/
+ for(let i=0;i<8;i++)cb()
+ dispatch({agent:'1'})
+ const tick=$('tick').textContent
+ assert.match($('scene').html,full)
+ click('zoom')
+ assert.doesNotMatch($('scene').html,full)
+ click('poses')
+ assert.equal(timers.size,0)
+ for(const id of [1,2,3,0]){
+   click('poseTab'+id)
+   assert.equal(($('poseCards').html.match(/data-pose=/g)||[]).length,8)
+   assert.match($('poseCards').html,id<2?/#cats/:/#humans/)
+ }
+ cb();click('close')
+ assert.equal(timers.size,1)
+ assert.match($('profile').html,/クロ/)
+ assert.equal($('tick').textContent,tick)
+ click('play');click('log');dispatch({clip:'1-3'})
+ const closeUp=$('frame').html
+ assert.doesNotMatch(closeUp,full)
+ click('clipZoom');assert.match($('frame').html,full)
+ click('clipZoom');cb();assert.equal($('frame').html,closeUp)
+ assert.equal($('clipState').textContent,'停止中')
+ assert.match($('point').textContent,/T 8$/)
+ click('close');click('edit')
+ assert.ok($('zoom').disabled)
+ assert.match($('scene').html,full)
+ assert.equal($('tick').textContent,tick)
 })

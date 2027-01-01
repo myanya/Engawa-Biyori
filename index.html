@@ -2,13 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.4.1 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.4.2 ｜ 猫と人の観察日記</title>
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <image id="friends" width="1672" height="941" href="./assets/friends.png"/>
+<image id="cats" width="1254" height="1254" href="./assets/cats.png"/>
+<image id="humans" width="1254" height="1254" href="./assets/humans.png"/>
 <image id="garden" width="1536" height="1024" href="./assets/garden.png"/>
 <symbol id="heart" viewBox="-2 -2 19 18">
 <path fill="#bd304d" stroke="#fffcf5" stroke-width="2" stroke-linejoin="round" paint-order="stroke" d="M2 0H6V1H7V2H8V1H9V0H13V1H14V2H15V7H14V8H13V9H12V10H11V11H10V12H9V13H8V14H7V13H6V12H5V11H4V10H3V9H2V8H1V7H0V2H1V1H2Z"/>
@@ -17,7 +19,7 @@
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.4.1</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.4.2</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -30,13 +32,13 @@
 <div class="field">
 <div class="visual">
 <svg id="map" role="img" viewBox="0 0 1536 1024" aria-label="縁側と庭の様子。猫や人を選ぶと個体パネルに表示します。">
-<use href="#garden"/><g id="scene"></g>
+<g id="scene"></g>
 </svg>
 <div id="mode"></div><button id="compare" hidden>庭を比べる</button>
 </div>
 <div class="row maptools">
-<div class="row"><button id="grid">マス目</button><button id="view">視野</button><button id="ears">音・匂い</button></div>
-<button id="edit">庭を編集</button>
+<div class="row"><button id="grid">マス目</button><button id="view">視野</button><button id="ears">音・匂い</button><button id="zoom" aria-pressed="false">拡大</button></div>
+<div class="row"><button id="poses"><svg width="17" height="17" aria-hidden="true"><use href="#paw"/></svg>しぐさ帳</button><button id="edit">庭を編集</button></div>
 </div>
 <div id="editbar" hidden></div>
 </div>
@@ -47,7 +49,7 @@
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.4.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.4.2　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>

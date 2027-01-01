@@ -91,7 +91,7 @@ dialog::backdrop{background:#142d2a88}
 #content p{margin:8px 0 10px}
 #content button{white-space:normal}
 #content .event{padding:11px 4px}
-#content svg{display:block;width:100%;border-radius:10px}
+#content .board{display:block;width:100%;border-radius:10px}
 #content .row{flex-wrap:wrap}
 #content .meter{grid-template-columns:100px 1fr 44px}
 #content .row>label{min-height:44px;display:flex;align-items:center;white-space:nowrap}
@@ -110,7 +110,7 @@ select,.saveas input{font-size:16px}
 .album{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
 .keepsake{display:grid;grid-template-columns:60px 1fr auto;align-items:center;text-align:left;gap:6px;padding:10px;line-height:1.55;border-radius:12px;min-height:80px;color:var(--ink);background:#fffbef;border:1px solid #e2d6b5}
 .faces{display:flex;align-items:center;position:relative}
-#content .faces svg{width:35px;height:42px;margin:0}
+#content .faces>svg{width:35px;height:42px;margin:0}
 #content .faces svg+svg{margin-left:-10px}
 #content .faces svg.pairHeart{position:absolute;left:50%;top:-4px;width:19px;height:18px;margin:0;transform:translateX(-50%);border-radius:0;pointer-events:none}
 .keepsake small{display:block;color:#606f65;font-weight:400}
@@ -125,7 +125,7 @@ select,.saveas input{font-size:16px}
 .moment small{display:block;font-variant-numeric:tabular-nums;font-weight:400}
 .momentTitle{font-size:13px;font-weight:500;color:var(--green)}
 .diarytools{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
-#frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 600px)))}
+.sceneWindow{position:relative;margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 600px)))}
 .clip .row{gap:6px}
 .clip .stamp{font-variant-numeric:tabular-nums;margin:8px 0;color:var(--green)}
 .clip .row button{padding:6px}
@@ -240,7 +240,7 @@ dialog.wide{width:min(1000px,94vw)}
 .garden.trial{background:#fffaed;border-color:#e8d9b6;color:#824422}
 .garden strong{display:block}
 .garden .details{line-height:1.55;font-size:13px;color:#455d55}
-#content .garden svg{max-width:max(240px,calc(135vh - 532px));margin:7px auto}
+#content .garden .board{max-width:max(240px,calc(135vh - 532px));margin:7px auto}
 .comparisonNav{display:grid;align-items:center;grid-template-columns:1fr 1.6fr 1fr;text-align:center;margin:11px 0 6px}
 .comparisonNav button{padding:5px 8px;color:var(--green)}
 #elapsed{font-variant-numeric:tabular-nums}
@@ -250,7 +250,7 @@ dialog.wide{width:min(1000px,94vw)}
  dialog.wide{max-height:96vh;max-height:96dvh}
  .comparison .readers{margin-bottom:6px}
  .garden .details{font-size:12px;line-height:1.42}
- #content .garden svg{max-width:max(224px,calc(135vh - 601px));margin:5px auto}
+ #content .garden .board{max-width:max(224px,calc(135vh - 601px));margin:5px auto}
  .garden{padding:6px 9px}
  .comparisonNav,.compareButtons{margin-top:7px}
  .setup .preview{grid-template-columns:255px 1fr;margin:7px 0}
@@ -369,3 +369,21 @@ dialog.wide{width:min(1000px,94vw)}
  aside{padding:6px 14px;row-gap:6px}
  .actions button[data-act="5"]:first-child:nth-last-child(4),#controls .actions button[data-act="11"]{grid-column:auto;font-size:12px;white-space:normal;line-height:1.15}
 }
+
+#clipZoom{position:absolute;bottom:7px;right:7px;background:#fffdf2ee;color:var(--green);border:1px solid #fff8e0;padding:4px 11px;box-shadow:0 2px 6px #30200f42;font-size:13px}
+#zoom{display:inline-flex;justify-content:center;align-items:center;gap:5px}
+#zoom::before{content:"";height:11px;width:11px;border:2px solid currentColor;border-radius:50%;box-shadow:6px 6px 0 -5px currentColor,8px 8px 0 -5px currentColor;margin-right:4px}
+@media (max-width:1060px){.maptools button{padding-inline:7px}.maptools .row{gap:4px}}
+@media (max-width:880px){#zoom::before{display:none}.maptools button{font-size:12px;padding-inline:6px}}
+#poses{color:#93441f;background:#fff4e3;border-color:#edd5b5}
+#poses svg{vertical-align:-3px;margin-right:4px;color:#ca6433}
+#poses:hover{background:#fbe8ca}
+.poseTabs{grid-template-columns:repeat(4,1fr)}
+#poseCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.poseCard{padding:7px 6px 11px;text-align:center;border-radius:14px;background:#fbf2dd;font-size:14px;font-weight:600}
+.poseCard:nth-child(2n){background:#eaf0e4}
+.poseCard:nth-child(3n){background:#faeae3}
+.poseCard>svg{display:block;width:100%;max-height:132px;margin:0 auto 4px}
+@media(max-width:930px){#poses svg{display:none}}
+@media(max-width:550px){#poseCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:410px){.maptools{flex-wrap:wrap}}

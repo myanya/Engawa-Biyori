@@ -1,3 +1,4 @@
+import {drawPose,poseKeys,poseNames,artwork} from './poses.js'
 import {switches,studyForm,studySubjects,studyChange,studyReport,studyFrame} from './study.js'
 import {parseSeeds,studyDefaults,runStudy,summarize,ratio,studyCSV} from './experiment.js'
 import {diaryLine,personalDiary,clues,eventKey,momentEvent} from './diary.js'
@@ -6,7 +7,7 @@ import {loadWorld,saveLimit,UnsupportedGarden} from './save.js'
 import {scene,portrait,cell,labelOf,meter,entry,still,personalStill,nfmt,signed} from './view.js'
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
-let ui={manual:false,grid:false,ears:false,view:false,tool:''}
+let ui={zoom:false,manual:false,grid:false,ears:false,view:false,tool:''}
 let clipTimer=null,reader=-1,changeReader=null
 let reopen=false,notifier,diaryFilter=-1,controlsFor=null,lastEvents=null,previousFrame=null
 const active=()=>hist.w.actors[chosen]
@@ -37,11 +38,16 @@ function draw(){
   $('compare').hidden=!w.experiment||m||!!ui.tool
   if(!m&&!ui.tool&&(hist.archive||w.branch))$('mode').textContent='世界'+(w.branch+1)+'　'+$('mode').textContent
   const positions=w.actors.map(v=>({x:v.x,y:v.y}))
-  const animate=previousFrame&&w.tick===previousFrame.t+1&&rate===1
+  const animate=previousFrame&&w.tick===previousFrame.t+1&&rate===1&&!ui.zoom&&
+    !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   $('scene').innerHTML=scene(w,chosen,{...ui,prev:animate?previousFrame.pos:null})
   if(animate)$('scene').querySelectorAll('.hop').forEach(n=>n.beginElement?.())
   previousFrame={t:w.tick,pos:positions}
   for(const id of ['grid','view','ears'])$(id).classList.toggle('on',ui[id])
+  $('zoom').classList.toggle('on',ui.zoom)
+  $('zoom').disabled=!!ui.tool
+  $('zoom').textContent=ui.zoom?'全体':'拡大'
+  $('zoom').setAttribute?.('aria-pressed',String(ui.zoom))
   $('edit').textContent=ui.tool?'編集を終了':'庭を編集'
   $('edit').disabled=m
   $('study').disabled=m
@@ -129,8 +135,26 @@ btn('close',()=>closePanel())
 $('panel').oncancel=e=>{e.preventDefault();closePanel()}
 btn('play',()=>setplay(!playing))
 btn('step',()=>playOne())
-for(const id of ['grid','view','ears'])btn(id,()=>{ui[id]=!ui[id];draw()})
-btn('edit',()=>{ui.tool=ui.tool?'':'bed';setplay(false)})
+for(const id of ['grid','view','ears','zoom'])btn(id,()=>{ui[id]=!ui[id];draw()})
+// A static catalogue. Browsing never changes the selected actor or the diary.
+btn('poses',()=>{
+  const tabs=hist.w.actors.map(a=>'<button id="poseTab'+a.id+'">'+portrait(a)+a.name+'</button>').join('')
+  show('しぐさ帳','<div class="readers poseTabs" role="group" aria-label="しぐさを見る相手">'+tabs+'</div><div id="poseCards" aria-live="polite"></div>')
+  function browse(id){
+    const a=hist.w.actors[id]
+    for(const b of hist.w.actors)$('poseTab'+b.id).setAttribute?.('aria-pressed',String(b.id===id))
+    $('poseCards').innerHTML=poseKeys(a.cat).map(key=>{
+      const art=artwork(id,key)
+      const h=Math.min(104,116*art.h/art.w)
+      return '<div class="poseCard"><svg viewBox="0 0 132 120" aria-hidden="true">'+
+        '<ellipse cx="66" cy="109" fill="#7a5a3721" rx="'+Math.min(51,art.w*h/art.h*.44)+'" ry="7"/>'+
+        drawPose(id,key,66,110,false,h)+'</svg>'+poseNames[key]+'</div>'
+    }).join('')
+  }
+  for(const a of hist.w.actors)btn('poseTab'+a.id,()=>browse(a.id))
+  browse(chosen)
+})
+btn('edit',()=>{ui.zoom=false;ui.tool=ui.tool?'':'bed';setplay(false)})
 $('map').onclick=e=>{
   const r=$('map').getBoundingClientRect()
   const p=cell((e.clientX-r.left)*1536/r.width,(e.clientY-r.top)*1024/r.height)
@@ -140,7 +164,7 @@ $('map').onclick=e=>{
   }else if(!ui.manual){
     const who=e.target.closest('[data-who]')
     if(who)select(+who.dataset.who)
-    else if(p){const a=hist.w.actors.find(v=>v.x===p.x&&v.y===p.y);if(a)select(a.id)}
+    else if(p&&!ui.zoom){const a=hist.w.actors.find(v=>v.x===p.x&&v.y===p.y);if(a)select(a.id)}
   }
 }
 document.addEventListener('click',e=>{
@@ -274,12 +298,14 @@ function naps(w){
 }
 // The selected event never changes with the reader. On another turn only
 // show the current frame's clues, without giving away the eventual outcome.
-function paintScene(e,f,title,caption,partner){
+function paintScene(e,f,title,caption,partner,zoom){
   const town=reader<0,atEvent=f.tick===e.t
   $('dtitle').textContent=town?title:diaryName()
   $('point').textContent=clock(f.tick).time+'　T '+f.tick
   $('identity').textContent=eventKey(e)
-  $('frame').innerHTML=town?still(f,e.ids[0]??chosen,partner):personalStill(f,reader)
+  $('frame').innerHTML=town?still(f,e.ids[0]??chosen,partner,zoom):personalStill(f,reader,zoom)
+  $('clipZoom').textContent=zoom?'庭全体':'拡大'
+  $('clipZoom').setAttribute?.('aria-pressed',String(zoom))
   if(town){
     $('role').textContent='町の記録'
     $('story').textContent=caption
@@ -292,7 +318,7 @@ function paintScene(e,f,title,caption,partner){
   $('clues').textContent=clues(f,reader)
 }
 function sceneHeader(){
-  return readers()+'<div class="storyline"><span class="tag" id="role"></span><b id="story"></b><small id="identity"></small></div><div id="clues"></div><div id="frame"></div>'
+  return readers()+'<div class="storyline"><span class="tag" id="role"></span><b id="story"></b><small id="identity"></small></div><div id="clues"></div><div class="sceneWindow"><div id="frame"></div><button id="clipZoom" aria-pressed="false">拡大</button></div>'
 }
 function momentsList(){
   const w=hist.w,clips=savedScenes(w)
@@ -344,14 +370,14 @@ function watchClip(p,back=diary){
   const scroll=$('panel').open?$('panel').scrollTop:0
   const names=actors[p.cat].name+' と '+actors[p.man].name
   // Open paused at the encounter. Play rewinds the preserved lead-in.
-  let i=frames.length-1
+  let i=frames.length-1,zoom=reader<0
   const event=momentEvent(p),partner=event.ids[1]
   show('', '<div class="clip">'+sceneHeader()+'<div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 最初から再生</button><button id="next">１手後</button></div>'+
     '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button>'+(experimentButton(event)||'<small>再生専用 ・ 直前の状態なし</small>')+'</div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
     const story=p.kind==='miss'?(left?names+'　'+labelOf(f.actors[p.man]):event.text):names+'　'+sceneCaption(p)
-    paintScene(event,f,sceneTitle(p),story,partner)
+    paintScene(event,f,sceneTitle(p),story,partner,zoom)
     syncExperiment(event,!left)
     $('distance').textContent=left?left+'手前':reader>=0?'記録の時点':p.kind==='miss'?'手が届かなかった瞬間':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
     $('prev').disabled=i===0
@@ -369,7 +395,8 @@ function watchClip(p,back=diary){
     clipTimer=setInterval(()=>{if(!document.hidden)move(1)},560)
     paint()
   }
-  changeReader=()=>{stopClip();paint()}
+  btn('clipZoom',()=>{zoom=!zoom;paint()})
+  changeReader=()=>{stopClip();zoom=false;paint()}
   btn('toggleClip',()=>{if(clipTimer==null)play();else{stopClip();paint()}})
   btn('prev',()=>{stopClip();move(-1)})
   btn('next',()=>{stopClip();move(1)})
@@ -421,14 +448,14 @@ function replay(e){
   if(!e)return
   const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
   if(past&&saved)return watchClip(saved)
-  let t=e.t,f
+  let t=e.t,f,zoom=reader<0&&['touch','gesture','body','height','sleep','food'].includes(e.type)
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
     '<div class="row"><button id="back">日記一覧</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
     experimentButton(e)+(past?'':'<button id="branch">この時点から分岐</button>')+'</div></div>')
   function paint(){
     syncExperiment(e,t===e.t)
-    paintScene(e,f,'観察日記　／　場面を見返す',e.text)
+    paintScene(e,f,'観察日記　／　場面を見返す',e.text,e.type==='edit'?null:e.ids[1],zoom)
     if(reader<0)$('clues').textContent=f.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
@@ -449,7 +476,8 @@ function replay(e){
   if(hist.canTry(e))btn('whatIf',()=>setupTrial(e,()=>replay(e)))
   if(saved)btn('savedClip',()=>watchClip(saved))
   btn('back',diary)
-  changeReader=paint
+  btn('clipZoom',()=>{zoom=!zoom;paint()})
+  changeReader=()=>{zoom=false;paint()}
   frame()
 }
 // Choosing a condition only previews the fork. The live history changes on
@@ -566,7 +594,7 @@ function compareGardens(){
 btn('compare',()=>compareGardens())
 
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
