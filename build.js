@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=p=>readFileSync(p,'utf8')
-const app=['brain','sim','save','view','app'].map(p=>read('src/'+p+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+const app=['brain','sim','save','diary','view','app'].map(p=>read('src/'+p+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
 const html=read('index.html').replace(/<link rel="stylesheet".*?>/,()=>'<style>'+read('src/style.css')+'</style>')
   .replace(/<script type="module".*?<\/script>/,()=>'<script>\n(()=>{\n"use strict";\n'+app+'\n})();\n</script>')
   .replace(/\.\/assets\/(friends|garden).png/g,(_,file)=>'data:image/png;base64,'+readFileSync('assets/'+file+'.png').toString('base64'))

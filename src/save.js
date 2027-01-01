@@ -1,5 +1,5 @@
 import {FEATURE_COUNT} from './brain.js'
-import {W,H,types,create,pairKeys,leadIn} from './sim.js'
+import {W,H,types,create,pairKeys,leadIn,sense} from './sim.js'
 
 // Parse into an independent world. The caller only commits after validation.
 const valid=ok=>{if(!ok)throw Error('invalid save')}
@@ -45,6 +45,21 @@ function checkActor(a,tick){
     (d.peer===null||actorID(d.peer))&&(d.alternative===null||actionID(d.alternative.k)&&Number.isFinite(d.alternative.r)))
 }
 
+function checkSenses(f){
+  valid(list(f.senses,f.actors.length))
+  for(const [id,o] of f.senses.entries()){
+    valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0))
+    valid(list(o.memory,0,3)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
+    const a=f.actors[id]
+    // Verify sight against the recorded board and radius, never the current settings.
+    const actors=f.actors.slice()
+    actors[id]={...a,mind:{vision:o.vision}}
+    const obs=a.act===7?{seen:[],heard:[],smell:[]}:sense({actors,items:f.items},actors[id])
+    valid(list(o.seen,obs.seen.length)&&obs.seen.every((b,i)=>b.id===o.seen[i]))
+    valid(list(o.heard,obs.heard.length)&&obs.heard.every((h,i)=>h.x===o.heard[i].x&&h.y===o.heard[i].y))
+    valid(list(o.smell,obs.smell.length)&&obs.smell.every((item,i)=>item===f.items[o.smell[i]]))
+  }
+}
 function checkFrame(f,roster,keys,tick){
   valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
   valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
@@ -56,7 +71,9 @@ function checkFrame(f,roster,keys,tick){
     valid(integer(p.cat,0,1)&&integer(p.man,2,3))
     const a=f.actors[p.cat],b=f.actors[p.man]
     valid(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
+    if(f.senses)valid(initiators(p))
   }
+  if(f.senses!==undefined)checkSenses(f)
 }
 
 // v1 logged a "first" for each direction. Only the earliest of a complete
@@ -71,6 +88,7 @@ function migrateFirst(w,key){
 }
 function checkScene(p,w,roster,keys){
   valid(integer(p.t,1,w.tick)&&list(p.frames,2,leadIn+1))
+  if(p.ref!==undefined)valid(integer(p.ref.n,1,w.serial)&&integer(p.ref.branch,0,w.branch)&&p.frames[p.frames.length-1].senses)
   p.frames.forEach((f,i)=>checkFrame(f,roster,keys,p.t+1-p.frames.length+i))
   valid(p.frames[p.frames.length-1].pairs.some(o=>pairOf(o)===pairOf(p)))
 }
@@ -106,7 +124,7 @@ function checkMoments(w,roster,keys){
 function checkAlbum(w,roster,keys){
   const legacy=w.format==='engawa-1'
   if(legacy){w.firsts={};w.trail=[]}
-  if(w.format!=='engawa-3')w.moments=[]
+  if(legacy||w.format==='engawa-2')w.moments=[]
   valid(record(w.firsts)&&Object.keys(w.firsts).every(k=>keys.includes(k)))
   valid(list(w.trail,0,leadIn))
   w.trail.forEach((f,i)=>checkFrame(f,roster,keys,w.tick-w.trail.length+i))
@@ -129,7 +147,22 @@ function checkAlbum(w,roster,keys){
   }
   valid(w.catch===total)
   checkMoments(w,roster,keys)
-  w.format='engawa-3'
+  w.format='engawa-4'
+}
+function checkEvent(e,w,roster,keys){
+  valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
+    ['start','touch','sleep','food','edit','hide','body'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+  if(e.branch===undefined&&e.frame===undefined)return // Old diary text without observations.
+  valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
+  if(e.spot!==undefined)valid(locationOK(e.spot))
+  if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
+  if(['touch','body'].includes(e.type)){
+    valid(e.ids.length===2&&roster[e.ids[0]].cat!==roster[e.ids[1]].cat)
+    if(e.type==='touch')valid(roster[e.ids[0]].cat)
+    valid(e.frame.pairs.some(p=>e.ids.includes(p.cat)&&e.ids.includes(p.man)))
+  }
+  if(['sleep','food','hide'].includes(e.type))valid(e.ids.length===1)
+  checkFrame(e.frame,roster,keys,e.t)
 }
 export function loadWorld(text){
   const w=JSON.parse(text,(k,v)=>{
@@ -138,13 +171,20 @@ export function loadWorld(text){
     if(typeof v==='number')valid(Number.isFinite(v))
     return v
   })
-  valid(['engawa-1','engawa-2','engawa-3'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
+  valid(['engawa-1','engawa-2','engawa-3','engawa-4'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
   const roster=create().actors,keys=pairKeys(roster)
   checkFrame(w,roster,keys,w.tick)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
-  w.events.forEach((e,i)=>valid(e.n===w.serial-i&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID)))
+  if(w.format!=='engawa-4'){w.branch=0;w.naps=[]}
+  valid(integer(w.branch)&&list(w.naps,0,2))
+  w.events.forEach((e,i)=>{valid(e.n===w.serial-i);checkEvent(e,w,roster,keys)})
+  for(const e of w.naps){
+    checkEvent(e,w,roster,keys)
+    valid(e.type==='sleep'&&integer(e.ids[0],0,1)&&e.frame?.senses&&e.frame.actors[e.ids[0]].act===7)
+    valid(e.frame.senses.some((o,i)=>!roster[i].cat&&!o.seen.includes(e.ids[0])))
+  }
+  valid(new Set(w.naps.map(e=>e.ids[0])).size===w.naps.length)
   checkAlbum(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
   return w

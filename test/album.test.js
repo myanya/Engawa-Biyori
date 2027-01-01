@@ -46,6 +46,9 @@ test('3,600 turns, full diary rollover, JSON and repeated viewing leave the worl
   assert.ok(h.w.events.every(e=>e.t>121))
   assert.throws(()=>h.read(42))
   const w=reload(h.w),before=JSON.stringify(w)
+  assert.deepEqual(w.naps.map(e=>e.t),[2,13])
+  assert.ok(!w.naps[1].frame.senses[2].seen.includes(0))
+  assert.ok(w.naps[1].frame.senses[3].seen.includes(0))
   assert.equal(w.trail.length,0)
   assert.deepEqual(Object.values(w.firsts).map(p=>p.t),[42,49,88,121])
   assert.deepEqual(w.firsts['1-2'].by,[1,2])
@@ -89,7 +92,7 @@ test('save just before a first preserves the eight preceding turns including edi
 test('v1 migration distinguishes a new pair from a known or lost first, never backfills from a later direction',()=>{
   const w=pair()
   const empty=loadWorld(oldSave(w))
-  assert.equal(empty.format,'engawa-3')
+  assert.equal(empty.format,'engawa-4')
   assert.deepEqual(empty.firsts,{})
   step(empty,{...wait,0:5})
   assert.equal(empty.firsts['0-2'].frames.length,2)
@@ -118,7 +121,7 @@ test('invalid and incomplete saves, inconsistent clips or damaged networks fail 
   const w=pair()
   step(w,{...wait,0:5})
   for(const mutate of [
-    v=>v.format='engawa-4',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
+    v=>v.format='engawa-5',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
     v=>v.actors[1].nn.world.a[0].pop(),v=>v.actors[2].nn.buffer[0].after=[],
     v=>v.events[0].text='<script>',v=>v.events[0].ids=[23],v=>v.firsts={},
     v=>v.firsts['0-2'].by=[1],v=>v.firsts['0-2'].frames[1].tick=2,

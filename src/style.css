@@ -125,7 +125,7 @@ select,.saveas input{font-size:16px}
 .moment small{display:block;font-variant-numeric:tabular-nums;font-weight:400}
 .momentTitle{font-size:13px;font-weight:500;color:var(--green)}
 .diarytools{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
-#frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 480px)))}
+#frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 600px)))}
 .clip .row{gap:6px}
 .clip .stamp{font-variant-numeric:tabular-nums;margin:8px 0;color:var(--green)}
 .clip .row button{padding:6px}
@@ -189,3 +189,37 @@ select,.saveas input{font-size:16px}
  nav{flex-wrap:wrap;gap:0;padding:6px 0}.brand{display:flex;gap:6px}
  .tools{width:100%;justify-content:space-between}.maptools button{padding:4px}
 }
+/* One reader strip for the list, snapshots and playable memories. */
+dialog.personal::backdrop{background:#233e38}
+.readers{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}
+.readers button,.naps button{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--green);padding:4px;font-size:13px}
+.readers button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+#content .readers .portrait,#content .naps .portrait{width:29px;height:32px;margin:0}
+.storyline{display:flex;align-items:center}
+.storyline .tag{margin-right:8px}
+.storyline small{padding-left:5px}
+.storyline b{flex:1}
+.storyline small,.storyline .tag{white-space:nowrap}
+#clues{font-size:12px;color:#496556;line-height:1.5}
+#clues:not(:empty){padding-top:5px}
+.lost{padding:35px 12px;text-align:center;background:#edf2ed;border-radius:12px}
+.naps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.naps button{background:#f4f7f9;border-color:#d4e0e4;color:#375769;padding:6px 14px;gap:11px}
+.naps span{flex:1;text-align:left}
+.naps small{display:block;font-weight:400;color:#526676}
+@media(max-width:565px){
+ #content .readers .portrait{display:none}
+ .readers{gap:2px}
+ .readers button{font-size:12px;padding:1px}
+ .storyline{flex-wrap:wrap;gap:4px}
+ .storyline b{flex:1 1 65%}
+ .storyline small{margin-left:auto}
+}
+
+/* Retain spacing in older WebKit builds without flex gap. */
+.readers .portrait,.naps .portrait{flex-shrink:0}
+#content .naps .portrait{margin-right:6px}
+.clip .stamp #point{margin:0 5px}
+.clip .stamp #point:first-child{margin-left:0}
+.clip .stamp .tag{margin-right:5px}
+#savedClip[hidden]{display:none}

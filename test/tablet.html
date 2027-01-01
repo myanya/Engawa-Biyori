@@ -76,6 +76,20 @@ function run(){
   click('#log')
   rotate((w,h)=>targets('[data-clip],#close',h))
   check(!!one('[data-clip]'),'初キャッチを記録')
+  click('[data-nap="1"]')
+  const point=one('#point').textContent
+  check(point.endsWith('T 13'),'お昼寝を開く')
+  for(const [id,role] of [[0,'体験'],[3,'目撃'],[2,'目撃なし']]){
+    click('[data-reader="'+id+'"]')
+    check(one('#point').textContent===point&&one('#identity').textContent==='世界 1　#5','視点切替で一件を保持')
+    check(one('#role').textContent===role,'日記の視点')
+    check(one('[data-reader][aria-pressed="true"]').dataset.reader===String(id),'選択中の視点')
+    rotate((w,h)=>targets('[data-reader],#prev,#next,#branch,#back,#close',h))
+  }
+  check(!one('#frame [data-who="0"]')&&!one('#story').textContent.includes('ミケ'),'見逃した昼寝')
+  click('#back')
+  check(!one('[data-nap="1"]')&&!one('[data-event="5"]'),'個人の日記の範囲')
+  click('[data-reader="-1"]')
   click('[data-clip]')
   check(one('#toggleClip').textContent==='▶ 最初から再生','初キャッチは停止して開く')
   rotate((w,h)=>{
@@ -111,6 +125,16 @@ function run(){
     check(one('#clipState').textContent==='停止中'&&one('#next').disabled,'思い出を開いた瞬間')
     click('#back')
   }
+  click('[data-moment="0"]')
+  click('[data-reader="2"]')
+  rotate((w,h)=>{
+    targets('[data-reader],#prev,#toggleClip,#next,#back,#close',h)
+    checkHearts()
+  })
+  click('[data-reader="0"]')
+  check(!one('#frame [data-heart-for]')&&!one('#frame [data-who="2"]'),'見えなかった相手の非表示')
+  click('[data-reader="-1"]');checkHearts()
+  click('#back')
   click('[data-moment="2"]')
   check(one('#toggleClip').textContent==='▶ 最初から再生','大切な場面は停止して開く')
   rotate((w,h)=>targets('#prev,#toggleClip,#next,#back,#close',h))

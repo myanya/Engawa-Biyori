@@ -9,7 +9,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 export function create(seed=447){
-  const w={format:'engawa-3',firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-4',branch:0,naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -24,9 +24,22 @@ export function create(seed=447){
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
   return w
 }
-export function note(w,type,text,ids){
-  w.events.unshift({n:++w.serial,t:w.tick,type,text,ids})
+function recordEvent(w,type,text,ids){
+  const e={n:++w.serial,branch:w.branch,t:w.tick,type,text,ids}
+  if(ids.length){
+    const {x,y}=w.actors[ids[0]]
+    e.spot={x,y}
+  }
+  w.events.unshift(e)
   if(w.events.length>120)w.events.pop()
+  return e
+}
+// Edits can occur several times within one turn. Record each one immediately.
+export function note(w,type,text,ids,spot){
+  const e=recordEvent(w,type,text,ids)
+  if(spot)e.spot=spot
+  e.frame=captureFrame(w)
+  return e
 }
 export function visible(w,a,p){
   let dx=p.x-a.x,dy=p.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy))
@@ -120,11 +133,23 @@ export const leadIn=8
 export function pairKeys(actors){
   return actors.filter(a=>a.cat).flatMap(a=>actors.filter(b=>!b.cat).map(b=>a.id+'-'+b.id))
 }
-function captureFrame(w){
+// Snapshot knowledge separately from the networks. The diary consumes these
+// observations, never writing prose, testimony or hindsight into AI memory.
+function recordSenses(w,a){
+  const asleep=a.act===7
+  const obs=asleep?{seen:[],heard:[],smell:[]}:sense(w,a)
+  const seen=obs.seen.map(b=>b.id)
+  const memory=Object.values(a.memory).filter(m=>m.id!=null&&m.t<w.tick&&!seen.includes(m.id))
+    .map(({id,t,x,y})=>({id,t,x,y}))
+  return {vision:a.mind.vision,seen,heard:obs.heard,smell:obs.smell.map(o=>w.items.indexOf(o)),
+    memory,reports:[],manual:!!a.last?.manual}
+}
+export function captureFrame(w){
   return {
     tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
     actors:w.actors.map(({id,cat,name,x,y,act,face})=>({id,cat,name,x,y,act,face})),
-    pairs:w.pairs.map(({cat,man})=>({cat,man}))
+    pairs:w.pairs.map(({cat,man,by})=>({cat,man,by:[...by]})),
+    senses:w.actors.map(a=>recordSenses(w,a))
   }
 }
 // Each pair has three possible first approaches and up to two habituations.
@@ -144,15 +169,15 @@ export function sceneForEvent(w,e){
   return w.moments.find(p=>p.t===e.t&&p.cat===cat&&p.man===man&&p.kind===e.type&&
     (p.kind!=='body'||p.subject===a))
 }
-function storeMoments(w,events){
+function storeMoments(w,events,frame){
   if(!events.length)return
   // Simultaneous events use the same immutable view of the resolved turn.
-  const frames=[...w.trail,captureFrame(w)]
+  const frames=[...w.trail,frame]
   for(const event of events){
     const key=event.cat+'-'+event.man
     if(event.kind==='touch'&&!w.firsts[key]){
-      const {cat,man,by}=event
-      w.firsts[key]={cat,man,by,t:w.tick,frames}
+      const {cat,man,by,ref}=event
+      w.firsts[key]={cat,man,by,t:w.tick,frames,ref}
     }else w.moments.push({...event,t:w.tick,frames})
   }
   if(!pendingMoments(w))w.trail=[]
@@ -160,7 +185,7 @@ function storeMoments(w,events){
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
 export function step(w,control={}){
   const people=w.actors
-  const moments=[]
+  const moments=[],priorSerial=w.serial
   if(pendingMoments(w)){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -191,13 +216,14 @@ export function step(w,control={}){
     A.contacts++;B.contacts++;w.catch++
     const who=by.length===2?'同時に':(by[0]===cat?'猫から':'人から')
     const q=who+key,first=!w.counts[q]
-    if(first)moments.push({kind:'touch',cat,man,by:[...by]})
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
       A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+'をそっと撫でた。'
-    if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man)))
-      note(w,'touch',(first?'初めて、':'')+msg,[cat,man])
+    if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man))){
+      const {branch,n}=recordEvent(w,'touch',(first?'初めて、':'')+msg,[cat,man])
+      if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
+    }
   }
   w.pairs=pairs
   let samples=[]
@@ -225,8 +251,8 @@ export function step(w,control={}){
         const old=a.body.habit[peer]
         a.body.habit[peer]=clamp(old+.055*(1-a.body.base-old),0,1-a.body.base)
         if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5){
-          moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id})
-          note(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+          const {branch,n}=recordEvent(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+          moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id,ref:{branch,n}})
         }
       }
     }
@@ -240,17 +266,28 @@ export function step(w,control={}){
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
     samples.push({tick:w.tick,x:c.x,action:k,peer,y:[reward,a.h-b.h,a.f-b.f,a.s-b.s,+moved,+!!touching.length],
       alternatives:b.list.map(e=>({k:e.k,x:e.x}))})
-    if(k===7&&!b.sleep)note(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
-    if(ate&&b.h>.38)note(w,'food',a.name+'がごはんを食べた。',[a.id])
-    if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))note(w,'hide',a.name+'が段ボールに入った。',[a.id])
+    if(k===7&&!b.sleep)recordEvent(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
+    if(ate&&b.h>.38)recordEvent(w,'food',a.name+'がごはんを食べた。',[a.id])
+    if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))recordEvent(w,'hide',a.name+'が段ボールに入った。',[a.id])
   }
-  storeMoments(w,moments)
   // Observe the resulting state before updating any network.
   for(const a of people){
     const obs=sense(w,a);remember(w,a,obs)
     samples[a.id].after=options(w,a,obs,a.asleep>0).map(o=>o.x)
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
+  if(w.serial!==priorSerial){
+    // A simultaneous turn has one resolved view, even with several events.
+    const frame=captureFrame(w)
+    for(const e of w.events){
+      if(e.n<=priorSerial)break
+      e.frame=frame
+      const id=e.ids[0]
+      if(e.type==='sleep'&&people[id].cat&&!w.naps.some(n=>n.ids[0]===id)&&
+        people.some(b=>!b.cat&&!frame.senses[b.id].seen.includes(id)))w.naps.push(e)
+    }
+    storeMoments(w,moments,frame)
+  }
   return w
 }
 export function edit(w,i,type,x,y){
@@ -259,25 +296,25 @@ export function edit(w,i,type,x,y){
   if(type==='sound'){
     let ids=[]
     for(const a of w.actors)if(dist(a,{x,y})<4){a.body.stress=clamp(a.body.stress+.7);ids.push(a.id)}
-    note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids)
+    note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids,{x,y}).noise=true
     return true
   }
   if(type==='move'){
     if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
     w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
-    note(w,'edit',w.actors[i].name+'の位置を変更。',[i])
+    note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
   }
   if(type==='erase'){
     if(atIndex<0)return false
     const item=w.items.splice(atIndex,1)[0]
-    note(w,'edit',types[item.type]+'を片付けた。',[])
+    note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
   if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
-  note(w,'edit',types[type]+'を置いた。',[])
+  note(w,'edit',types[type]+'を置いた。',[],{x,y})
   return true
 }
 export function resizeBrain(w,i,n){
@@ -287,7 +324,7 @@ export function resizeBrain(w,i,n){
 }
 // Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
 export class History{
-  constructor(w){this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
+  constructor(w){this.nextBranch=w.branch;this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
   mark(){this.points.set(this.w.tick,clone(this.w))}
   advance(c={}){
     const t=this.w.tick
@@ -313,6 +350,7 @@ export class History{
     const w=this.read(t)
     this.archive={w:this.w,points:this.points,inputs:this.inputs}
     this.w=w;this.points=new Map();this.inputs=new Map()
+    w.branch=++this.nextBranch
     note(w,'edit','ここから世界を分岐。',[])
     this.mark()
   }

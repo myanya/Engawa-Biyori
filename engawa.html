@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.1.4 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.2.0 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -130,7 +130,7 @@ select,.saveas input{font-size:16px}
 .moment small{display:block;font-variant-numeric:tabular-nums;font-weight:400}
 .momentTitle{font-size:13px;font-weight:500;color:var(--green)}
 .diarytools{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
-#frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 480px)))}
+#frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 600px)))}
 .clip .row{gap:6px}
 .clip .stamp{font-variant-numeric:tabular-nums;margin:8px 0;color:var(--green)}
 .clip .row button{padding:6px}
@@ -194,6 +194,40 @@ select,.saveas input{font-size:16px}
  nav{flex-wrap:wrap;gap:0;padding:6px 0}.brand{display:flex;gap:6px}
  .tools{width:100%;justify-content:space-between}.maptools button{padding:4px}
 }
+/* One reader strip for the list, snapshots and playable memories. */
+dialog.personal::backdrop{background:#233e38}
+.readers{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}
+.readers button,.naps button{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--green);padding:4px;font-size:13px}
+.readers button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+#content .readers .portrait,#content .naps .portrait{width:29px;height:32px;margin:0}
+.storyline{display:flex;align-items:center}
+.storyline .tag{margin-right:8px}
+.storyline small{padding-left:5px}
+.storyline b{flex:1}
+.storyline small,.storyline .tag{white-space:nowrap}
+#clues{font-size:12px;color:#496556;line-height:1.5}
+#clues:not(:empty){padding-top:5px}
+.lost{padding:35px 12px;text-align:center;background:#edf2ed;border-radius:12px}
+.naps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.naps button{background:#f4f7f9;border-color:#d4e0e4;color:#375769;padding:6px 14px;gap:11px}
+.naps span{flex:1;text-align:left}
+.naps small{display:block;font-weight:400;color:#526676}
+@media(max-width:565px){
+ #content .readers .portrait{display:none}
+ .readers{gap:2px}
+ .readers button{font-size:12px;padding:1px}
+ .storyline{flex-wrap:wrap;gap:4px}
+ .storyline b{flex:1 1 65%}
+ .storyline small{margin-left:auto}
+}
+
+/* Retain spacing in older WebKit builds without flex gap. */
+.readers .portrait,.naps .portrait{flex-shrink:0}
+#content .naps .portrait{margin-right:6px}
+.clip .stamp #point{margin:0 5px}
+.clip .stamp #point:first-child{margin-left:0}
+.clip .stamp .tag{margin-right:5px}
+#savedClip[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -208,7 +242,7 @@ select,.saveas input{font-size:16px}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.1.4</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.2.0</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -238,7 +272,7 @@ select,.saveas input{font-size:16px}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.1.4　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.2.0　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -333,7 +367,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 function create(seed=447){
-  const w={format:'engawa-3',firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-4',branch:0,naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -348,9 +382,22 @@ function create(seed=447){
   note(w,'start','縁側の朝。２匹と２人の観察を始めた。',[])
   return w
 }
-function note(w,type,text,ids){
-  w.events.unshift({n:++w.serial,t:w.tick,type,text,ids})
+function recordEvent(w,type,text,ids){
+  const e={n:++w.serial,branch:w.branch,t:w.tick,type,text,ids}
+  if(ids.length){
+    const {x,y}=w.actors[ids[0]]
+    e.spot={x,y}
+  }
+  w.events.unshift(e)
   if(w.events.length>120)w.events.pop()
+  return e
+}
+// Edits can occur several times within one turn. Record each one immediately.
+function note(w,type,text,ids,spot){
+  const e=recordEvent(w,type,text,ids)
+  if(spot)e.spot=spot
+  e.frame=captureFrame(w)
+  return e
 }
 function visible(w,a,p){
   let dx=p.x-a.x,dy=p.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy))
@@ -444,11 +491,23 @@ const leadIn=8
 function pairKeys(actors){
   return actors.filter(a=>a.cat).flatMap(a=>actors.filter(b=>!b.cat).map(b=>a.id+'-'+b.id))
 }
+// Snapshot knowledge separately from the networks. The diary consumes these
+// observations, never writing prose, testimony or hindsight into AI memory.
+function recordSenses(w,a){
+  const asleep=a.act===7
+  const obs=asleep?{seen:[],heard:[],smell:[]}:sense(w,a)
+  const seen=obs.seen.map(b=>b.id)
+  const memory=Object.values(a.memory).filter(m=>m.id!=null&&m.t<w.tick&&!seen.includes(m.id))
+    .map(({id,t,x,y})=>({id,t,x,y}))
+  return {vision:a.mind.vision,seen,heard:obs.heard,smell:obs.smell.map(o=>w.items.indexOf(o)),
+    memory,reports:[],manual:!!a.last?.manual}
+}
 function captureFrame(w){
   return {
     tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
     actors:w.actors.map(({id,cat,name,x,y,act,face})=>({id,cat,name,x,y,act,face})),
-    pairs:w.pairs.map(({cat,man})=>({cat,man}))
+    pairs:w.pairs.map(({cat,man,by})=>({cat,man,by:[...by]})),
+    senses:w.actors.map(a=>recordSenses(w,a))
   }
 }
 // Each pair has three possible first approaches and up to two habituations.
@@ -468,15 +527,15 @@ function sceneForEvent(w,e){
   return w.moments.find(p=>p.t===e.t&&p.cat===cat&&p.man===man&&p.kind===e.type&&
     (p.kind!=='body'||p.subject===a))
 }
-function storeMoments(w,events){
+function storeMoments(w,events,frame){
   if(!events.length)return
   // Simultaneous events use the same immutable view of the resolved turn.
-  const frames=[...w.trail,captureFrame(w)]
+  const frames=[...w.trail,frame]
   for(const event of events){
     const key=event.cat+'-'+event.man
     if(event.kind==='touch'&&!w.firsts[key]){
-      const {cat,man,by}=event
-      w.firsts[key]={cat,man,by,t:w.tick,frames}
+      const {cat,man,by,ref}=event
+      w.firsts[key]={cat,man,by,t:w.tick,frames,ref}
     }else w.moments.push({...event,t:w.tick,frames})
   }
   if(!pendingMoments(w))w.trail=[]
@@ -484,7 +543,7 @@ function storeMoments(w,events){
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
 function step(w,control={}){
   const people=w.actors
-  const moments=[]
+  const moments=[],priorSerial=w.serial
   if(pendingMoments(w)){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -515,13 +574,14 @@ function step(w,control={}){
     A.contacts++;B.contacts++;w.catch++
     const who=by.length===2?'同時に':(by[0]===cat?'猫から':'人から')
     const q=who+key,first=!w.counts[q]
-    if(first)moments.push({kind:'touch',cat,man,by:[...by]})
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
       A.name+'が'+B.name+'に自分から頬を寄せた。':B.name+'が'+A.name+'をそっと撫でた。'
-    if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man)))
-      note(w,'touch',(first?'初めて、':'')+msg,[cat,man])
+    if(first||w.counts[q]%5===0||!w.events.some(e=>e.type==='touch'&&w.tick-e.t<10&&e.ids.includes(cat)&&e.ids.includes(man))){
+      const {branch,n}=recordEvent(w,'touch',(first?'初めて、':'')+msg,[cat,man])
+      if(first)moments.push({kind:'touch',cat,man,by:[...by],ref:{branch,n}})
+    }
   }
   w.pairs=pairs
   let samples=[]
@@ -549,8 +609,8 @@ function step(w,control={}){
         const old=a.body.habit[peer]
         a.body.habit[peer]=clamp(old+.055*(1-a.body.base-old),0,1-a.body.base)
         if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5){
-          moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id})
-          note(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+          const {branch,n}=recordEvent(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+          moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id,ref:{branch,n}})
         }
       }
     }
@@ -564,17 +624,28 @@ function step(w,control={}){
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
     samples.push({tick:w.tick,x:c.x,action:k,peer,y:[reward,a.h-b.h,a.f-b.f,a.s-b.s,+moved,+!!touching.length],
       alternatives:b.list.map(e=>({k:e.k,x:e.x}))})
-    if(k===7&&!b.sleep)note(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
-    if(ate&&b.h>.38)note(w,'food',a.name+'がごはんを食べた。',[a.id])
-    if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))note(w,'hide',a.name+'が段ボールに入った。',[a.id])
+    if(k===7&&!b.sleep)recordEvent(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
+    if(ate&&b.h>.38)recordEvent(w,'food',a.name+'がごはんを食べた。',[a.id])
+    if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))recordEvent(w,'hide',a.name+'が段ボールに入った。',[a.id])
   }
-  storeMoments(w,moments)
   // Observe the resulting state before updating any network.
   for(const a of people){
     const obs=sense(w,a);remember(w,a,obs)
     samples[a.id].after=options(w,a,obs,a.asleep>0).map(o=>o.x)
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
+  if(w.serial!==priorSerial){
+    // A simultaneous turn has one resolved view, even with several events.
+    const frame=captureFrame(w)
+    for(const e of w.events){
+      if(e.n<=priorSerial)break
+      e.frame=frame
+      const id=e.ids[0]
+      if(e.type==='sleep'&&people[id].cat&&!w.naps.some(n=>n.ids[0]===id)&&
+        people.some(b=>!b.cat&&!frame.senses[b.id].seen.includes(id)))w.naps.push(e)
+    }
+    storeMoments(w,moments,frame)
+  }
   return w
 }
 function edit(w,i,type,x,y){
@@ -583,25 +654,25 @@ function edit(w,i,type,x,y){
   if(type==='sound'){
     let ids=[]
     for(const a of w.actors)if(dist(a,{x,y})<4){a.body.stress=clamp(a.body.stress+.7);ids.push(a.id)}
-    note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids)
+    note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids,{x,y}).noise=true
     return true
   }
   if(type==='move'){
     if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
     w.pairs=w.pairs.filter(p=>p.cat!==i&&p.man!==i)
-    note(w,'edit',w.actors[i].name+'の位置を変更。',[i])
+    note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
   }
   if(type==='erase'){
     if(atIndex<0)return false
     const item=w.items.splice(atIndex,1)[0]
-    note(w,'edit',types[item.type]+'を片付けた。',[])
+    note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
   if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
   w.items.push({x,y,type})
-  note(w,'edit',types[type]+'を置いた。',[])
+  note(w,'edit',types[type]+'を置いた。',[],{x,y})
   return true
 }
 function resizeBrain(w,i,n){
@@ -611,7 +682,7 @@ function resizeBrain(w,i,n){
 }
 // Roll a fixed-size history. Replaying reads from an independent copy; resuming from a fork never alters the parent.
 class History{
-  constructor(w){this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
+  constructor(w){this.nextBranch=w.branch;this.w=w;this.points=new Map();this.inputs=new Map();this.archive=null;this.mark()}
   mark(){this.points.set(this.w.tick,clone(this.w))}
   advance(c={}){
     const t=this.w.tick
@@ -637,6 +708,7 @@ class History{
     const w=this.read(t)
     this.archive={w:this.w,points:this.points,inputs:this.inputs}
     this.w=w;this.points=new Map();this.inputs=new Map()
+    w.branch=++this.nextBranch
     note(w,'edit','ここから世界を分岐。',[])
     this.mark()
   }
@@ -694,6 +766,21 @@ function checkActor(a,tick){
     (d.peer===null||actorID(d.peer))&&(d.alternative===null||actionID(d.alternative.k)&&Number.isFinite(d.alternative.r)))
 }
 
+function checkSenses(f){
+  valid(list(f.senses,f.actors.length))
+  for(const [id,o] of f.senses.entries()){
+    valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0))
+    valid(list(o.memory,0,3)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
+    const a=f.actors[id]
+    // Verify sight against the recorded board and radius, never the current settings.
+    const actors=f.actors.slice()
+    actors[id]={...a,mind:{vision:o.vision}}
+    const obs=a.act===7?{seen:[],heard:[],smell:[]}:sense({actors,items:f.items},actors[id])
+    valid(list(o.seen,obs.seen.length)&&obs.seen.every((b,i)=>b.id===o.seen[i]))
+    valid(list(o.heard,obs.heard.length)&&obs.heard.every((h,i)=>h.x===o.heard[i].x&&h.y===o.heard[i].y))
+    valid(list(o.smell,obs.smell.length)&&obs.smell.every((item,i)=>item===f.items[o.smell[i]]))
+  }
+}
 function checkFrame(f,roster,keys,tick){
   valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
   valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
@@ -705,7 +792,9 @@ function checkFrame(f,roster,keys,tick){
     valid(integer(p.cat,0,1)&&integer(p.man,2,3))
     const a=f.actors[p.cat],b=f.actors[p.man]
     valid(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
+    if(f.senses)valid(initiators(p))
   }
+  if(f.senses!==undefined)checkSenses(f)
 }
 
 // v1 logged a "first" for each direction. Only the earliest of a complete
@@ -720,6 +809,7 @@ function migrateFirst(w,key){
 }
 function checkScene(p,w,roster,keys){
   valid(integer(p.t,1,w.tick)&&list(p.frames,2,leadIn+1))
+  if(p.ref!==undefined)valid(integer(p.ref.n,1,w.serial)&&integer(p.ref.branch,0,w.branch)&&p.frames[p.frames.length-1].senses)
   p.frames.forEach((f,i)=>checkFrame(f,roster,keys,p.t+1-p.frames.length+i))
   valid(p.frames[p.frames.length-1].pairs.some(o=>pairOf(o)===pairOf(p)))
 }
@@ -755,7 +845,7 @@ function checkMoments(w,roster,keys){
 function checkAlbum(w,roster,keys){
   const legacy=w.format==='engawa-1'
   if(legacy){w.firsts={};w.trail=[]}
-  if(w.format!=='engawa-3')w.moments=[]
+  if(legacy||w.format==='engawa-2')w.moments=[]
   valid(record(w.firsts)&&Object.keys(w.firsts).every(k=>keys.includes(k)))
   valid(list(w.trail,0,leadIn))
   w.trail.forEach((f,i)=>checkFrame(f,roster,keys,w.tick-w.trail.length+i))
@@ -778,7 +868,22 @@ function checkAlbum(w,roster,keys){
   }
   valid(w.catch===total)
   checkMoments(w,roster,keys)
-  w.format='engawa-3'
+  w.format='engawa-4'
+}
+function checkEvent(e,w,roster,keys){
+  valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
+    ['start','touch','sleep','food','edit','hide','body'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+  if(e.branch===undefined&&e.frame===undefined)return // Old diary text without observations.
+  valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
+  if(e.spot!==undefined)valid(locationOK(e.spot))
+  if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
+  if(['touch','body'].includes(e.type)){
+    valid(e.ids.length===2&&roster[e.ids[0]].cat!==roster[e.ids[1]].cat)
+    if(e.type==='touch')valid(roster[e.ids[0]].cat)
+    valid(e.frame.pairs.some(p=>e.ids.includes(p.cat)&&e.ids.includes(p.man)))
+  }
+  if(['sleep','food','hide'].includes(e.type))valid(e.ids.length===1)
+  checkFrame(e.frame,roster,keys,e.t)
 }
 function loadWorld(text){
   const w=JSON.parse(text,(k,v)=>{
@@ -787,16 +892,104 @@ function loadWorld(text){
     if(typeof v==='number')valid(Number.isFinite(v))
     return v
   })
-  valid(['engawa-1','engawa-2','engawa-3'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
+  valid(['engawa-1','engawa-2','engawa-3','engawa-4'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
   const roster=create().actors,keys=pairKeys(roster)
   checkFrame(w,roster,keys,w.tick)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
-  w.events.forEach((e,i)=>valid(e.n===w.serial-i&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID)))
+  if(w.format!=='engawa-4'){w.branch=0;w.naps=[]}
+  valid(integer(w.branch)&&list(w.naps,0,2))
+  w.events.forEach((e,i)=>{valid(e.n===w.serial-i);checkEvent(e,w,roster,keys)})
+  for(const e of w.naps){
+    checkEvent(e,w,roster,keys)
+    valid(e.type==='sleep'&&integer(e.ids[0],0,1)&&e.frame?.senses&&e.frame.actors[e.ids[0]].act===7)
+    valid(e.frame.senses.some((o,i)=>!roster[i].cat&&!o.seen.includes(e.ids[0])))
+  }
+  valid(new Set(w.naps.map(e=>e.ids[0])).size===w.naps.length)
   checkAlbum(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
   return w
+}
+
+// Journal projections are read-only. Only the town may use the global narrative.
+// Missing snapshots are different from recorded turns without a sighting.
+function momentEvent(p){
+  const body=p.kind==='body',ids=body?[p.subject,p.subject===p.cat?p.man:p.cat]:[p.cat,p.man]
+  return {t:p.t,type:body?'body':'touch',ids,frame:p.frames[p.frames.length-1],branch:p.ref?.branch,n:p.ref?.n}
+}
+function eventKey(e){
+  if(e.branch==null)return '旧版の記録'
+  return '世界 '+(e.branch+1)+'　#'+e.n
+}
+const outcome=(role,label,text)=>({role,label,text,known:role==='self'||role==='seen'||role==='heard'})
+function sleepPlace(f,a){
+  if(f.items.some(o=>o.x===a.x&&o.y===a.y&&o.type==='bed'))return 'ベッド'
+  return a.y<2?'縁側':'庭'
+}
+function selfContact(f,e,id){
+  const [cat,man]=e.ids
+  const peer=id===cat?man:cat
+  if(!f.senses[id].seen.includes(peer))return 'そっと触れられた。相手の姿は見えなかった。'
+  const name=f.actors[peer].name
+  const pair=f.pairs.find(p=>p.cat===cat&&p.man===man)
+  if(pair.by.length===2)return id===cat?name+'の手と、わたしのほっぺ。ぴたりと重なった。':name+'に手を伸ばしたら、同時にほっぺが触れた。'
+  if(id===cat)return pair.by.includes(id)?name+'に、こっちからすりすり。':name+'が、そっと撫でてくれた。'
+  return pair.by.includes(id)?name+'をそっと撫でた。':name+'のほうから頬を寄せてきた。'
+}
+function diaryLine(e,id){
+  if(id<0)return {role:'town',label:'町の記録',text:e.text,known:true}
+  const f=e.frame,obs=f?.senses?.[id]
+  if(!obs)return outcome('missing','記録なし','このときの知覚は保存されていません。')
+  const me=f.actors[id],subject=e.ids[0],a=f.actors[subject],mine=subject===id
+  const self=text=>outcome('self','体験',text)
+  const saw=text=>outcome('seen','目撃',text)
+  if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
+  if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.type==='body'){
+    if(!mine)return outcome('private','記述なし','この出来事についての日記はない。')
+    const other=obs.seen.includes(e.ids[1])?f.actors[e.ids[1]].name+'との':''
+    return self(other+'触れ合いに、少し身体が慣れてきた。')
+  }
+  if(e.type==='touch'&&e.ids.includes(id))return self(selfContact(f,e,id))
+  if(e.type==='sleep'&&mine)return self(sleepPlace(f,me)+'で'+(me.cat?'丸くなって、すやすや。':'ひと休み。うとうとしてきた。'))
+  if(e.type==='food'&&mine)return self(me.cat?'ごはん、もぐもぐ。':'ごはんを食べた。')
+  if(e.type==='hide'&&mine)return self('段ボールに、すっぽり。')
+  if(me.act===7)return outcome('unseen','睡眠中','このときは眠っていた。')
+  if(e.ids.length&&e.ids.every(other=>obs.seen.includes(other))){
+    if(e.type==='sleep')return saw(a.name+'が'+sleepPlace(f,a)+'で眠り始めた。')
+    if(e.type==='food')return saw(a.name+'がごはんを食べていた。')
+    if(e.type==='hide')return saw(a.name+'が段ボールに入るのが見えた。')
+    if(e.type==='touch')return saw(a.name+'と'+f.actors[e.ids[1]].name+'が触れ合うのが見えた。')
+  }
+  return outcome('unseen','目撃なし','この出来事は、ここからは見えなかった。')
+}
+function personalDiary(w,id){
+  if(id<0)return w.events
+  const rows=[]
+  for(const e of w.events){
+    const line=diaryLine(e,id)
+    if(line.known)rows.push({n:e.n,t:e.t,type:e.type,role:line.label,text:line.text,hasFrame:true})
+  }
+  return rows
+}
+function bearing(h){
+  return (h.y<0?'北':h.y>0?'南':'')+(h.x<0?'西':h.x>0?'東':'')
+}
+function clues(f,id){
+  const obs=f?.senses?.[id]
+  if(!obs)return ''
+  const names=obs.seen.map(i=>f.actors[i].name)
+  const sounds=[...new Set(obs.heard.map(bearing))]
+  const last=obs.memory.slice().sort((a,b)=>b.t-a.t)[0]
+  const parts=[]
+  if(names.length)parts.push('視界　'+names.join('・'))
+  if(sounds.length)parts.push('足音　'+sounds.join('・'))
+  if(obs.smell.length)parts.push('ごはんの匂い')
+  if(last)parts.push('記憶　'+lastName(f,last))
+  return parts.join('　/　')||(f.actors[id].act===7?'目を閉じている。':'ほかの姿や足音、ごはんの匂いはなかった。')
+}
+function lastName(f,last){
+  return f.actors[last.id].name+'（'+(f.tick-last.t)+'手前）'
 }
 
 
@@ -824,8 +1017,12 @@ const props={
 }
 const labelOf=a=>a.act===7?'お昼寝中':actions[a.act]
 function scene(w,chosen,ui={}){
-  const me=w.actors[chosen],obs=ui.manual||ui.ears?sense(w,me):null
+  const pov=ui.recorded
+  const base=w.actors[chosen],me=pov?{...base,mind:{vision:pov.vision}}:base
+  const obs=pov?{seen:pov.seen.map(i=>w.actors[i]),heard:pov.heard,smell:pov.smell.map(i=>w.items[i])}:
+    ui.manual||ui.ears?sense(w,me):null
   const camera=ui.manual?[me,...obs.seen]:w.actors
+  const inSight=o=>pov&&me.act===7?o.x===me.x&&o.y===me.y:visible(w,me,o)
   let out=''
   const time=(480+w.tick*.4)%1440
   if(time>=1080||time<360)out+='<rect width="1536" height="1024" fill="#1f2455" opacity=".43"/>'
@@ -833,15 +1030,16 @@ function scene(w,chosen,ui={}){
   if(ui.manual)out+='<rect width="1536" height="1024" fill="#132d35" opacity=".19"/>'
   if(ui.manual||ui.view||ui.grid||ui.tool||ui.ears)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const [X,Y]=center(x,y)
-    const seen=visible(w,me,{x,y})
+    const seen=inSight({x,y})
     let fill=ui.manual&&!seen?'#102237dc':ui.view&&seen?'#fff5b342':'none'
     let stroke=ui.tool||ui.grid?'#44342854':ui.view&&seen?'#fffbe584':'none'
     out+='<rect x="'+(X-52)+'" y="'+(Y-41)+'" width="104" height="82" rx="10" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>'
   }
   for(const o of w.items){
     const [x,y]=center(o.x,o.y)
-    if(ui.manual&&!visible(w,me,o)&&!obs.smell.includes(o)) continue
+    if(ui.manual&&!inSight(o)&&!obs.smell.includes(o)) continue
     if(ui.ears&&obs.smell.includes(o))out+='<ellipse cx="'+x+'" cy="'+y+'" rx="99" ry="67" stroke="#fff4ce" stroke-dasharray="8 7" fill="#e6b14c44" stroke-width="5"/>'
+    if(pov&&!inSight(o))continue
     out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+props[o.type]+'</g>'
   }
   if(ui.ears||ui.manual)for(const h of obs.heard){
@@ -851,12 +1049,15 @@ function scene(w,chosen,ui={}){
   // Keep neighbouring sprites legible in a still. Never change map coordinates,
   // perception or movement. Only name the featured pair in an album scene.
   const focus=ui.focus||[]
-  const contacts=focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
+  const contacts=pov?w.pairs.filter(p=>camera.some(a=>a.id===p.cat)&&camera.some(a=>a.id===p.man)):
+    focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
   const labels=[],hearts=[]
   for(const a of [...camera].sort((a,b)=>a.y-b.y)){
     const [cx,y]=center(a.x,a.y),active=a.id===chosen,sleep=a.act===7
     const featured=!focus.length||focus.includes(a.id)
-    const touch=contacts.find(p=>p.cat===a.id||p.man===a.id)
+    // The sleeper can still feel contact. A single heart is anchored to
+    // their own label without revealing the other participant's position.
+    const touch=(pov&&active?w.pairs:contacts).find(p=>p.cat===a.id||p.man===a.id)
     const stacked=ui.names&&camera.some(b=>a.x===b.x&&Math.abs(a.y-b.y)===1&&a.cat!==b.cat)
     const x=cx+(stacked?(a.cat?-39:39):0)
     const ht=a.cat?86:160
@@ -876,7 +1077,7 @@ function scene(w,chosen,ui={}){
       if(ui.names&&touch){
         // Place each heart on the outside edge of the pair, above all sprites and labels.
         const other=w.actors[a.cat?touch.man:touch.cat]
-        const side=Math.sign(a.x-other.x)||(a.cat?-1:1)
+        const side=pov&&!contacts.includes(touch)?1:Math.sign(a.x-other.x)||(a.cat?-1:1)
         const hx=labelX+side*(wide/2+22)
         hearts.push('<g data-heart-for="'+a.id+'" pointer-events="none"><title>♥ '+a.name+
           '</title><use href="#heart" x="'+(hx-38)+'" y="'+(yy-29)+'" width="76" height="72"/></g>')
@@ -894,6 +1095,12 @@ function scene(w,chosen,ui={}){
 function still(w,selected,partner){
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
 }
+function personalStill(f,id){
+  const obs=f?.senses?.[id]
+  if(!obs)return '<div class="lost">当時の視点を復元できません。</div>'
+  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+
+    scene(f,id,{recorded:obs,manual:true,ears:true,names:true})+'</svg>'
+}
 const nfmt=n=>n.toLocaleString('ja-JP')
 const signed=n=>(n>=0?'+':'')+n.toFixed(2)
 function meter(title,v,color='#428474'){
@@ -902,11 +1109,12 @@ function meter(title,v,color='#428474'){
 }
 const evtName={start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 function entry(e,earliest,saved=false){
-  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved
-  const mark=disabled?'':expired?'<span class="triangle">▶</span>':'›'
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired?'title="保存した場面を再生"':'')+
-    '><time>'+date.day+'日 '+date.time+'</time><em>'+evtName[e.type]+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
+  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved&&!e.frame&&!e.hasFrame
+  const mark=disabled?'':expired&&saved?'<span class="triangle">▶</span>':'›'
+  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired&&saved?'title="保存した場面を再生"':'')+
+    '><time>'+date.day+'日 '+date.time+'</time><em>'+(e.role||evtName[e.type])+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }
+
 
 
 
@@ -914,7 +1122,7 @@ function entry(e,earliest,saved=false){
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={manual:false,grid:false,ears:false,view:false,tool:''}
-let clipTimer=null
+let clipTimer=null,reader=-1,changeReader=null
 let reopen=false,notifier,diaryFilter=-1,controlsFor=null,lastEvents=null,previousFrame=null
 const active=()=>hist.w.actors[chosen]
 const btn=(id,f)=>$(id).onclick=f
@@ -995,7 +1203,8 @@ function playOne(k=0){
 }
 function stopClip(){clearInterval(clipTimer);clipTimer=null}
 function show(title,html){
-  stopClip()
+  stopClip();changeReader=null
+  $('panel').classList.toggle('personal',reader>=0)
   $('dtitle').textContent=title
   $('content').innerHTML=html
   if(!$('panel').open){
@@ -1005,6 +1214,7 @@ function show(title,html){
   $('panel').scrollTop=0
 }
 function closePanel(resume=reopen){
+  reader=-1;changeReader=null
   stopClip();$('panel').close();setplay(resume)
 }
 btn('close',()=>closePanel())
@@ -1037,6 +1247,13 @@ document.addEventListener('click',e=>{
   }
   if(ds.act!=null&&ui.manual)playOne(+ds.act)
   if(ds.tool){ui.tool=ds.tool;draw()}
+  if(ds.reader!=null&&changeReader&&reader!==+ds.reader){
+    reader=+ds.reader
+    $('panel').classList.toggle('personal',reader>=0)
+    for(const b of $('content').querySelectorAll('[data-reader]'))b.setAttribute('aria-pressed',+b.dataset.reader===reader)
+    changeReader()
+  }
+  if(ds.nap!=null&&!ui.manual)replay(hist.w.naps[+ds.nap])
   if(ds.moment!=null&&!ui.manual)watchClip(savedScenes(hist.w)[+ds.moment],momentsList)
   if(ds.clip!=null&&!ui.manual)watchClip(hist.w.firsts[ds.clip])
   if(ds.event!=null&&!ui.manual)replay(hist.w.events.find(e=>e.n===+ds.event))
@@ -1115,17 +1332,62 @@ function pairPortrait(cat,man,recorded){
   return '<span class="faces">'+portrait(cat)+portrait(man)+
     (recorded?'<svg class="pairHeart" aria-hidden="true" viewBox="0 0 19 18"><use href="#heart" width="19" height="18"/></svg>':'')+'</span>'
 }
+function readers(){
+  return '<div class="readers" role="group" aria-label="日記の視点">'+[null,...hist.w.actors].map((a,i)=>
+    '<button data-reader="'+(i-1)+'" aria-pressed="'+(i-1===reader)+'">'+(a?portrait(a)+a.name:'町全体')+'</button>'
+  ).join('')+'</div>'
+}
+function diaryName(){return reader<0?'町の観察日記':hist.w.actors[reader].name+'の日記'}
+function naps(w){
+  const rows=w.naps.map((e,i)=>{
+    const line=diaryLine(e,reader)
+    if(!line.known)return ''
+    const a=e.frame.actors[e.ids[0]],date=clock(e.t)
+    return '<button data-nap="'+i+'">'+portrait(a)+'<span>'+a.name+'のお昼寝<small>'+date.day+'日目 '+date.time+'　T '+e.t+'</small></span>›</button>'
+  }).join('')
+  return rows?'<h3>あの日のお昼寝</h3><div class="naps">'+rows+'</div>':''
+}
+// The selected event never changes with the reader. On another turn only
+// show the current frame's clues, without giving away the eventual outcome.
+function paintScene(e,f,title,caption,partner){
+  const town=reader<0,atEvent=f.tick===e.t
+  $('dtitle').textContent=town?title:diaryName()
+  $('point').textContent=clock(f.tick).time+'　T '+f.tick
+  $('identity').textContent=eventKey(e)
+  $('frame').innerHTML=town?still(f,e.ids[0]??chosen,partner):personalStill(f,reader)
+  if(town){
+    $('role').textContent='町の記録'
+    $('story').textContent=caption
+    $('clues').textContent=''
+    return
+  }
+  const obs=f.senses?.[reader]
+  const line=atEvent||!obs?diaryLine({...e,frame:f},reader):{label:'このとき',text:labelOf(f.actors[reader])}
+  $('role').textContent=line.label
+  $('story').textContent=line.text
+  $('clues').textContent=clues(f,reader)
+}
+function sceneHeader(){
+  return readers()+'<div class="storyline"><span class="tag" id="role"></span><b id="story"></b><small id="identity"></small></div><div id="clues"></div><div id="frame"></div>'
+}
 function momentsList(){
   const w=hist.w,clips=savedScenes(w)
   const rows=clips.map((p,i)=>{
     const a=w.actors[p.cat],b=w.actors[p.man],date=clock(p.t)
+    if(reader>=0){
+      const line=diaryLine(momentEvent(p),reader)
+      if(!line.known)return ''
+      return '<button class="event" data-moment="'+i+'"><time>'+date.day+'日 '+date.time+'</time><em>'+line.label+'</em><span>'+line.text+'</span><span>▶</span></button>'
+    }
     return '<button class="moment" data-moment="'+i+'">'+pairPortrait(a,b,true)+
       '<span><strong>'+a.name+' と '+b.name+'</strong><small>'+date.day+'日目 '+date.time+'　T '+nfmt(p.t)+'</small></span>'+
       '<span class="momentTitle">'+sceneTitle(p)+'</span><span class="triangle">▶</span></button>'
-  })
-  show('大切な場面','<div class="row"><button id="toDiary">‹ 観察日記へ</button><small>古い順 ・ '+clips.length+'件 ・ 再生専用</small></div>'+
-    '<p>猫から、人から、ふたり同時。それぞれの初キャッチと、相手に触れられることに慣れた瞬間を残します。</p>'+
-    (rows.join('')||'<p class="note">これから出会う猫と人の場面が、ここに残ります。</p>'))
+  }).filter(Boolean)
+  show(reader<0?'大切な場面':diaryName()+'　／　大切な場面',readers()+
+    '<div class="row"><button id="toDiary">‹ 観察日記へ</button><small>古い順 ・ '+rows.length+'件 ・ 再生専用</small></div>'+
+    (reader<0?'<p>猫から、人から、ふたり同時。それぞれの初キャッチと、相手に触れられることに慣れた瞬間を残します。</p>':'')+
+    (rows.join('')||'<p class="note">この視点で見られる場面はまだありません。</p>'))
+  changeReader=momentsList
   btn('toDiary',diary)
 }
 function album(w){
@@ -1151,14 +1413,13 @@ function watchClip(p,back=diary){
   const names=actors[p.cat].name+' と '+actors[p.man].name
   // Open paused at the encounter. Play rewinds the preserved lead-in.
   let i=frames.length-1
-  show(sceneTitle(p),'<div class="clip"><div class="row"><strong>'+names+'</strong><span class="tag">'+sceneCaption(p)+'</span></div>'+
-    '<div id="frame"></div><div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 最初から再生</button><button id="next">１手後</button></div>'+
+  const event=momentEvent(p),partner=event.ids[1]
+  show('', '<div class="clip">'+sceneHeader()+'<div class="row clipnav"><button id="prev">１手前</button><button class="primary" id="toggleClip">▶ 最初から再生</button><button id="next">１手後</button></div>'+
     '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button><small>再生専用 ・ 時間と学習は停止中</small></div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
-    $('frame').innerHTML=still(f,p.cat,p.man)
-    $('point').textContent=clock(f.tick).time+'　T '+f.tick
-    $('distance').textContent=left?left+'手前':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
+    paintScene(event,f,sceneTitle(p),names+'　'+sceneCaption(p),partner)
+    $('distance').textContent=left?left+'手前':reader>=0?'記録の時点':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
     $('prev').disabled=i===0
     $('next').disabled=!left
     $('clipState').textContent=clipTimer!=null?'再生中':'停止中'
@@ -1174,6 +1435,7 @@ function watchClip(p,back=diary){
     clipTimer=setInterval(()=>{if(!document.hidden)move(1)},560)
     paint()
   }
+  changeReader=()=>{stopClip();paint()}
   btn('toggleClip',()=>{if(clipTimer==null)play();else{stopClip();paint()}})
   btn('prev',()=>{stopClip();move(-1)})
   btn('next',()=>{stopClip();move(1)})
@@ -1182,12 +1444,25 @@ function watchClip(p,back=diary){
 }
 function diary(){
   const w=hist.w
+  if(reader>=0){
+    const archived=new Set(w.events.filter(e=>sceneForEvent(w,e)).map(e=>e.n))
+    const rows=personalDiary(w,reader).map(e=>entry(e,hist.earliest,archived.has(e.n)))
+    const old=w.events.some(e=>!e.frame?.senses)||savedScenes(w).some(p=>!momentEvent(p).frame.senses)
+    show(diaryName(),readers()+'<p>自分の体験と、見たり聞いたりしたことを綴ります。</p>'+
+      '<button id="allMoments">大切な場面を見る　›</button>'+naps(w)+
+      (old?'<p class="muted">旧版で知覚が保存されなかった場面は、町の記録からご覧ください。</p>':'')+
+      '<h3>最近の記録</h3>'+(rows.join('')||'<p class="note">まだ記録がありません。</p>'))
+    changeReader=diary
+    btn('allMoments',momentsList)
+    return
+  }
   const filter='<select aria-label="出来事を絞り込む" id="filter">'+['全員',...w.actors.map(a=>a.name)].map((n,i)=>'<option value="'+(i-1)+'" '+(diaryFilter===i-1?'selected':'')+'>'+n+'</option>').join('')+'</select>'
-  show('町の観察日記',album(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button>'+(hist.archive?'<button id="swap">別の世界へ</button>':'')+'</div>'+
+  show(diaryName(),readers()+album(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button>'+(hist.archive?'<button id="swap">別の世界へ</button>':'')+'</div>'+
     (hist.earliest===w.tick?'<p>通常の日記からの分岐は、第'+nfmt(w.tick)+'ターンが起点です。</p>':
     '<p>通常の日記から分岐できるのは、第'+nfmt(hist.earliest)+'〜'+nfmt(w.tick)+'ターンです。</p>')+
     (w.events.filter(e=>diaryFilter<0||e.ids.includes(diaryFilter)).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')||'<p class="note">まだ記録がありません。</p>'))
   btn('allMoments',momentsList)
+  changeReader=diary
   $('filter').onchange=()=>{diaryFilter=+$('filter').value;diary()}
   btn('split',()=>fork(w.tick))
   if(hist.archive)btn('swap',()=>{hist.swap();ui.tool='';tabs();closePanel(false);toast('もう一方の世界へ移りました。')})
@@ -1198,28 +1473,44 @@ function fork(t){
 }
 function replay(e){
   if(!e)return
-  const saved=sceneForEvent(hist.w,e)
-  if(e.t<hist.earliest){
-    if(saved)watchClip(saved)
-    return
+  const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
+  if(past&&saved)return watchClip(saved)
+  if(past&&!e.frame)return
+  let t=e.t,f
+  show('','<div class="clip">'+sceneHeader()+
+    '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
+    '<div class="row"><button id="back">日記一覧</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
+    (past?'':'<button id="branch" class="primary">この時点から分岐</button>')+'</div></div>')
+  function paint(){
+    paintScene(e,f,'観察日記　／　場面を見返す',e.text)
+    if(reader<0)$('clues').textContent=f.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
+    if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
-  let t=e.t,picked=e.ids[0]??chosen
-  show('観察日記　／　場面を見返す','<div class="row"><b>'+e.text+'</b>'+
-    (saved?'<button id="savedClip">▶ 保存した場面</button>':'')+'</div><div id="frame" style="margin:12px 0"></div><div class="row"><button id="prev">前の１手</button><b id="point"></b><span class="tag">停止中</span><button id="next">次の１手</button></div><p id="atpoint"></p><div class="row"><button id="back">日記一覧</button><button id="branch" class="primary">この時点から分岐</button></div>')
   function frame(){
-    const snap=hist.read(t)
-    $('frame').innerHTML=still(snap,picked)
-    $('point').textContent=clock(t).time+'　T '+t
-    $('prev').disabled=t<=hist.earliest;$('next').disabled=t>=hist.w.tick
-    $('atpoint').textContent=snap.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
+    if(t===e.t&&e.frame)f=e.frame
+    else{
+      f=captureFrame(hist.read(t))
+      if(t===e.t)delete f.senses // A legacy row has no evidence of the original perspective.
+    }
+    if(!past){
+      // Edits at the same tick share a single branch point after the final edit.
+      const laterEdit=t===e.t&&hist.w.events.some(other=>other.t===t&&other.n>e.n&&other.type==='edit')
+      $('branch').textContent=laterEdit?'この手の編集後から分岐':'この時点から分岐'
+      $('prev').disabled=t<=hist.earliest;$('next').disabled=t>=hist.w.tick
+    }
+    paint()
   }
-  btn('prev',()=>{t--;frame()});btn('next',()=>{t++;frame()})
+  if(!past){
+    btn('prev',()=>{t--;frame()});btn('next',()=>{t++;frame()})
+    btn('branch',()=>fork(t))
+  }
   if(saved)btn('savedClip',()=>watchClip(saved))
-  btn('back',diary);btn('branch',()=>fork(t))
+  btn('back',diary)
+  changeReader=paint
   frame()
 }
 btn('log',diary);btn('alllog',diary)
-btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。上の速度を変えながら観察してみてください。猫と人が隣り合って「触れる」を選ぶと１キャッチ。相手が同時に離れると届きません。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。矢印キーで歩き、隣に来たら「触れる」。食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。足音の方向は♪、匂いの届く餌は点線で表示。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。AIの学習を止めると夢での更新も止まります。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -1235,7 +1526,7 @@ btn('file',()=>{
   const n=savedScenes(hist.w).length
   show('世界を保存・読込','<p>第'+hist.w.tick+'ターンの世界と全員の学習状態、日記、大切な場面（'+n+'件）を保存します。比較用の世界は、切り替えて別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<h3>保存した庭を開く</h3><p>通常の巻き戻しは読込時点から始まります。v0.1.0・v0.1.1も読めます。旧版で保存されなかった場面は復元できません。</p>'+
+    '<h3>保存した庭を開く</h3><p>通常の巻き戻しは読込時点から始まります。v0.1.xも読めます。旧版で保存されなかった場面や知覚は復元できません。</p>'+
     '<div class="row"><button id="load">JSONを読み込む</button></div><p class="note">読込と新しい庭の作成では現在の世界と分岐を置き換えます。</p><div class="row"><button id="new">同じ初期状態に戻す</button><button id="random">違う種で始める</button></div>')
   btn('export',download)
   btn('load',()=>$('upload').click())

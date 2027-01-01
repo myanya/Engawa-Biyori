@@ -23,8 +23,12 @@ const props={
 }
 export const labelOf=a=>a.act===7?'お昼寝中':actions[a.act]
 export function scene(w,chosen,ui={}){
-  const me=w.actors[chosen],obs=ui.manual||ui.ears?sense(w,me):null
+  const pov=ui.recorded
+  const base=w.actors[chosen],me=pov?{...base,mind:{vision:pov.vision}}:base
+  const obs=pov?{seen:pov.seen.map(i=>w.actors[i]),heard:pov.heard,smell:pov.smell.map(i=>w.items[i])}:
+    ui.manual||ui.ears?sense(w,me):null
   const camera=ui.manual?[me,...obs.seen]:w.actors
+  const inSight=o=>pov&&me.act===7?o.x===me.x&&o.y===me.y:visible(w,me,o)
   let out=''
   const time=(480+w.tick*.4)%1440
   if(time>=1080||time<360)out+='<rect width="1536" height="1024" fill="#1f2455" opacity=".43"/>'
@@ -32,15 +36,16 @@ export function scene(w,chosen,ui={}){
   if(ui.manual)out+='<rect width="1536" height="1024" fill="#132d35" opacity=".19"/>'
   if(ui.manual||ui.view||ui.grid||ui.tool||ui.ears)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const [X,Y]=center(x,y)
-    const seen=visible(w,me,{x,y})
+    const seen=inSight({x,y})
     let fill=ui.manual&&!seen?'#102237dc':ui.view&&seen?'#fff5b342':'none'
     let stroke=ui.tool||ui.grid?'#44342854':ui.view&&seen?'#fffbe584':'none'
     out+='<rect x="'+(X-52)+'" y="'+(Y-41)+'" width="104" height="82" rx="10" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>'
   }
   for(const o of w.items){
     const [x,y]=center(o.x,o.y)
-    if(ui.manual&&!visible(w,me,o)&&!obs.smell.includes(o)) continue
+    if(ui.manual&&!inSight(o)&&!obs.smell.includes(o)) continue
     if(ui.ears&&obs.smell.includes(o))out+='<ellipse cx="'+x+'" cy="'+y+'" rx="99" ry="67" stroke="#fff4ce" stroke-dasharray="8 7" fill="#e6b14c44" stroke-width="5"/>'
+    if(pov&&!inSight(o))continue
     out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+props[o.type]+'</g>'
   }
   if(ui.ears||ui.manual)for(const h of obs.heard){
@@ -50,12 +55,15 @@ export function scene(w,chosen,ui={}){
   // Keep neighbouring sprites legible in a still. Never change map coordinates,
   // perception or movement. Only name the featured pair in an album scene.
   const focus=ui.focus||[]
-  const contacts=focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
+  const contacts=pov?w.pairs.filter(p=>camera.some(a=>a.id===p.cat)&&camera.some(a=>a.id===p.man)):
+    focus.length?w.pairs.filter(p=>focus.includes(p.cat)&&focus.includes(p.man)):w.pairs
   const labels=[],hearts=[]
   for(const a of [...camera].sort((a,b)=>a.y-b.y)){
     const [cx,y]=center(a.x,a.y),active=a.id===chosen,sleep=a.act===7
     const featured=!focus.length||focus.includes(a.id)
-    const touch=contacts.find(p=>p.cat===a.id||p.man===a.id)
+    // The sleeper can still feel contact. A single heart is anchored to
+    // their own label without revealing the other participant's position.
+    const touch=(pov&&active?w.pairs:contacts).find(p=>p.cat===a.id||p.man===a.id)
     const stacked=ui.names&&camera.some(b=>a.x===b.x&&Math.abs(a.y-b.y)===1&&a.cat!==b.cat)
     const x=cx+(stacked?(a.cat?-39:39):0)
     const ht=a.cat?86:160
@@ -75,7 +83,7 @@ export function scene(w,chosen,ui={}){
       if(ui.names&&touch){
         // Place each heart on the outside edge of the pair, above all sprites and labels.
         const other=w.actors[a.cat?touch.man:touch.cat]
-        const side=Math.sign(a.x-other.x)||(a.cat?-1:1)
+        const side=pov&&!contacts.includes(touch)?1:Math.sign(a.x-other.x)||(a.cat?-1:1)
         const hx=labelX+side*(wide/2+22)
         hearts.push('<g data-heart-for="'+a.id+'" pointer-events="none"><title>♥ '+a.name+
           '</title><use href="#heart" x="'+(hx-38)+'" y="'+(yy-29)+'" width="76" height="72"/></g>')
@@ -93,6 +101,12 @@ export function scene(w,chosen,ui={}){
 export function still(w,selected,partner){
   return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+scene(w,selected,{names:true,focus:partner==null?[]:[selected,partner]})+'</svg>'
 }
+export function personalStill(f,id){
+  const obs=f?.senses?.[id]
+  if(!obs)return '<div class="lost">当時の視点を復元できません。</div>'
+  return '<svg viewBox="0 0 1536 1024"><use href="#garden"/>'+
+    scene(f,id,{recorded:obs,manual:true,ears:true,names:true})+'</svg>'
+}
 export const nfmt=n=>n.toLocaleString('ja-JP')
 export const signed=n=>(n>=0?'+':'')+n.toFixed(2)
 export function meter(title,v,color='#428474'){
@@ -101,8 +115,8 @@ export function meter(title,v,color='#428474'){
 }
 const evtName={start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
 export function entry(e,earliest,saved=false){
-  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved
-  const mark=disabled?'':expired?'<span class="triangle">▶</span>':'›'
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired?'title="保存した場面を再生"':'')+
-    '><time>'+date.day+'日 '+date.time+'</time><em>'+evtName[e.type]+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
+  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved&&!e.frame&&!e.hasFrame
+  const mark=disabled?'':expired&&saved?'<span class="triangle">▶</span>':'›'
+  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired&&saved?'title="保存した場面を再生"':'')+
+    '><time>'+date.day+'日 '+date.time+'</time><em>'+(e.role||evtName[e.type])+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }
