@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.5.0 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.5.1 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -448,6 +448,55 @@ dialog.wide{width:min(1000px,94vw)}
   .sleepStats{min-width:135px}.sleepStats b{display:block}
   .homeTabs button,.skipTime button{font-size:12px;padding:4px}
 }
+
+/* Personal life preview */
+.dayName{display:flex;align-items:center;gap:8px}
+#profile .person{margin:5px 0 3px;gap:3px}
+.dayName h2{font-size:18px;margin:0}
+.dayName .tag{padding:3px 6px;font-size:11px}
+#life{padding:6px 9px;display:inline-flex;align-items:center;gap:5px;font-size:13px}
+#life svg{color:#bb612b}
+.dayPhoto{display:grid;grid-template-columns:38% 1fr;align-items:center;background:#f4f0df;border-radius:14px;overflow:hidden;gap:16px}
+#content .dayShot .board{border-radius:0}
+.dayCaption{padding:8px 14px 8px 0;font-size:13px;color:#596258}
+.dayCaption strong{display:block;font-size:19px;color:var(--green);line-height:1.5}
+.dayTime{font-size:12px;letter-spacing:.04em;font-weight:650;color:#886437;font-variant-numeric:tabular-nums}
+.dayPaging{display:flex;align-items:center;gap:6px;margin-top:7px}
+.dayPaging button{padding:4px;color:#355f50;background:#fffef9;border-color:#dedac7;font-size:19px}
+#dayPick{flex:1;font-size:13px}
+.dayTitle,.dayDetail,.dayEnd,.dayKeys{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dayTitle{margin:14px 0 9px}
+.dayTitle b{color:#254f43;font-size:15px}
+.dayCounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dayCounts div{background:#edf3e7;padding:7px 10px;border-radius:10px;text-align:center;color:#355d50}
+.dayCounts div:nth-child(2){background:#f8eee0;color:#81552a}
+.dayCounts div:nth-child(3){background:#faebe6;color:#894d37}
+.dayCounts b{font-size:22px;margin-right:4px;line-height:1.3;font-variant-numeric:tabular-nums}
+.dayCounts span{display:block;font-size:12px;font-weight:550}
+.dayDetail{font-size:13px;padding:10px 3px 12px}
+.dayDetail b{white-space:nowrap;color:#47574d}
+.dayDetail span{text-align:right}
+.dayMeter{border-radius:10px;overflow:hidden;background:#ebeade;display:flex;width:100%;height:12px;gap:1px}
+.seg0{background:#cf7a4f}.seg1{background:#9380b6}.seg2{background:#dc8482}.seg3{background:#499583}.seg4{background:#cdc9b6}
+.dayKeys{justify-content:center;gap:5px 17px;flex-wrap:wrap;font-size:12px;color:#5b6762;margin:5px auto 0}
+.dayKeys i{width:9px;height:9px;display:inline-block;border-radius:3px;margin-right:5px}
+.dayEnd{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.dayEnd button{flex:1;padding-inline:6px;font-size:13px}
+.startDay{background:#f5f3e8;border-radius:10px;padding:8px;font-size:13px}
+@media(max-height:740px){
+ .dayPhoto{grid-template-columns:34% 1fr}
+ .dayTitle,.dayEnd{margin-top:7px}.dayEnd{padding-top:7px}
+ .dayCounts div{padding:4px 6px}.dayDetail{padding-block:6px}
+}
+@media(max-width:930px){#life{padding:5px 7px}.dayName{gap:4px}.dayName h2{font-size:16px}.dayName .tag{font-size:11px}}
+@media(max-width:565px){
+ .dayPhoto{grid-template-columns:36% 1fr;gap:9px}
+ .dayCaption{font-size:11px;padding-right:6px}.dayCaption strong{font-size:15px}
+ #dayPick,.dayTime{font-size:11px}
+ .dayCounts div{padding-inline:2px}.dayCounts b{font-size:17px}
+ .dayTitle,.dayDetail,.dayEnd{flex-wrap:wrap}.dayKeys{gap:5px 10px}
+ .dayEnd button{min-width:40%}.dayDetail span{text-align:left}
+}
 </style>
 </head>
 <body>
@@ -465,8 +514,8 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.5.0</span></div>
-<div class="tools"><button id="help" title="遊び方">遊び方</button><button id="life">暮らし</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.5.1</span></div>
+<div class="tools"><button id="help" title="遊び方">遊び方</button><button id="sharedBeds">庭の寝床</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
 <div class="row bar">
@@ -490,12 +539,15 @@ dialog.wide{width:min(1000px,94vw)}
 </div>
 <aside>
 <div class="row" id="agenttabs"></div>
-<div id="profile"></div>
+<div id="profile">
+<div class="row person"><div class="dayName"><h2 id="chosenName"></h2><span class="tag" id="chosenTrait"></span></div>
+<button id="life"><svg width="16" height="16" aria-hidden="true"><use href="#paw"/></svg>暮らし　›</button></div>
+<div id="detailsNow"></div></div>
 <div id="controls"></div>
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>庭のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.5.0　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.5.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -749,6 +801,60 @@ function keepLife(w,e){
   if(!w.homeLog.some(v=>v.type===e.type&&v.bed===e.bed&&(e.type!=='nest'||away(v)===away(e))))w.homeLog.push(e)
 }
 
+// A bounded record for the observer. Never passed into the networks.
+
+const blankDay=()=>({time:[0,0,0,0,0],beds:Array(9).fill(0),partners:[0,0,0,0],contacts:0,
+  napped:0,ate:0,reached:0,from:0,climbed:0,away:0})
+function startDay(t){
+  return {start:t,end:t,photos:[],nap:null,people:Array.from({length:4},blankDay)}
+}
+function dayOK(d,t){
+  const count=k=>Number.isInteger(k)&&k>=0&&k<=dayTurns*4
+  const array=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(count)
+  return d&&d.end===t&&Number.isSafeInteger(d.start)&&d.start>=t-t%dayTurns&&d.start<=t&&
+    Array.isArray(d.photos)&&d.photos.length<=12&&Array.isArray(d.people)&&d.people.length===4&&d.people.every(r=>r&&
+    array(r.time,5)&&array(r.beds,9)&&array(r.partners,4)&&r.time.reduce((a,b)=>a+b,0)===t-d.start&&
+    [r.contacts,r.napped,r.ate,r.reached,r.from,r.climbed,r.away].every(count))
+}
+function place(o,a){
+  if(o?.type==='bed')return o.bed??3
+  return o?.type==='box'?4:o?.type==='fence'?5:o?.type==='step'?6:a.y<2?7:8
+}
+function noteDay(w,before,frame,snapshot){
+  if(!w.daybook||w.daybook.end!==w.tick-1)w.daybook=startDay(w.tick-1)
+  if(w.tick%dayTurns===0){
+    w.daybook=startDay(w.tick)
+    w.daybook.photos.push(frame||snapshot(w))
+    return
+  }
+  // One snapshot every two hours, plus the first nap away from the buyer.
+  if(w.tick%300===0)w.daybook.photos.push(frame||snapshot(w))
+  if(frame&&!w.daybook.nap&&w.actors[keeper].away&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
+  w.daybook.end=w.tick
+  for(const {a,wasSleeping,away,x,y} of before){
+    const row=w.daybook.people[a.id],k=a.act
+    const moved=!away&&!a.away&&(x!==a.x||y!==a.y)
+    const contacts=w.pairs.filter(p=>p.cat===a.id||p.man===a.id)
+    row.time[a.away?0:k===7?1:contacts.length?2:moved?3:4]++
+    if(a.away)row.away++
+    const o=w.items.find(item=>item.x===a.x&&item.y===a.y)
+    if(k===7&&!wasSleeping){
+      row.napped++
+      row.beds[place(o,a)]++
+    }
+    if(k===6&&w.items.some(f=>f.type==='food'&&Math.abs(a.x-f.x)+Math.abs(a.y-f.y)<=1))row.ate++
+    if(k===9)row.reached++
+    if(moved&&o?.type==='fence'&&!w.items.some(item=>item.x===x&&item.y===y&&item.type==='fence'))row.climbed++
+    for(const p of contacts){
+      if(!p.start)continue
+      row.contacts++
+      if(k!==7)row.partners[a.cat?p.man:p.cat]++
+      if(p.by.length===1&&p.by[0]===p.cat)row.from++
+    }
+  }
+}
+
+
 
 
 const W=11,H=8
@@ -769,7 +875,7 @@ const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time
 const gardenFormat=Object.freeze({format:'engawa-8',rules:5,rng:'split'})
 function create(seed=447){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,home:household(),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
@@ -1071,7 +1177,7 @@ function beforeTurn(w){
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
   const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
-  return {tick,branch,seed,serial,catch:total,home:clone(w.home),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
+  return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:clone(w.daybook||startDay(w.tick)),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
 function observation(w,frame=captureFrame(w)){
@@ -1124,7 +1230,7 @@ function step(w,control={},measure=null){
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0||e.k===15)||list[0]
-    return {a,c,list,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+    return {a,c,list,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
   for(const b of before){
@@ -1247,7 +1353,7 @@ function step(w,control={},measure=null){
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
   if(measure)measure(w,before,previous)
-  else recordOutcome(w,frame)
+  else{noteDay(w,before,frame,captureFrame);recordOutcome(w,frame)}
   return w
 }
 function edit(w,i,type,x,y){
@@ -1528,13 +1634,14 @@ function studyCSV(result){
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.5.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.5.1',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
       'v0.5',s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
+
 
 
 
@@ -1759,6 +1866,20 @@ function checkState(w,roster,keys){
     locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
   checkFrame(w,roster,keys,w.tick,true)
   checkHome(w)
+  if(w.daybook!==undefined){
+    const d=w.daybook
+    valid(dayOK(d,w.tick))
+    let last=d.start-1
+    for(const f of d.photos){
+      valid(integer(f.tick,last+1,w.tick)&&f.tick%300===0)
+      checkFrame(f,roster,keys,f.tick)
+      last=f.tick
+    }
+    if(d.nap!==null){
+      valid(integer(d.nap.tick,d.start,w.tick)&&d.nap.actors[keeper].away)
+      checkFrame(d.nap,roster,keys,d.nap.tick)
+    }
+  }
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
   valid(integer(w.branch))
@@ -2350,7 +2471,7 @@ function sleepPage(w){
   return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に田中さんが一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
 }
 function homePage(w,tab){
-  return homeHeader(w)+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+
+  return (tab?homeHeader(w):'')+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+
     '<div class="homeTabs"><button id="homeBeds" class="'+(tab?'':'on')+'">寝床の記録</button><button id="homeMoney" class="'+(tab?'on':'')+'">家計簿</button><button id="homeDiary">暮らしの日記　›</button></div>'+
     (tab?accountPage(w):sleepPage(w))
 }
@@ -2361,6 +2482,102 @@ function lifeEntries(w,reader){
     const row=reader<0?e:{...e,text:line.text,role:line.label}
     return entry(row,Infinity,true,true)
   }).join('')||'<div class="lifeNote">この視点の記録はまだありません。</div>'
+}
+
+
+
+
+
+
+
+const dayPlaces=[...bedNames.map(x=>x+'のベッド'),'緑のベッド','段ボール','塀の上','踏み台','縁側','庭の地面']
+const segmentNames=['外出','睡眠','ふれあい','移動','その他']
+const stat=(label,n,unit='回')=>'<div><span>'+label+'</span><b>'+nfmt(n)+'</b><small>'+unit+'</small></div>'
+function personTabs(w,id){
+  return '<div class="readers dayPeople" role="group" aria-label="暮らしを見比べる">'+w.actors.map(a=>
+    '<button data-day-person="'+a.id+'" aria-pressed="'+(id===a.id)+'">'+portrait(a)+a.name+'</button>').join('')+
+    '<button data-day-person="-1" aria-pressed="'+(id<0)+'">庭全体</button></div>'
+}
+function timelineFor(w){
+  const today=w.tick-w.tick%dayTurns
+  // Keep one observation time for all four panels. Only actual stored
+  // moments can be visited. No new counterfactual events are fabricated.
+  const points=new Map()
+  if(dayOK(w.daybook,w.tick)){
+    for(const f of w.daybook.photos)points.set(f.tick,f)
+    const nap=w.daybook.nap
+    if(nap)points.set(nap.tick,nap)
+  }
+  for(const p of Object.values(w.firsts))if(p.t>=today)points.set(p.t,p.frames[p.frames.length-1])
+  for(const e of [...w.naps,...w.homeLog])if(e.t>=today)points.set(e.t,e.frame)
+  points.set(w.tick,captureFrame(w))
+  return [...points.values()].sort((a,b)=>a.tick-b.tick)
+}
+function sampleTitle(f,id){
+  const a=f.actors[id]
+  if(a.away)return awayLabels[a.away]
+  const bed=f.items.find(o=>o.type==='bed'&&o.x===a.x&&o.y===a.y)
+  if(a.act===7)return (bed?dayPlaces[bed.bed??3]:a.y<2?'縁側':'庭')+'でお昼寝'
+  return labelOf(a)
+}
+function relativeStory(w,f,id){
+  const a=f.actors[id],o=f.senses[id]
+  const event=w.homeLog.find(e=>e.t===f.tick&&diaryLine(e,id).known)
+  if(event)return diaryLine(event,id).text
+  if(a.away)return '庭の様子はここからはわかりません。'
+  if(a.act===7)return a.cat?'目を閉じて、すやすや。':'ひと休みしています。'
+  if(o.seen.length)return '見えている相手　'+o.seen.map(n=>f.actors[n].name).join('、')
+  if(o.heard.length)return '足音が聞こえます。'
+  return '周りにほかの姿は見えません。'
+}
+function timeBar(w,r,day){
+  const total=w.tick-day.start
+  if(!total)return '<div class="startDay">ここから一日を記録します。夜まで進めても、途中で止められます。</div>'
+  const pieces=r.time.map((n,i)=>({n,i,p:Math.round(n/total*100)})).filter(s=>s.n>0)
+  const line=pieces.map(s=>'<i class="seg'+s.i+'" style="flex:'+s.n+'"></i>').join('')
+  const keys=pieces.map(s=>'<span><i class="seg'+s.i+'"></i>'+segmentNames[s.i]+' '+(s.p?s.p+'%':'1%未満')+'</span>').join('')
+  return '<div class="dayMeter" role="img" aria-label="行動に費やした手数の割合">'+line+'</div><div class="dayKeys">'+keys+'</div>'
+}
+function personalNote(w,r,a){
+  if(a.cat){
+    let rows=r.beds.map((n,i)=>({n,i})).filter(s=>s.n).sort((a,b)=>b.n-a.n)
+    const top=rows.slice(0,3).map(s=>dayPlaces[s.i]+' '+s.n+'回')
+    return '<b>眠った場所</b><span>'+(top.join('　')||'まだ眠っていません')+(rows.length>3?'　ほか':'')+'</span>'
+  }
+  if(a.id===keeper){
+    const seen=w.home.beds.map((b,i)=>bedNames[i]+' '+b.seen+'回')
+    return '<b>見かけた昼寝</b><span>'+(seen.length?seen.join('　')+'（累計）':'買ったベッドでの目撃はまだありません')+'</span>'
+  }
+  return '<b>ふれあった相手</b><span>'+w.actors.slice(0,2).map(a=>a.name+' '+r.partners[a.id]+'回').join('　')+
+    (r.contacts>r.partners[0]+r.partners[1]?'　相手不明 '+(r.contacts-r.partners[0]-r.partners[1])+'回':'')+'</span>'
+}
+function personDay(w,id,point){
+  const day=dayOK(w.daybook,w.tick)?w.daybook:startDay(w.tick)
+  const a=w.actors[id],r=day.people[id],stamp=clock(w.tick)
+  const times=timelineFor(w),index=times.findIndex(f=>f.tick===point)
+  const i=index<0?times.length-1:index,f=times[i],now=f.tick===w.tick
+  const memo=day.nap?{t:day.nap.tick}:w.homeLog.find(e=>e.type==='nest'&&e.frame.actors[keeper].away&&e.t>=w.tick-w.tick%dayTurns)
+  const when=clock(f.tick).time
+  const picture='<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
+    '<span class="dayTime">'+(now?'いま':'記録')+'　'+when+'　·　T '+nfmt(f.tick)+'</span>'+
+    '<strong>'+sampleTitle(f,id)+'</strong><div>'+relativeStory(w,f,id)+'</div>'+
+    '<div class="dayPaging"><button id="dayBack" aria-label="ひとつ前の場面" '+(!i?'disabled':'')+'>‹</button>'+
+    (memo&&now&&f.tick!==memo.t?'<button id="dayPick">'+clock(memo.t).time+' のひとコマ</button>':'<button id="dayPick" '+(now?'disabled':'')+'>いまに戻る</button>')+
+    '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
+  const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
+    id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
+    stat('手を伸ばした',r.reached)+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+  const tabCaption=id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
+  const first=clock(day.start)
+  const html=personTabs(w,id)+picture+
+    '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small></div>'+
+    '<div class="dayCounts">'+counts+'</div>'+
+    '<div class="dayDetail">'+personalNote(w,r,a)+'</div>'+timeBar(w,r,day)+
+    '<div class="dayEnd"><button id="dayDiary">'+a.name+'の日記</button>'+extra+
+      '<button class="primary" id="toNight">'+(nightAt(w.tick)-w.tick>1725?'明日の':'')+'夜まで進める</button></div>'
+  return {html,prev:times[Math.max(0,i-1)].tick,next:times[Math.min(times.length-1,i+1)].tick,
+    pick:memo&&now&&memo.t!==f.tick?memo.t:w.tick,at:f.tick}
 }
 
 
@@ -2459,6 +2676,7 @@ function studyFrame(row,reader,index){
 
 
 
+
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={zoom:false,manual:false,grid:false,ears:false,view:false,tool:''}
@@ -2521,7 +2739,11 @@ function draw(){
     a.act===7&&d?'夢の中で、第'+d.source+'ターンの「'+actionName(a,d.k)+'」を思い返しています。':
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。'+tactile:
     a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。'
-  $('profile').innerHTML='<div class="row person"><h2>'+a.name+'</h2><span class="tag">'+a.label+'</span></div>'+
+  $('chosenName').textContent=a.name
+  $('chosenTrait').textContent=a.label
+  $('life').setAttribute?.('aria-label',a.name+'の暮らし')
+  $('sharedBeds').disabled=m||!!ui.tool
+  $('detailsNow').innerHTML=
   '<div class="status">'+(m?'手動':!a.mind.learn?'学習を固定':a.mind.online!==false?'AI 学習中':a.mind.dream?'夢だけで学習':'学習を固定')+'　·　'+labelOf(a)+(level===2?'　塀の上':level===1?'　踏み台':a.crouch&&a.act!==8?'　しゃがみ中':'')+'</div>'+
   meter('空腹',a.h,'#da9a43')+meter('疲れ',a.f,'#8871a7')+meter(a.cat?'甘えたい':'触れたい',a.s,'#de806c')+meter('緊張',a.body.stress)+
   '<div class="numbers"><div><b>'+a.contacts+'</b><small>キャッチ</small></div><div><b>'+nfmt(a.nn.updates)+'</b><small>学習ターン</small></div><div><b>'+nfmt(a.nn.dreams)+'</b><small>夢の再学習</small></div></div><div class="brief">'+desc+'</div>'
@@ -2591,7 +2813,7 @@ function show(title,html){
   $('panel').scrollTop=0
 }
 function closePanel(resume=reopen){
-  stopStudy();stopFast()
+  stopStudy();stopFast();displayTurn=null
   reader=-1;changeReader=null
   stopClip();$('panel').close();setplay(resume)
 }
@@ -2636,6 +2858,11 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled)return
   const ds=b.dataset
   if(ds.agent!=null)select(+ds.agent)
+  if(ds.dayPerson!=null&&!ui.manual){
+    const id=+ds.dayPerson
+    if(id<0)openHome()
+    else{select(id);openDay(displayTurn)}
+  }
   if(ds.rate){
     rate=+ds.rate
     document.querySelectorAll('[data-rate]').forEach(t=>t.classList.toggle('on',t===b))
@@ -3073,11 +3300,27 @@ btn('compare',()=>compareGardens())
 btn('log',diary);btn('alllog',diary)
 let fastTimer=null
 function stopFast(){clearInterval(fastTimer);fastTimer=null}
+let displayTurn=null
+function openDay(t=null){
+  stopFast();reader=-1
+  const w=hist.w,person=active(),d=personDay(w,chosen,t)
+  displayTurn=d.at
+  show(person.name+'の暮らし',d.html)
+  btn('dayBack',()=>openDay(d.prev))
+  btn('dayForward',()=>openDay(d.next))
+  btn('dayPick',()=>openDay(d.pick))
+  btn('dayDiary',()=>{reader=chosen;diary()})
+  if(chosen===keeper){
+    btn('dayFinance',()=>openHome(1))
+    btn('toShop',()=>skipTo(true))
+  }
+  btn('toNight',()=>skipTo(false,()=>openDay()))
+}
 function openHome(tab=0){
   stopFast();reader=-1
-  show('田中さんの暮らし',homePage(hist.w,tab))
+  show(tab?'田中さんの家計簿':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
   btn('homeBeds',()=>openHome())
-  btn('homeMoney',()=>openHome(1))
+  btn('homeMoney',()=>{select(keeper);openHome(1)})
   btn('homeDiary',homeDiary)
   btn('toNight',()=>skipTo(false))
   btn('toShop',()=>skipTo(true))
@@ -3090,12 +3333,12 @@ function homeDiary(){
   btn('toHome',()=>openHome())
   btn('toDiary',diary)
 }
-function skipTo(shop){
+function skipTo(shop,finish=()=>openHome()){
   const w=hist.w,start=w.tick,end=shop?start+dayTurns:nightAt(start)
   reopen=false
   show(shop?'お店に着くまで':'夜の19:30まで','<div class="fast"><b id="skipClock"></b><progress id="skipMeter"></progress><p>１手ずつ、全員が行動して学習しています。</p><button id="stopFast">ここで止める</button></div>')
   const stop=()=>{
-    stopFast();previousFrame=null;draw();openHome()
+    stopFast();displayTurn=null;previousFrame=null;draw();finish()
   }
   btn('stopFast',stop)
   function run(){
@@ -3114,8 +3357,9 @@ function skipTo(shop){
   }
   fastTimer=setInterval(run,10)
 }
-btn('life',()=>openHome())
-btn('help',()=>show('遊び方','<h3>田中さんの留守に</h3><p>「暮らし」で夜まで進めると、仕事や買い物、寝床での昼寝をまとめて見られます。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('life',()=>openDay())
+btn('sharedBeds',()=>{displayTurn=null;openHome()})
+btn('help',()=>show('遊び方','<h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }

@@ -395,7 +395,7 @@ test('the pose book pauses the clock and both zoom controls preserve the current
  }
  cb();click('close')
  assert.equal(timers.size,1)
- assert.match($('profile').html,/クロ/)
+ assert.match($('chosenName').textContent,/クロ/)
  assert.equal($('tick').textContent,tick)
  click('play');click('log');dispatch({clip:'1-3'})
  const closeUp=$('frame').html
@@ -411,7 +411,7 @@ test('the pose book pauses the clock and both zoom controls preserve the current
 })
 test('home controls pause, cancel a fast run and hand the shop decision to the player before charging',async()=>{
  const {$,click,dispatch,cb,timers,downloads}=boot()
- click('life')
+ dispatch({agent:'2'});click('life')
  assert.equal(timers.size,0)
  click('toNight');cb();click('stopFast')
  assert.equal(timers.size,0)

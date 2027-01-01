@@ -443,3 +443,52 @@ dialog.wide{width:min(1000px,94vw)}
   .sleepStats{min-width:135px}.sleepStats b{display:block}
   .homeTabs button,.skipTime button{font-size:12px;padding:4px}
 }
+
+/* Personal life preview */
+.dayName{display:flex;align-items:center;gap:8px}
+#profile .person{margin:5px 0 3px;gap:3px}
+.dayName h2{font-size:18px;margin:0}
+.dayName .tag{padding:3px 6px;font-size:11px}
+#life{padding:6px 9px;display:inline-flex;align-items:center;gap:5px;font-size:13px}
+#life svg{color:#bb612b}
+.dayPhoto{display:grid;grid-template-columns:38% 1fr;align-items:center;background:#f4f0df;border-radius:14px;overflow:hidden;gap:16px}
+#content .dayShot .board{border-radius:0}
+.dayCaption{padding:8px 14px 8px 0;font-size:13px;color:#596258}
+.dayCaption strong{display:block;font-size:19px;color:var(--green);line-height:1.5}
+.dayTime{font-size:12px;letter-spacing:.04em;font-weight:650;color:#886437;font-variant-numeric:tabular-nums}
+.dayPaging{display:flex;align-items:center;gap:6px;margin-top:7px}
+.dayPaging button{padding:4px;color:#355f50;background:#fffef9;border-color:#dedac7;font-size:19px}
+#dayPick{flex:1;font-size:13px}
+.dayTitle,.dayDetail,.dayEnd,.dayKeys{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dayTitle{margin:14px 0 9px}
+.dayTitle b{color:#254f43;font-size:15px}
+.dayCounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dayCounts div{background:#edf3e7;padding:7px 10px;border-radius:10px;text-align:center;color:#355d50}
+.dayCounts div:nth-child(2){background:#f8eee0;color:#81552a}
+.dayCounts div:nth-child(3){background:#faebe6;color:#894d37}
+.dayCounts b{font-size:22px;margin-right:4px;line-height:1.3;font-variant-numeric:tabular-nums}
+.dayCounts span{display:block;font-size:12px;font-weight:550}
+.dayDetail{font-size:13px;padding:10px 3px 12px}
+.dayDetail b{white-space:nowrap;color:#47574d}
+.dayDetail span{text-align:right}
+.dayMeter{border-radius:10px;overflow:hidden;background:#ebeade;display:flex;width:100%;height:12px;gap:1px}
+.seg0{background:#cf7a4f}.seg1{background:#9380b6}.seg2{background:#dc8482}.seg3{background:#499583}.seg4{background:#cdc9b6}
+.dayKeys{justify-content:center;gap:5px 17px;flex-wrap:wrap;font-size:12px;color:#5b6762;margin:5px auto 0}
+.dayKeys i{width:9px;height:9px;display:inline-block;border-radius:3px;margin-right:5px}
+.dayEnd{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.dayEnd button{flex:1;padding-inline:6px;font-size:13px}
+.startDay{background:#f5f3e8;border-radius:10px;padding:8px;font-size:13px}
+@media(max-height:740px){
+ .dayPhoto{grid-template-columns:34% 1fr}
+ .dayTitle,.dayEnd{margin-top:7px}.dayEnd{padding-top:7px}
+ .dayCounts div{padding:4px 6px}.dayDetail{padding-block:6px}
+}
+@media(max-width:930px){#life{padding:5px 7px}.dayName{gap:4px}.dayName h2{font-size:16px}.dayName .tag{font-size:11px}}
+@media(max-width:565px){
+ .dayPhoto{grid-template-columns:36% 1fr;gap:9px}
+ .dayCaption{font-size:11px;padding-right:6px}.dayCaption strong{font-size:15px}
+ #dayPick,.dayTime{font-size:11px}
+ .dayCounts div{padding-inline:2px}.dayCounts b{font-size:17px}
+ .dayTitle,.dayDetail,.dayEnd{flex-wrap:wrap}.dayKeys{gap:5px 10px}
+ .dayEnd button{min-width:40%}.dayDetail span{text-align:left}
+}

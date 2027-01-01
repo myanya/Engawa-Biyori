@@ -1,3 +1,4 @@
+import {personDay,personTabs} from './daypanel.js'
 import {keeper,workWindow,lifeMenu,bedNames,footDue,dayTurns} from './life.js'
 import {pocket,nightAt,lifeEntries,homePage} from './homeview.js'
 import {drawPose,poseKeys,poseNames,artwork} from './poses.js'
@@ -69,7 +70,11 @@ function draw(){
     a.act===7&&d?'夢の中で、第'+d.source+'ターンの「'+actionName(a,d.k)+'」を思い返しています。':
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。'+tactile:
     a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。'
-  $('profile').innerHTML='<div class="row person"><h2>'+a.name+'</h2><span class="tag">'+a.label+'</span></div>'+
+  $('chosenName').textContent=a.name
+  $('chosenTrait').textContent=a.label
+  $('life').setAttribute?.('aria-label',a.name+'の暮らし')
+  $('sharedBeds').disabled=m||!!ui.tool
+  $('detailsNow').innerHTML=
   '<div class="status">'+(m?'手動':!a.mind.learn?'学習を固定':a.mind.online!==false?'AI 学習中':a.mind.dream?'夢だけで学習':'学習を固定')+'　·　'+labelOf(a)+(level===2?'　塀の上':level===1?'　踏み台':a.crouch&&a.act!==8?'　しゃがみ中':'')+'</div>'+
   meter('空腹',a.h,'#da9a43')+meter('疲れ',a.f,'#8871a7')+meter(a.cat?'甘えたい':'触れたい',a.s,'#de806c')+meter('緊張',a.body.stress)+
   '<div class="numbers"><div><b>'+a.contacts+'</b><small>キャッチ</small></div><div><b>'+nfmt(a.nn.updates)+'</b><small>学習ターン</small></div><div><b>'+nfmt(a.nn.dreams)+'</b><small>夢の再学習</small></div></div><div class="brief">'+desc+'</div>'
@@ -139,7 +144,7 @@ function show(title,html){
   $('panel').scrollTop=0
 }
 function closePanel(resume=reopen){
-  stopStudy();stopFast()
+  stopStudy();stopFast();displayTurn=null
   reader=-1;changeReader=null
   stopClip();$('panel').close();setplay(resume)
 }
@@ -184,6 +189,11 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled)return
   const ds=b.dataset
   if(ds.agent!=null)select(+ds.agent)
+  if(ds.dayPerson!=null&&!ui.manual){
+    const id=+ds.dayPerson
+    if(id<0)openHome()
+    else{select(id);openDay(displayTurn)}
+  }
   if(ds.rate){
     rate=+ds.rate
     document.querySelectorAll('[data-rate]').forEach(t=>t.classList.toggle('on',t===b))
@@ -621,11 +631,27 @@ btn('compare',()=>compareGardens())
 btn('log',diary);btn('alllog',diary)
 let fastTimer=null
 function stopFast(){clearInterval(fastTimer);fastTimer=null}
+let displayTurn=null
+function openDay(t=null){
+  stopFast();reader=-1
+  const w=hist.w,person=active(),d=personDay(w,chosen,t)
+  displayTurn=d.at
+  show(person.name+'の暮らし',d.html)
+  btn('dayBack',()=>openDay(d.prev))
+  btn('dayForward',()=>openDay(d.next))
+  btn('dayPick',()=>openDay(d.pick))
+  btn('dayDiary',()=>{reader=chosen;diary()})
+  if(chosen===keeper){
+    btn('dayFinance',()=>openHome(1))
+    btn('toShop',()=>skipTo(true))
+  }
+  btn('toNight',()=>skipTo(false,()=>openDay()))
+}
 function openHome(tab=0){
   stopFast();reader=-1
-  show('田中さんの暮らし',homePage(hist.w,tab))
+  show(tab?'田中さんの家計簿':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
   btn('homeBeds',()=>openHome())
-  btn('homeMoney',()=>openHome(1))
+  btn('homeMoney',()=>{select(keeper);openHome(1)})
   btn('homeDiary',homeDiary)
   btn('toNight',()=>skipTo(false))
   btn('toShop',()=>skipTo(true))
@@ -638,12 +664,12 @@ function homeDiary(){
   btn('toHome',()=>openHome())
   btn('toDiary',diary)
 }
-function skipTo(shop){
+function skipTo(shop,finish=()=>openHome()){
   const w=hist.w,start=w.tick,end=shop?start+dayTurns:nightAt(start)
   reopen=false
   show(shop?'お店に着くまで':'夜の19:30まで','<div class="fast"><b id="skipClock"></b><progress id="skipMeter"></progress><p>１手ずつ、全員が行動して学習しています。</p><button id="stopFast">ここで止める</button></div>')
   const stop=()=>{
-    stopFast();previousFrame=null;draw();openHome()
+    stopFast();displayTurn=null;previousFrame=null;draw();finish()
   }
   btn('stopFast',stop)
   function run(){
@@ -662,8 +688,9 @@ function skipTo(shop){
   }
   fastTimer=setInterval(run,10)
 }
-btn('life',()=>openHome())
-btn('help',()=>show('遊び方','<h3>田中さんの留守に</h3><p>「暮らし」で夜まで進めると、仕事や買い物、寝床での昼寝をまとめて見られます。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('life',()=>openDay())
+btn('sharedBeds',()=>{displayTurn=null;openHome()})
+btn('help',()=>show('遊び方','<h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }

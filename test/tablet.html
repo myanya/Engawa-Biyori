@@ -246,8 +246,8 @@ async function run(){
     for(let i=0;i<420&&one('#panel').open&&one('#stopFast');i++)await new Promise(resolve=>setTimeout(resolve,70))
     check(!one('#panel').open||!one('#stopFast'),'早送りの完了')
   }
-  click('#life')
-  rotate((w,h)=>targets('#homeDiary,#homeMoney,#homeBeds,#toShop,#toNight,#close',h))
+  click('[data-agent="2"]');click('#life')
+  rotate((w,h)=>targets('#dayFinance,#dayDiary,#toShop,#toNight,#close,[data-day-person],#dayPick',h))
   click('#toShop')
   await finishSkip()
   check(one('#map [data-outside="shop"]')&&one('[data-act="14"]'),'店頭で手動に交代')
@@ -258,6 +258,19 @@ async function run(){
   click('#file');click('#new')
   click('#life');click('#toNight')
   await finishSkip()
+  click('#dayPick')
+  for(const id of [1,2,3,0]){
+    click('[data-day-person="'+id+'"]')
+    check(one('.dayTime').textContent.includes('14:15')&&one('.dayTime').textContent.includes('939'),'同時刻')
+    check(one('#dtitle').textContent===one('#chosenName').textContent+'の暮らし','同じ個体')
+    if(id===1)check(one('.dayCaption').textContent.includes('いちごのベッド'),'ベッドのクロ')
+    if(id===2)check(one('.dayShot [data-outside="work"]')&&!one('.dayShot [data-who]'),'仕事中')
+    rotate((w,h)=>{
+      targets('#dayFinance,#dayDiary,#toShop,#toNight,#close,[data-day-person],#dayPick,#dayBack,#dayForward',h)
+      check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'個別の暮らしの横幅')
+    })
+  }
+  click('[data-day-person="-1"]')
   check(one('#clock').textContent==='19:30'&&one('.memoryLink'),'夜まで観察')
   rotate((w,h)=>{
     targets('#homeDiary,#homeMoney,#toShop,#toNight,.memoryLink,#close',h)

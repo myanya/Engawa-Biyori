@@ -52,7 +52,7 @@ function sleepPage(w){
   return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に田中さんが一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
 }
 export function homePage(w,tab){
-  return homeHeader(w)+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+
+  return (tab?homeHeader(w):'')+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+
     '<div class="homeTabs"><button id="homeBeds" class="'+(tab?'':'on')+'">寝床の記録</button><button id="homeMoney" class="'+(tab?'on':'')+'">家計簿</button><button id="homeDiary">暮らしの日記　›</button></div>'+
     (tab?accountPage(w):sleepPage(w))
 }

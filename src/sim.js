@@ -1,3 +1,4 @@
+import {startDay,noteDay} from './daybook.js'
 import {household,keeper,gate,workWindow,lifeInputs,lifeMenu,lifeStep,footDue,observeBeds,keepLife} from './life.js'
 import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
@@ -18,7 +19,7 @@ export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/144
 export const gardenFormat=Object.freeze({format:'engawa-8',rules:5,rng:'split'})
 export function create(seed=447){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,home:household(),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
@@ -320,7 +321,7 @@ function beforeTurn(w){
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
   const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
-  return {tick,branch,seed,serial,catch:total,home:clone(w.home),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
+  return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:clone(w.daybook||startDay(w.tick)),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
 export function observation(w,frame=captureFrame(w)){
@@ -373,7 +374,7 @@ export function step(w,control={},measure=null){
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0||e.k===15)||list[0]
-    return {a,c,list,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+    return {a,c,list,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
   for(const b of before){
@@ -496,7 +497,7 @@ export function step(w,control={},measure=null){
   }
   for(const a of people)update(w,a,samples[a.id],a.act===7)
   if(measure)measure(w,before,previous)
-  else recordOutcome(w,frame)
+  else{noteDay(w,before,frame,captureFrame);recordOutcome(w,frame)}
   return w
 }
 export function edit(w,i,type,x,y){

@@ -1,3 +1,4 @@
+import {dayOK} from './daybook.js'
 import {keeper,bedCost,initialCash,bedNames,dayTurns} from './life.js'
 import {FEATURE_COUNT} from './brain.js'
 import {W,H,types,actions,gardenFormat,create,pairKeys,leadIn,sense,compareTurns,savedScenes,levelAt,traceLife} from './sim.js'
@@ -221,6 +222,20 @@ function checkState(w,roster,keys){
     locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
   checkFrame(w,roster,keys,w.tick,true)
   checkHome(w)
+  if(w.daybook!==undefined){
+    const d=w.daybook
+    valid(dayOK(d,w.tick))
+    let last=d.start-1
+    for(const f of d.photos){
+      valid(integer(f.tick,last+1,w.tick)&&f.tick%300===0)
+      checkFrame(f,roster,keys,f.tick)
+      last=f.tick
+    }
+    if(d.nap!==null){
+      valid(integer(d.nap.tick,d.start,w.tick)&&d.nap.actors[keeper].away)
+      checkFrame(d.nap,roster,keys,d.nap.tick)
+    }
+  }
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
   valid(integer(w.branch))
