@@ -117,6 +117,12 @@ select,.saveas input{font-size:16px}
 .triangle{font-size:15px;color:var(--green)}
 .keepsake.empty{background:#f5f6ef;border:1px dashed #d8dccc;font-weight:400}
 .empty .faces{opacity:.48}
+#content #toDiary{flex:0 0 auto}
+#allMoments{width:100%;margin-top:10px;background:#e6f0e6;border-color:#bdd3c5;color:var(--green)}
+#allMoments:hover{background:#dcebdd}
+.moment{display:grid;align-items:center;grid-template-columns:62px 1fr 1.25fr 16px;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #e4e5d9;border-radius:0;padding:11px 4px}
+.moment small{display:block;font-variant-numeric:tabular-nums;font-weight:400}
+.momentTitle{font-size:13px;font-weight:500;color:var(--green)}
 .diarytools{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 #frame{margin:10px auto;max-width:min(100%,max(290px,calc(138vh - 480px)))}
 .clip .row{gap:6px}
@@ -161,6 +167,10 @@ select,.saveas input{font-size:16px}
 @media(max-width:660px){
  #controls{order:-1;border:none;margin-top:10px;padding:0}
  .album{grid-template-columns:1fr;gap:6px}
+ .moment{grid-template-columns:60px 1fr 16px;gap:3px 8px}
+ .moment .faces,.moment .triangle{grid-row:1/3}
+ .moment .triangle{grid-column:3}
+ .momentTitle{grid-column:2}
  .keepsake{padding:6px 10px;min-height:58px}
  #agenttabs button{flex-direction:column}
  .brand{font-size:19px}

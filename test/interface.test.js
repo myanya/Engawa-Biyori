@@ -105,3 +105,32 @@ test('offline bundle: save as, rejected file, reload, clip playback, cancellatio
  assert.match($('content').html,/記録なし/)
  assert.ok(!$('content').html.includes('data-clip='))
 })
+test('expired diary rows, the album and a reloaded save all use the correct read-only scenes',async()=>{
+ const {$,click,cb,timers,downloads,dispatch}=boot()
+ dispatch({rate:'16'})
+ for(let i=0;i<112;i++)cb()
+ click('play');click('log')
+ for(const [n,t] of [[10,42],[16,56],[23,79]]){
+  const tag=$('content').html.match(new RegExp('<button [^>]*data-event="'+n+'"[^>]*>'))[0]
+  assert.ok(!tag.includes('disabled'))
+  $('panel').scrollTop=880
+  dispatch({event:String(n)})
+  assert.doesNotMatch($('content').html,/id="branch"/)
+  for(let i=0;i<8;i++)cb()
+  assert.ok($('point').textContent.endsWith('T '+t))
+  click('back');assert.equal($('panel').scrollTop,880)
+ }
+ assert.equal(timers.size,0)
+ click('close');click('file')
+ $('savename').value='思い出';click('export')
+ $('upload').files=[downloads[0].blob]
+ await $('upload').onchange()
+ click('log');click('allMoments')
+ assert.equal($('content').html.match(/data-moment=/g).length,14)
+ dispatch({moment:'2'});assert.match($('dtitle').textContent,/ミケから/)
+ for(let i=0;i<8;i++)cb()
+ assert.match($('point').textContent,/56$/)
+ click('back');click('toDiary');click('close')
+ assert.match($('tick').textContent,/448/)
+ assert.equal(timers.size,0)
+})

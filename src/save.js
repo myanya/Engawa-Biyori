@@ -69,9 +69,44 @@ function migrateFirst(w,key){
   const by=e?(e.text.includes('同時に')?[cat,man]:[e.text.startsWith('初めて、'+w.actors[cat].name)?cat:man]):[]
   return {cat,man,by,t:e?.t??null,frames:[],legacy:true}
 }
+function checkScene(p,w,roster,keys){
+  valid(integer(p.t,1,w.tick)&&list(p.frames,2,leadIn+1))
+  p.frames.forEach((f,i)=>checkFrame(f,roster,keys,p.t+1-p.frames.length+i))
+  valid(p.frames[p.frames.length-1].pairs.some(o=>pairOf(o)===pairOf(p)))
+}
+function directionOf(p){
+  valid(initiators(p))
+  return directions[p.by.length===2?2:p.by[0]===p.cat?0:1]
+}
+function checkMoments(w,roster,keys){
+  // The first approach is already in firsts. Up to two more directions and
+  // one bodily change per participant can be recorded for each pair.
+  valid(list(w.moments,0,keys.length*4))
+  const seen=new Set(),turns=new Set()
+  function claim(id){valid(!seen.has(id));seen.add(id)}
+  for(const [key,p] of Object.entries(w.firsts)){
+    if(p.t!==null)claim(directionOf(p)+key)
+  }
+  for(const p of w.moments){
+    const key=pairOf(p),first=w.firsts[key]
+    valid(integer(p.cat,0,1)&&integer(p.man,2,3)&&first&&integer(p.t,first.t??1,w.tick))
+    checkScene(p,w,roster,keys)
+    if(p.kind==='touch'){
+      const q=directionOf(p)+key
+      valid(w.counts[q]>0&&p.t!==first.t)
+      claim(q)
+      const when=key+'@'+p.t
+      valid(!turns.has(when));turns.add(when)
+    }else{
+      valid(p.kind==='body'&&(p.subject===p.cat||p.subject===p.man))
+      claim('body'+p.subject+'-'+key)
+    }
+  }
+}
 function checkAlbum(w,roster,keys){
   const legacy=w.format==='engawa-1'
   if(legacy){w.firsts={};w.trail=[]}
+  if(w.format!=='engawa-3')w.moments=[]
   valid(record(w.firsts)&&Object.keys(w.firsts).every(k=>keys.includes(k)))
   valid(list(w.trail,0,leadIn))
   w.trail.forEach((f,i)=>checkFrame(f,roster,keys,w.tick-w.trail.length+i))
@@ -85,19 +120,16 @@ function checkAlbum(w,roster,keys){
     if(legacy&&count)w.firsts[key]=migrateFirst(w,key)
     if(!count){valid(!Object.prototype.hasOwnProperty.call(w.firsts,key));continue}
     const p=w.firsts[key]
-    valid(record(p)&&pairOf(p)===key&&actorID(p.cat)&&actorID(p.man))
+    valid(record(p)&&p.kind===undefined&&pairOf(p)===key&&actorID(p.cat)&&actorID(p.man))
     if(p.legacy===true){
       valid(list(p.frames,0))
       if(p.t===null){valid(list(p.by,0));continue}
-    }else{
-      valid(list(p.frames,2,leadIn+1))
-      p.frames.forEach((f,i)=>checkFrame(f,roster,keys,p.t+1-p.frames.length+i))
-      valid(p.frames[p.frames.length-1].pairs.some(o=>pairOf(o)===key))
-    }
-    valid(integer(p.t,1,w.tick)&&initiators(p)&&counts[p.by.length===2?2:p.by[0]===p.cat?0:1]>0)
+    }else checkScene(p,w,roster,keys)
+    valid(integer(p.t,1,w.tick)&&w.counts[directionOf(p)+key]>0)
   }
   valid(w.catch===total)
-  w.format='engawa-2'
+  checkMoments(w,roster,keys)
+  w.format='engawa-3'
 }
 export function loadWorld(text){
   const w=JSON.parse(text,(k,v)=>{
@@ -106,7 +138,7 @@ export function loadWorld(text){
     if(typeof v==='number')valid(Number.isFinite(v))
     return v
   })
-  valid(['engawa-1','engawa-2'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
+  valid(['engawa-1','engawa-2','engawa-3'].includes(w.format)&&integer(w.tick)&&integer(w.seed,0,4294967295))
   const roster=create().actors,keys=pairKeys(roster)
   checkFrame(w,roster,keys,w.tick)
   w.actors.forEach(a=>checkActor(a,w.tick))

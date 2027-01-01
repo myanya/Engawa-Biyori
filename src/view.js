@@ -91,7 +91,9 @@ export function meter(title,v,color='#428474'){
   return '<div class="meter"><span>'+title+'</span><div class="track"><div style="background:'+color+';width:'+percent+'%"></div></div><span>'+percent+'%</span></div>'
 }
 const evtName={start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
-export function entry(e,earliest){
-  const date=clock(e.t)
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(e.t<earliest?'disabled':'')+'><time>'+date.day+'日 '+date.time+'</time><em>'+evtName[e.type]+'</em><span>'+e.text+'</span><span>'+(e.t<earliest?'':'›')+'</span></button>'
+export function entry(e,earliest,saved=false){
+  const date=clock(e.t),expired=e.t<earliest,disabled=expired&&!saved
+  const mark=disabled?'':expired?'<span class="triangle">▶</span>':'›'
+  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(disabled?'disabled':expired?'title="保存した場面を再生"':'')+
+    '><time>'+date.day+'日 '+date.time+'</time><em>'+evtName[e.type]+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }

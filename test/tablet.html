@@ -76,6 +76,24 @@ function run(){
   check(one('#distance').textContent.includes('瞬間'),'最終コマ')
   click('#back');click('#close')
   check(time()===then&&one('#play').textContent.includes('再生'),'日記から停止状態に復帰')
+  // A direction-specific first and the pair's first both outlive the rewind window.
+  for(let i=130;i<450;i++)click('#step')
+  click('#log')
+  for(const [id,t] of [[10,42],[16,56],[23,79]]){
+    const sel='[data-event="'+id+'"]'
+    check(!one(sel).disabled,'期限後の再生ボタン')
+    click(sel)
+    check(one('#toggleClip')&&!one('#branch'),'再生専用')
+    click('#toggleClip')
+    for(let i=0;i<8;i++)click('#next')
+    check(one('#point').textContent.endsWith('T '+t),'場面の対応')
+    click('#back')
+  }
+  click('#allMoments')
+  check(d.querySelectorAll('[data-moment]').length===14,'大切な場面一覧')
+  click('[data-moment="2"]')
+  rotate((w,h)=>targets('#prev,#toggleClip,#next,#back,#close',h))
+  click('#back');click('#toDiary');click('#close')
   return 'PASS　'+sizes.length+'画面サイズで確認'
 }
 frame.onload=()=>{

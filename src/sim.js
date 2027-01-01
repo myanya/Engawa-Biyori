@@ -9,7 +9,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 export function create(seed=447){
-  const w={format:'engawa-2',firsts:{},trail:[],seed:seed>>>0,tick:0,items:[
+  const w={format:'engawa-3',firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
@@ -127,11 +127,41 @@ function captureFrame(w){
     pairs:w.pairs.map(({cat,man})=>({cat,man}))
   }
 }
+// Each pair has three possible first approaches and up to two habituations.
+// These small visual records live with their world, outside the rolling log.
+function pendingMoments(w){
+  if(Object.keys(w.counts).length<3*pairKeys(w.actors).length)return true
+  return w.actors.some(a=>w.actors.some(b=>a.cat!==b.cat&&a.body.base+a.body.habit[b.id]<.5))
+}
+export function savedScenes(w){
+  return [...Object.values(w.firsts).filter(p=>p.frames.length),...w.moments].sort((a,b)=>a.t-b.t)
+}
+export function sceneForEvent(w,e){
+  if(!e||!['touch','body'].includes(e.type))return
+  const [a,b]=e.ids,cat=Math.min(a,b),man=Math.max(a,b)
+  const first=w.firsts[cat+'-'+man]
+  if(e.type==='touch'&&first?.frames.length&&first.t===e.t)return first
+  return w.moments.find(p=>p.t===e.t&&p.cat===cat&&p.man===man&&p.kind===e.type&&
+    (p.kind!=='body'||p.subject===a))
+}
+function storeMoments(w,events){
+  if(!events.length)return
+  // Simultaneous events use the same immutable view of the resolved turn.
+  const frames=[...w.trail,captureFrame(w)]
+  for(const event of events){
+    const key=event.cat+'-'+event.man
+    if(event.kind==='touch'&&!w.firsts[key]){
+      const {cat,man,by}=event
+      w.firsts[key]={cat,man,by,t:w.tick,frames}
+    }else w.moments.push({...event,t:w.tick,frames})
+  }
+  if(!pendingMoments(w))w.trail=[]
+}
 // State transitions are simultaneous. No observer can inspect another agent's planned action.
 export function step(w,control={}){
   const people=w.actors
-  const recording=pairKeys(people).some(key=>!w.firsts[key])
-  if(recording){
+  const moments=[]
+  if(pendingMoments(w)){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
   }
@@ -161,6 +191,7 @@ export function step(w,control={}){
     A.contacts++;B.contacts++;w.catch++
     const who=by.length===2?'同時に':(by[0]===cat?'猫から':'人から')
     const q=who+key,first=!w.counts[q]
+    if(first)moments.push({kind:'touch',cat,man,by:[...by]})
     w.counts[q]=(w.counts[q]||0)+1
     by.forEach(i=>people[i].init++)
     let msg=by.length===2?A.name+'と'+B.name+'が同時に触れ合った。':by[0]===cat?
@@ -169,14 +200,6 @@ export function step(w,control={}){
       note(w,'touch',(first?'初めて、':'')+msg,[cat,man])
   }
   w.pairs=pairs
-  if(recording){
-    for(const {key,cat,man,by,start} of pairs){
-      if(start&&!w.firsts[key]){
-        w.firsts[key]={cat,man,by:[...by],t:w.tick,frames:[...w.trail,captureFrame(w)]}
-      }
-    }
-    if(pairKeys(people).every(key=>w.firsts[key]))w.trail=[]
-  }
   let samples=[]
   for(const b of before){
     const {a,c,goal}=b,k=c.k
@@ -201,8 +224,10 @@ export function step(w,control={}){
       if(a.body.adapt){
         const old=a.body.habit[peer]
         a.body.habit[peer]=clamp(old+.055*(1-a.body.base-old),0,1-a.body.base)
-        if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5)
+        if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5){
+          moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id})
           note(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
+        }
       }
     }
     const tendency=progress(b,a,goal.food)*b.h*.28+progress(b,a,goal.bed)*b.f*.17+
@@ -219,6 +244,7 @@ export function step(w,control={}){
     if(ate&&b.h>.38)note(w,'food',a.name+'がごはんを食べた。',[a.id])
     if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))note(w,'hide',a.name+'が段ボールに入った。',[a.id])
   }
+  storeMoments(w,moments)
   // Observe the resulting state before updating any network.
   for(const a of people){
     const obs=sense(w,a);remember(w,a,obs)
