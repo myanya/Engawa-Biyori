@@ -87,12 +87,13 @@ export function personDay(w,id,point){
     (w.home.tier?stat('財布',w.home.sato.money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
   const extra=w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
+  const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
   const first=clock(day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small></div>'+
     '<div class="dayCounts">'+counts+'</div>'+
     '<div class="dayDetail">'+personalNote(w,r,a)+'</div>'+timeBar(w,r,day)+
-    '<div class="dayEnd"><button id="dayDiary">'+a.name+'の日記</button>'+extra+
+    '<div class="dayEnd"><button id="dayDiary">'+a.name+'の日記</button>'+extra+rhythm+
       '<button class="primary" id="toNight">'+(nightAt(w.tick)-w.tick>1725?'明日の':'')+'夜まで進める</button></div>'
   return {html,prev:times[Math.max(0,i-1)].tick,next:times[Math.min(times.length-1,i+1)].tick,
     pick:memo&&now&&memo.t!==f.tick?memo.t:w.tick,at:f.tick}

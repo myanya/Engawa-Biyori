@@ -476,7 +476,7 @@ dialog.wide{width:min(1000px,94vw)}
 .dayKeys{justify-content:center;gap:5px 17px;flex-wrap:wrap;font-size:12px;color:#5b6762;margin:5px auto 0}
 .dayKeys i{width:9px;height:9px;display:inline-block;border-radius:3px;margin-right:5px}
 .dayEnd{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
-.dayEnd button{flex:1;padding-inline:6px;font-size:13px}
+.dayEnd button{flex:auto;padding-inline:6px;font-size:13px}
 .startDay{background:#f5f3e8;border-radius:10px;padding:8px;font-size:13px}
 @media(max-height:740px){
  .dayPhoto{grid-template-columns:34% 1fr}
@@ -506,3 +506,14 @@ dialog.wide{width:min(1000px,94vw)}
 .taste b,.taste span,.taste progress{display:block}
 .taste progress{width:100%;height:10px;accent-color:#cd8250}
 @media(max-width:520px){.rangeGrid{display:block}.snapRow{grid-template-columns:repeat(3,1fr)}}
+.routine{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.routine th:first-child{width:16%}
+.routine th:last-child{width:29%}
+.routine td,.routine th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.routine td small{display:block;font-size:12px}
+.thisBand{background:#f8f1dc}
+.placesBar{display:flex;height:9px;background:#efe9da;border-radius:6px;overflow:hidden}
+.zone0{background:#be7542}.zone1{background:#699651}.zone2{background:#4c999b}.zone3{background:#ce7081}.zone4{background:#8f7aae}
+.zoneKey{margin:15px 0 8px}
+#routine,#relations{color:var(--green);background:#edf4e7}
+@media(max-width:560px){.routine td,.routine th{padding:3px}.routine,.routine td small{font-size:11px}.routine th:first-child{width:19%}}

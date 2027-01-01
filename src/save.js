@@ -1,3 +1,4 @@
+import {routineValid} from './routines.js'
 import {stages,hobbyCost,dailyCost} from './town.js'
 import {dayOK} from './daybook.js'
 import {keeper,bedCost,initialCash,bedNames,dayTurns} from './life.js'
@@ -197,6 +198,7 @@ function checkHome(w){
   const h=w.home,a=w.actors[keeper]
   valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
   valid(integer(h.tier,0,stages.length-1))
+  valid(list(h.rhythms,4)&&h.rhythms.every(r=>routineValid(r,w.tick)))
   valid(list(h.ranges,2))
   for(const r of h.ranges){
     valid(integer(r.nest,0,87)&&list(r.visits,88)&&r.visits.every(n=>integer(n,0,w.tick)))
