@@ -30,8 +30,8 @@ function makeSample(live,config,seed){
   if(config.source==='fresh')return create(seed)
   // Only copy the causal state. No historical footage or other branch is
   // needed, and random draws after the split use the specified trial seed.
-  const {traces,tick,items,actors,pairs,counts,branch,catch:total}=live
-  return {...clone({traces,tick,items,actors,pairs,counts,branch}),catch:total,seed,
+  const {traces,tick,items,actors,pairs,counts,branch,home,foot,catch:total}=live
+  return {...clone({traces,tick,items,actors,pairs,counts,branch,home,foot}),catch:total,seed,
     serial:0,events:[],naps:[],misses:[]}
 }
 function emptyStats(){
@@ -134,10 +134,10 @@ export function studyCSV(result){
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.4.2',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.5.0',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      'v0.4',s.reaches,s.misses,s.dodges,s.withdrawals])
+      'v0.5',s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }

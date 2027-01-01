@@ -47,13 +47,13 @@ test('3,600 turns, full diary rollover, JSON and repeated viewing leave the worl
   assert.deepEqual(w.naps.map(e=>e.t),[2,16])
   assert.ok(!w.naps[1].frame.senses[2].seen.includes(0))
   assert.ok(w.naps[1].frame.senses[1].seen.includes(0))
-  assert.equal(w.trail.length,8)
+  assert.equal(w.trail.length,0) // All twelve first approaches recorded.
   assert.deepEqual(Object.values(w.firsts).map(p=>p.t),[8,99,112,200])
   assert.deepEqual(w.firsts['1-2'].by,[1])
   const scenes=savedScenes(w)
-  assert.equal(scenes.length,13)
+  assert.equal(scenes.length,14)
   assert.equal(scenes.filter(p=>p.kind==='body').length,2)
-  assert.equal(scenes.filter(p=>p.kind==='touch').length,7)
+  assert.equal(scenes.filter(p=>p.kind==='touch').length,8)
   assert.deepEqual(entries.sort((a,b)=>a.n-b.n).map(e=>sceneForEvent(w,e)),scenes)
   assert.ok(w.events.every(e=>!sceneForEvent(w,e)))
   for(let i=0;i<2;i++)for(const p of scenes){
@@ -112,7 +112,7 @@ test('invalid and incomplete saves, inconsistent clips or damaged networks fail 
   const w=pair()
   step(w,{...wait,0:5})
   for(const mutate of [
-    v=>v.format='engawa-8',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
+    v=>v.format='engawa-7',v=>delete v.trail,v=>delete v.moments,v=>v.actors[0].x=11,
     v=>v.actors[1].nn.world.a[0].pop(),v=>v.actors[2].nn.buffer[0].after=[],
     v=>v.events[0].text='<script>',v=>v.events[0].ids=[23],v=>v.firsts={},
     v=>v.firsts['0-2'].by=[1],v=>v.firsts['0-2'].frames[1].tick=2,

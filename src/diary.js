@@ -1,3 +1,4 @@
+import {bedNames,awayLabels} from './life.js'
 // Journal projections are read-only. Only the town may use the global narrative.
 export function momentEvent(p){
   if(p.kind==='miss')return p.event
@@ -33,6 +34,18 @@ export function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(mine){
+    if(e.type==='depart')return self('そろそろ仕事へ。行ってきます。')
+    if(e.type==='wage')return self('今日の仕事がひとつ終わった。猫用品を見ていこう。')
+    if(e.type==='buy')return self('「'+bedNames[e.bed]+'」のベッドを買った。3,980円。使ってくれるかな。')
+    if(e.type==='return')return self('ただいま。庭に戻った。')
+    if(e.type==='skip')return self('庭にいるうちに、仕事の時間を過ぎてしまった。')
+    if(e.type==='foot')return self(f.foot?'門の前まで戻ってきた。':'足音を立てないように、そっと帰った。')
+    if(e.type==='nest')return self(bedNames[e.bed]+'のベッドで丸くなって、すやすや。')
+    if(e.type==='spotted')return self(bedNames[e.bed]+'のベッドで'+f.actors[e.ids[1]].name+'が寝てる！')
+  }
+  if(me.away)return outcome('unseen','外出中',awayLabels[me.away]+'。庭の様子はわからない。')
+  if(e.type==='foot'&&obs.heard.some(h=>h.gate))return outcome('heard','音','門のほうから、こつこつ。まだ姿は見えない。')
   if(e.type==='body'){
     if(!mine)return outcome('private','記述なし','この出来事についての日記はない。')
     const other=obs.seen.includes(e.ids[1])?f.actors[e.ids[1]].name+'との':''
@@ -57,6 +70,8 @@ export function diaryLine(e,id){
   if(e.type==='hide'&&mine)return self('段ボールに、すっぽり。')
   if(me.act===7)return outcome('unseen','睡眠中','このときは眠っていた。')
   if(e.ids.length&&e.ids.every(other=>obs.seen.includes(other))){
+    if(e.type==='return')return saw(a.name+'が庭に入ってきた。')
+    if(e.type==='nest')return saw(a.name+'が'+bedNames[e.bed]+'のベッドで眠り始めた。')
     if(e.type==='height'||e.type==='gesture')return saw(e.text)
     if(e.type==='sleep')return saw(a.name+'が'+sleepPlace(f,a)+'で眠り始めた。')
     if(e.type==='food')return saw(a.name+'がごはんを食べていた。')
@@ -79,6 +94,7 @@ function bearing(h){
 }
 export function clues(f,id){
   const obs=f.senses[id]
+  if(f.actors[id].away)return awayLabels[f.actors[id].away]+'　／　庭は視界の外'
   const names=obs.seen.map(i=>f.actors[i].name)
   const sounds=[...new Set(obs.heard.map(bearing))]
   const last=obs.memory.slice().sort((a,b)=>b.t-a.t)[0]

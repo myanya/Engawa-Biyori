@@ -16,7 +16,7 @@ function check(condition,message){
 }
 async function run(){
   const d=frame.contentDocument
-  const one=s=>d.querySelector(s),click=s=>one(s).click(),box=b=>b.getBoundingClientRect()
+  const one=s=>d.querySelector(s),click=s=>{check(one(s),'見つからない '+s);one(s).click()},box=b=>b.getBoundingClientRect()
   const time=()=>one('#tick').textContent
   function rotate(fn){
     for(const [width,height] of sizes){
@@ -47,7 +47,7 @@ async function run(){
   click('[data-agent="1"]')
   const initial=time()
   rotate((w,h)=>{
-    targets('#manual,#log,#file,#study,#play,#poses,#zoom,[data-agent]',h)
+    targets('#manual,#log,#file,#life,#study,#play,#poses,#zoom,[data-agent]',h)
     check(time()===initial&&one('#play').textContent.includes('再生'),'停止状態')
   })
   click('#poses')
@@ -240,6 +240,45 @@ async function run(){
   click('#keepTrial');click('#compare')
   click('#returnSource')
   check(time()===sourceTime&&one('#play').textContent.includes('再生'),'元の庭を保持')
+  // The shop pauses before the decision, then an uninterrupted fresh
+  // evening must preserve both the sleep and the buyer's distinct view.
+  const finishSkip=async()=>{
+    for(let i=0;i<420&&one('#panel').open&&one('#stopFast');i++)await new Promise(resolve=>setTimeout(resolve,70))
+    check(!one('#panel').open||!one('#stopFast'),'早送りの完了')
+  }
+  click('#life')
+  rotate((w,h)=>targets('#homeDiary,#homeMoney,#homeBeds,#toShop,#toNight,#close',h))
+  click('#toShop')
+  await finishSkip()
+  check(one('#map [data-outside="shop"]')&&one('[data-act="14"]'),'店頭で手動に交代')
+  rotate((w,h)=>targets('#manual,[data-act]',h))
+  click('[data-act="15"]')
+  check(one('#map [data-outside="road"]'),'買わずに帰る')
+  click('#manual');click('#play')
+  click('#file');click('#new')
+  click('#life');click('#toNight')
+  await finishSkip()
+  check(one('#clock').textContent==='19:30'&&one('.memoryLink'),'夜まで観察')
+  rotate((w,h)=>{
+    targets('#homeDiary,#homeMoney,#toShop,#toNight,.memoryLink,#close',h)
+    check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'暮らしの横幅')
+  })
+  click('.memoryLink')
+  check(one('#point').textContent.endsWith('T 939')&&one('#frame [data-bed="0"]'),'留守中の昼寝')
+  click('[data-reader="2"]')
+  check(one('#frame [data-outside="work"]')&&!one('#frame [data-who]'),'仕事先から庭は見えない')
+  click('[data-reader="1"]')
+  check(!one('#frame [data-outside]')&&one('#role').textContent==='体験','寝ているクロの視点')
+  click('#back');click('#homeMoney')
+  check(one('.ledger').textContent.includes('11,470円'),'残高')
+  click('#homeDiary');click('.event.foot')
+  check(one('#point').textContent.endsWith('T 610'),'帰宅前の足音')
+  click('#whatIf')
+  check(one('#condition').value==='quiet','足音がなかったら')
+  click('#startTrial')
+  check(one('#sourceMap').textContent.includes('こつこつ')&&!one('#trialMap').textContent.includes('こつこつ'),'足音だけを切り替えた比較')
+  click('#returnSource')
+  check(one('#clock').textContent==='19:30','元の夜を保持')
   return 'PASS　'+sizes.length+'画面サイズで確認'
 }
 frame.onload=async()=>{

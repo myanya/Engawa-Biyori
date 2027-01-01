@@ -1,3 +1,4 @@
+import {keeper,awayLabels,bedNames} from './life.js'
 import {drawPose,stage,poseNames} from './poses.js'
 import {W,H,sense,visible,actionName,clock,levelAt} from './sim.js'
 export const center=(x,y)=>[238+x*106,[233,331,454,537,620,703,786,869][y]]
@@ -19,7 +20,7 @@ const props={
  rock:'<path d="M-33 -39h66L22 0h-44Z" fill="#d87e4c"/><path d="M-39 -50H39V-33H-39Z" fill="#efaa63"/><path d="M0 -48Q-53 -32 -45 -77Q-22 -78 -12 -66Q-20 -108 6 -102Q18 -99 14 -72Q29 -96 49 -79Q49 -53 9 -49Z" fill="#539054"/><path stroke="#abd56c" d="M-14 -58l-17 -10M2 -56l1 -32M13 -58l19 -16"/>',
  box:'<path d="M-49 -62h98V0h-98Z" fill="#c28747"/><path d="M-49 -62H49L39 -34H-39Z" fill="#704832"/><path d="M-50 -34H50V3H-50Z" fill="#e1a960"/><path d="M-52 -35L-64 -7H-10L0 -35L10 -7H65L51 -35Z" fill="#ffcd85"/>'
 }
-export const labelOf=a=>a.act===10&&!a.gesture?'立ち上がる':a.act===7?'お昼寝中':a.hand!=null&&a.act===0?'手を伸ばして待つ':
+export const labelOf=a=>a.away?awayLabels[a.away]:a.act===17?'帰宅したところ':a.act===10&&!a.gesture?'立ち上がる':a.act===7?'お昼寝中':a.hand!=null&&a.act===0?'手を伸ばして待つ':
   a.gesture?.result==='miss'?'届かなかった':a.gesture?.result==='avoid'?'かわされた':actionName(a,a.act)
 // Fit the visible participants and the outside edges of both heart labels.
 // The world is never recentered on a hidden partner, even on a saved turn.
@@ -51,12 +52,29 @@ function nameBadge(a,x,y,active){
   const width=a.cat?90:130
   return '<g pointer-events="none" transform="translate('+x+' '+y+')"><rect x="'+(-width/2)+'" width="'+width+'" height="38" rx="15" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="27" font-family="sans-serif" font-weight="bold" font-size="25" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
 }
+export function cushion(i){
+  const [rim,light,shade]=[['#e57f79','#ffb9a3','#bd585c'],['#719bcc','#badffc','#4c70a3'],['#ed9e49','#ffcf85','#c6793c']][i]
+  return '<g data-bed="'+i+'" stroke="#633f39" stroke-width="4"><title>'+bedNames[i]+'のベッド</title>'+
+    '<ellipse cy="-16" rx="56" ry="27" fill="'+shade+'"/><ellipse cy="-28" rx="57" ry="29" fill="'+light+'"/>'+
+    '<ellipse cy="-26" rx="41" ry="18" stroke="'+rim+'" stroke-width="6" fill="#fff2d7"/>'+
+    '<path fill="'+rim+'" d="M-54-23Q0 9 54-23L50-5Q0 26 -50-5Z"/>'+
+    '<use href="#paw" x="-10" y="-10" width="20" height="20" color="#fff9e8" stroke="none"/></g>'
+}
+export function awayArt(a,attrs='class="board"'){
+  const x=a.away==='shop'||a.bag?774:6,y=a.away==='road'?516:4
+  return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>田中さん　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
+}
+function inset(a){
+  return '<g data-who="2" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
+    awayArt(a,'width="336" height="224"')+'<text text-anchor="middle" font-size="29" font-weight="bold" x="168" y="264" fill="#214940">田中さん ・ '+awayLabels[a.away]+'</text></g>'
+}
 export function scene(w,chosen,ui={}){
   const pov=ui.recorded
   const base=w.actors[chosen],me=pov?{...base,mind:{vision:pov.vision}}:base
+  if(me.away&&(ui.manual||ui.zoom))return awayArt(me)
   const obs=pov?{odor:pov.odor,seen:pov.seen.map(i=>w.actors[i]),heard:pov.heard,smell:pov.smell.map(i=>w.items[i])}:
     ui.manual||ui.ears?sense(w,me):null
-  const camera=ui.manual?[me,...obs.seen]:w.actors
+  const camera=ui.manual?[me,...obs.seen]:w.actors.filter(a=>!a.away)
   const inSight=o=>pov&&me.act===7?o.x===me.x&&o.y===me.y:visible(w,me,o)
   let out=''
   const time=(480+w.tick*.4)%1440
@@ -75,11 +93,12 @@ export function scene(w,chosen,ui={}){
     if(ui.manual&&!inSight(o)&&!obs.smell.includes(o)) continue
     if(ui.ears&&obs.smell.includes(o))out+='<ellipse cx="'+x+'" cy="'+y+'" rx="99" ry="67" stroke="#fff4ce" stroke-dasharray="8 7" fill="#e6b14c44" stroke-width="5"/>'
     if(pov&&!inSight(o))continue
-    out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+props[o.type]+'</g>'
+    out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+(o.bed==null?props[o.type]:cushion(o.bed))+'</g>'
   }
+  if(w.foot&&!ui.manual)out+='<g fill="#21584d" stroke="#fffaf0" stroke-width="10" paint-order="stroke" font-size="50" font-weight="700"><text x="670" y="962">♪ こつこつ</text></g>'
   if(ui.ears||ui.manual)for(const h of obs.heard){
     const [x,y]=center(me.x,me.y)
-    out+='<text x="'+(x+h.x*136)+'" y="'+(y+h.y*102)+'" font-size="54" stroke="white" paint-order="stroke" stroke-width="9" fill="#3569a9">♪</text>'
+    out+='<text x="'+(x+h.x*136)+'" y="'+(y+h.y*102)+'" font-size="54" stroke="white" paint-order="stroke" stroke-width="9" fill="#3569a9">'+(h.gate?'♪♪':'♪')+'</text>'
   }
   if(obs?.odor){
     const [x,y]=center(me.x,me.y),o=obs.odor
@@ -93,7 +112,7 @@ export function scene(w,chosen,ui={}){
   const focus=ui.focus||[]
   const cast=stage(w,camera,center,levelAt,focus,!!ui.tool)
   const chosenPose=cast.find(d=>d.a.id===chosen)
-  const subjects=focus.length>1?[...focus]:[chosen,chosenPose.partner]
+  const subjects=focus.length>1?[...focus]:[chosen,chosenPose?.partner]
   // A shared encounter can include a second cat or a second person.
   for(const d of cast)if(d.onFarSide&&(subjects.includes(d.partner)||subjects.includes(d.a.id))){
     subjects.push(d.a.id,d.partner,cast.find(v=>v.a.id===d.partner).partner)
@@ -137,7 +156,8 @@ export function scene(w,chosen,ui={}){
         '</title><use href="#heart" x="'+(hx-size/2)+'" y="'+(hy-size/2)+'" width="'+size+'" height="'+size+'"/></g>')
     }
   }
-  return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+'</svg>'
+  const windowArt=!ui.zoom&&!ui.tool&&!ui.manual&&w.actors[keeper].away&&chosen===keeper?inset(base):''
+  return '<svg class="board" viewBox="'+crop.join(' ')+'"><use href="#garden"/>'+out+shadows.join('')+figures.join('')+labels.join('')+hearts.join('')+windowArt+'</svg>'
 }
 export function still(w,selected,partner,zoom=false){
   return scene(w,selected,{names:true,zoom,focus:partner==null?[]:[selected,partner]})
@@ -151,10 +171,10 @@ export function meter(title,v,color='#428474'){
   const percent=Math.round(100*Math.max(0,Math.min(1,v)))
   return '<div class="meter"><span>'+title+'</span><div class="track"><div style="background:'+color+';width:'+percent+'%"></div></div><span>'+percent+'%</span></div>'
 }
-const evtName={gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
-export function entry(e,earliest,saved=false){
+const evtName={depart:'出勤',wage:'仕事',buy:'買い物',foot:'足音',return:'帰宅',nest:'寝床',spotted:'目撃',skip:'お休み',gesture:'仕草',height:'高い所',start:'はじまり',touch:'キャッチ',food:'ごはん',sleep:'お昼寝',edit:'介入',hide:'隠れ家',body:'変化'}
+export function entry(e,earliest,saved=false,life=false){
   const date=clock(e.t),preserved=e.t<earliest&&saved
   const mark=preserved?'<span class="triangle">▶</span>':'›'
-  return '<button class="event '+e.type+'" data-event="'+e.n+'" '+(preserved?'title="保存した場面を再生"':'')+
+  return '<button class="event '+e.type+'" '+(life?'data-life-event':'data-event')+'="'+e.n+'" '+(preserved?'title="保存した場面を再生"':'')+
     '><time>'+date.day+'日 '+date.time+'</time><em>'+(e.role||evtName[e.type])+'</em><span>'+e.text+'</span><span>'+mark+'</span></button>'
 }

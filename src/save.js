@@ -1,3 +1,4 @@
+import {keeper,bedCost,initialCash,bedNames,dayTurns} from './life.js'
 import {FEATURE_COUNT} from './brain.js'
 import {W,H,types,actions,gardenFormat,create,pairKeys,leadIn,sense,compareTurns,savedScenes,levelAt,traceLife} from './sim.js'
 
@@ -11,7 +12,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||(a.cat?k===12:integer(k,8,11))
+  return integer(k,0,7)||a.id===keeper&&integer(k,13,17)||(a.cat?k===12:integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -39,7 +40,7 @@ function checkActor(a,tick){
   valid(record(a.memory)&&Object.values(a.memory).every(m=>locationOK(m)&&integer(m.t,0,tick)&&
     (m.id!=null?actorID(m.id):Object.prototype.hasOwnProperty.call(types,m.type))))
   if(last!==null)valid((last.peer===null||actorID(last.peer))&&vector(last.predicted,6)&&vector(last.previous,3)&&
-    [last.reward,last.joy,last.conflict,last.food,last.rest,last.cost,last.tendency].every(Number.isFinite))
+    [last.reward,last.joy,last.conflict,last.food,last.rest,last.cost,last.tendency,last.life].every(Number.isFinite))
   valid(list(nn.buffer,0,mind.memory))
   for(const s of nn.buffer){
     valid(integer(s.tick,1,tick)&&actionID(s.action)&&(s.peer===null||actorID(s.peer))&&vector(s.x,FEATURE_COUNT)&&vector(s.y,6))
@@ -63,22 +64,28 @@ function checkSenses(f){
     // Verify sight against the recorded board and radius, never the current settings.
     const actors=f.actors.slice()
     actors[id]={...a,mind:{vision:o.vision}}
-    const obs=a.act===7?{seen:[],heard:[],smell:[]}:sense({actors,items:f.items},actors[id])
+    const obs=a.act===7?{seen:[],heard:[],smell:[]}:sense({actors,items:f.items,foot:f.foot},actors[id])
     valid(list(o.seen,obs.seen.length)&&obs.seen.every((b,i)=>b.id===o.seen[i]))
-    valid(list(o.heard,obs.heard.length)&&obs.heard.every((h,i)=>h.x===o.heard[i].x&&h.y===o.heard[i].y))
+    valid(list(o.heard,obs.heard.length)&&obs.heard.every((h,i)=>h.x===o.heard[i].x&&h.y===o.heard[i].y&&h.gate===o.heard[i].gate))
     valid(list(o.smell,obs.smell.length)&&obs.smell.every((item,i)=>item===f.items[o.smell[i]]))
   }
 }
 function checkFrame(f,roster,keys,tick,live=false){
+  valid(typeof f.foot==='boolean')
   valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
   valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
     locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
   valid(list(f.items,0,W*H)&&f.items.every(o=>locationOK(o)&&Object.prototype.hasOwnProperty.call(types,o.type)))
+  const beds=f.items.filter(o=>o.bed!==undefined)
+  valid(new Set(beds.map(o=>o.bed)).size===beds.length&&beds.every(o=>o.type==='bed'&&integer(o.bed,0,2)))
+  if(f.foot)valid(f.actors[keeper].away==='road')
   for(const a of f.actors){
+    valid(a.away===undefined||a.id===keeper&&['work','shop','road'].includes(a.away)&&!a.crouch&&a.hand===null&&a.gesture===null)
+    valid(a.bag===undefined||a.bag===true&&a.away==='road')
     valid(typeof a.crouch==='boolean'&&typeof a.flinch==='boolean')
     if(a.cat)valid(!a.crouch&&a.hand===null&&a.gesture===null)
     else{
-      valid(!a.flinch&&!levelAt(f,a))
+      valid(!a.flinch&&(a.away||!levelAt(f,a)))
       if(a.hand!==null){
         valid(integer(a.hand,0,1))
         const peer=f.actors[a.hand]
@@ -87,13 +94,13 @@ function checkFrame(f,roster,keys,tick,live=false){
       if(a.gesture!==null)valid(integer(a.gesture.peer,0,1)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
     }
   }
-  for(const group of [f.actors,f.items])valid(new Set(group.map(o=>o.x+W*o.y)).size===group.length)
+  for(const group of [f.actors.filter(a=>!a.away),f.items])valid(new Set(group.map(o=>o.x+W*o.y)).size===group.length)
   valid(list(f.pairs,0,keys.length)&&new Set(f.pairs.map(pairOf)).size===f.pairs.length)
   for(const p of f.pairs){
     valid(integer(p.cat,0,1)&&integer(p.man,2,3))
     const a=f.actors[p.cat],b=f.actors[p.man]
     valid(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
-    valid(levelAt(f,a)<2&&list(p.parts,1,2)&&p.parts.every(z=>z==='back'||z==='cheek'))
+    valid(!b.away&&levelAt(f,a)<2&&list(p.parts,1,2)&&p.parts.every(z=>z==='back'||z==='cheek'))
     valid(new Set(p.parts).size===p.parts.length&&initiators(p))
   }
   if(!live)checkSenses(f)
@@ -155,9 +162,10 @@ function checkAlbum(w,roster,keys){
   checkMoments(w,roster,keys)
   valid(w.pairs.every(p=>p.key===pairOf(p)&&w.firsts[p.key]&&initiators(p)))
 }
+const lifeEvents=['depart','wage','buy','foot','return','nest','spotted','skip']
 function checkEvent(e,w,roster,keys){
   valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
-    ['start','touch','sleep','food','edit','hide','body','gesture','height'].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
+    ['start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,4)&&e.ids.every(actorID))
   valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
   if(e.spot!==undefined)valid(locationOK(e.spot))
   if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
@@ -169,13 +177,50 @@ function checkEvent(e,w,roster,keys){
   if(e.type==='gesture')valid(e.ids.length===2&&integer(e.ids[0],2,3)&&integer(e.ids[1],0,1)&&
     e.frame.actors[e.ids[0]].gesture?.peer===e.ids[1])
   if(['sleep','food','hide','height'].includes(e.type))valid(e.ids.length===1)
+  if(lifeEvents.includes(e.type)){
+    const f=e.frame,id=e.ids[0]
+    valid(e.ids.length===(e.type==='spotted'?2:1)&&(e.type==='nest'?integer(id,0,1):id===keeper))
+    if(['nest','spotted','buy'].includes(e.type))valid(integer(e.bed,0,2))
+    if(e.type==='nest'||e.type==='spotted'){
+      const cat=f.actors[e.type==='nest'?id:e.ids[1]]
+      valid(cat.cat&&cat.act===7&&f.items.some(o=>o.bed===e.bed&&o.x===cat.x&&o.y===cat.y))
+      if(e.type==='spotted')valid(f.senses[keeper].seen.includes(cat.id))
+    }
+    if(e.type==='foot')valid(f.actors[keeper].away==='road'&&f.actors[keeper].act===17)
+    if(e.type==='buy')valid(f.actors[keeper].act===14&&f.actors[keeper].bag)
+  }
   checkFrame(e.frame,roster,keys,e.t)
+}
+function checkHome(w){
+  const h=w.home,a=w.actors[keeper]
+  valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
+  valid(h.money===initialCash+h.income-h.spent&&integer(h.late,0,74)&&typeof h.quiet==='boolean')
+  valid(h.income>=2180*h.worked&&h.income<=4400*h.worked)
+  if(a.away==='work')valid(h.until>w.tick&&h.until<=w.tick+225&&[13,16].includes(a.act))
+  if(a.away==='shop')valid(h.until===w.tick&&a.act===16)
+  if(a.away==='road')valid(h.arrival<=w.tick+10&&[14,15,17].includes(a.act))
+  valid(list(h.beds,0,bedNames.length)&&h.spent===h.beds.length*bedCost)
+  valid(h.today===h.beds.filter(b=>Math.floor(b.t/dayTurns)===Math.floor(w.tick/dayTurns)).length*bedCost)
+  valid(w.items.every(o=>o.bed===undefined||o.bed<h.beds.length))
+  for(const [i,b] of h.beds.entries()){
+    valid(integer(b.t,1,w.tick)&&typeof b.packed==='boolean'&&b.packed===!w.items.some(o=>o.bed===i))
+    valid(integer(b.uses,0,w.tick)&&integer(b.seen,0,b.uses)&&integer(b.away,0,b.uses))
+    valid(list(b.cats,2)&&b.cats.every(c=>integer(c))&&b.cats[0]+b.cats[1]===b.uses)
+    valid((b.sleeper===null||integer(b.sleeper,0,1))&&typeof b.witnessed==='boolean')
+  }
+  valid(list(h.ledger,0,12))
+  let balance=h.money
+  for(const row of h.ledger){
+    valid(integer(row.t,1,w.tick)&&row.balance===balance&&(row.kind==='bed'?row.amount===-bedCost:row.kind==='work'&&integer(row.amount,2180,4400)))
+    balance-=row.amount
+  }
 }
 function checkState(w,roster,keys){
   valid(integer(w.tick)&&integer(w.seed,0,4294967295))
   valid(list(w.traces,0,traceLife*4)&&w.traces.every(r=>
     locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
   checkFrame(w,roster,keys,w.tick,true)
+  checkHome(w)
   w.actors.forEach(a=>checkActor(a,w.tick))
   valid(integer(w.serial,1)&&list(w.events,1,120))
   valid(integer(w.branch))
@@ -199,7 +244,13 @@ function checkOrigins(w,roster,keys){
     valid(JSON.stringify(m.frames[m.frames.length-1])===JSON.stringify(e.frame))
   }
   const clips=[...savedScenes(w),...w.misses]
-  const turns=new Set([...clips,...w.naps].map(item=>item.t))
+  valid(list(w.homeLog,0,18))
+  for(const e of w.homeLog){
+    valid(lifeEvents.includes(e.type))
+    checkEvent(e,w,roster,keys)
+  }
+  const lifeOrigins=w.homeLog.filter(e=>e.type==='foot'||e.type==='buy'&&e.bed===0)
+  const turns=new Set([...clips,...w.naps,...lifeOrigins].map(item=>item.t))
   valid(list(w.origins,turns.size))
   let last=-1
   for(const o of w.origins){
@@ -214,7 +265,7 @@ function checkOrigins(w,roster,keys){
     valid(list(o.after,Math.min(compareTurns,w.tick-b.tick)))
     checkPoints(o.after,t,roster,keys)
     const clip=clips.find(p=>p.t===t&&(p.ref||p.event)?.branch===b.branch)
-    const nap=w.naps.find(e=>e.t===t&&e.branch===b.branch)
+    const nap=[...w.naps,...lifeOrigins].find(e=>e.t===t&&e.branch===b.branch)
     const frame=clip?clip.frames[clip.frames.length-1]:nap?.frame
     valid(frame&&JSON.stringify(o.after[0].frame)===JSON.stringify(frame))
   }

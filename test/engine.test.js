@@ -110,7 +110,8 @@ test('long run: no overlap, normalised policy, bounded history, finite independe
  for(let i=0;i<1000;i++){
   h.advance()
   let w=h.w
-  assert.equal(new Set(w.actors.map(a=>[a.x,a.y].join('/'))).size,4)
+  const inside=w.actors.filter(a=>!a.away)
+  assert.equal(new Set(inside.map(a=>[a.x,a.y].join('/'))).size,inside.length)
   for(const a of w.actors){
    assert.ok(a.x>=0&&a.x<11&&a.y>=0&&a.y<8)
    assert.ok(Math.abs(a.last.probs.reduce((sum,o)=>sum+o[1],0)-1)<1e-8)

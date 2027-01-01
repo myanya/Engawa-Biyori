@@ -188,7 +188,7 @@ test('A/B trials carry the hand and scent, count gestures and never change the l
   assert.deepEqual(row.frames[0].scene[0].frame,captureFrame(w))
   const csv=studyCSV({rows:[row],config:c,start:6,branch:0})
   assert.match(csv,/猫が離れる,身をかわす,手を引く/)
-  assert.match(csv,/v0.4,0,0,1,0/)
+  assert.match(csv,/v0.5,0,0,1,0/)
 })
 
 test('damaged hands, mismatched footage, impossible surfaces and injected scent data are rejected',()=>{

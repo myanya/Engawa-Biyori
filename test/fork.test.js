@@ -20,15 +20,15 @@ test('every protected moment survives a full day, reload and exact pre-turn rest
   assert.ok(Buffer.byteLength(save)<saveLimit)
   const restored=new History(loadWorld(save))
   assert.equal(restored.earliest,3600)
-  const events=[...savedScenes(restored.w).map(momentEvent),...restored.w.naps,...restored.w.misses.map(momentEvent)].sort((a,b)=>a.t-b.t)
-  assert.equal(events.length,17)
+  const events=[...savedScenes(restored.w).map(momentEvent),...restored.w.naps,...restored.w.misses.map(momentEvent),...restored.w.homeLog.filter(e=>e.type==='foot'||e.type==='buy'&&e.bed===0)].sort((a,b)=>a.t-b.t)
+  assert.equal(events.length,20)
   const clock=create()
   for(const e of events){
     while(clock.tick<e.t-1)step(clock)
     const {base,after}=restored.prepare(e)
     assert.equal(after.length,16)
     same(state(base),state(clock))
-    for(const key of ['events','trail','firsts','moments','naps','misses','origins'])same(base[key],clock[key])
+    for(const key of ['events','trail','home','homeLog','firsts','moments','naps','misses','origins'])same(base[key],clock[key])
     for(const p of after){
       step(base)
       same(observation(base),p)

@@ -1,7 +1,8 @@
+import {household,keeper,gate,workWindow,lifeInputs,lifeMenu,lifeStep,footDue,observeBeds,keepLife} from './life.js'
 import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
 export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす']
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう']
 export function actionName(a,k){
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
   if(k===5)return a.cat?'頬を寄せる':'背を撫でる'
@@ -14,10 +15,10 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-export const gardenFormat=Object.freeze({format:'engawa-7',rules:4,rng:'split'})
+export const gardenFormat=Object.freeze({format:'engawa-8',rules:5,rng:'split'})
 export function create(seed=447){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
@@ -37,7 +38,7 @@ export function create(seed=447){
 }
 function recordEvent(w,type,text,ids){
   const e={n:++w.serial,branch:w.branch,t:w.tick,type,text,ids}
-  if(ids.length){
+  if(ids.length&&!w.actors[ids[0]].away){
     const {x,y}=w.actors[ids[0]]
     e.spot={x,y}
   }
@@ -60,11 +61,12 @@ export function note(w,type,text,ids,spot){
   return e
 }
 export function levelAt(w,p){
+  if(p.away)return 0
   const item=w.items.find(o=>at(o,p))
   return item?.type==='fence'?2:item?.type==='step'?1:0
 }
 function withinReach(w,a,b){
-  return dist(a,b)===1&&levelAt(w,a)<2&&levelAt(w,b)<2
+  return !a.away&&!b.away&&dist(a,b)===1&&levelAt(w,a)<2&&levelAt(w,b)<2
 }
 // Only vacated cells leave a trace. Its widening radius trades precision for
 // range. The observer never gets a name, an absolute position or a time.
@@ -83,6 +85,7 @@ function scent(w,a){
   return odor
 }
 export function visible(w,a,p){
+  if(a.away||p.away)return false
   let dx=p.x-a.x,dy=p.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy))
   const high=levelAt(w,a)===2
   if(dx*dx+dy*dy>(a.mind.vision+Number(high))**2)return false
@@ -95,7 +98,9 @@ export function visible(w,a,p){
 }
 export function sense(w,a){
   const seen=[],heard=[],smell=[]
-  for(const b of w.actors)if(a!==b){
+  if(a.away)return {seen,heard,smell,odor:null}
+  if(w.foot&&a.act!==7&&dist(a,gate)<=8)heard.push({x:Math.sign(gate.x-a.x),y:Math.sign(gate.y-a.y),gate:true})
+  for(const b of w.actors)if(a!==b&&!b.away){
     if(visible(w,a,b))seen.push(b)
     else if(dist(a,b)<=6&&b.act>=1&&b.act<=4)heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
   }
@@ -107,14 +112,17 @@ function remember(w,a,obs){
   for(const o of w.items)if(visible(w,a,o)||obs.smell.includes(o))a.memory['i'+o.x+'-'+o.y]={...o,t:w.tick}
   for(const [key,m] of Object.entries(a.memory)){
     const stale=m.id!=null?w.tick-m.t>a.mind.memory:w.tick-m.t>4*a.mind.memory
-    const empty=visible(w,a,m)&&(m.id!=null?!at(w.actors[m.id],m):!w.items.some(o=>at(o,m)&&o.type===m.type))
+    const empty=visible(w,a,m)&&(m.id!=null?w.actors[m.id].away||!at(w.actors[m.id],m):!w.items.some(o=>at(o,m)&&o.type===m.type))
     if(stale||empty)delete a.memory[key]
   }
 }
 function targets(w,a,obs){
+  if(a.away)return {}
   const mem=Object.values(a.memory)
+  const beds=mem.filter(m=>m.type==='bed')
+  const plush=a.cat&&a.f>.23&&near(a,beds.filter(m=>m.bed!=null))
   return {friend:near(a,obs.seen.filter(b=>b.cat!==a.cat))||near(a,mem.filter(m=>m.cat!=null&&m.cat!==a.cat)),
-   food:near(a,[...obs.smell,...mem.filter(m=>m.type==='food')]),bed:near(a,mem.filter(m=>m.type==='bed')),
+   food:near(a,[...obs.smell,...mem.filter(m=>m.type==='food')]),bed:plush||near(a,beds),
    sound:obs.heard[0]}
 }
 function reachable(w,a,p){
@@ -133,7 +141,9 @@ function options(w,a,obs,forced=false){
   const seen=obs.seen.includes(peer),close=seen&&withinReach(w,a,peer)
   const nearFood=g.food&&dist(a,g.food)<=1, inBed=g.bed&&at(a,g.bed)
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
+  const outside=lifeMenu(w,a),duty=a.id===keeper&&!outside&&workWindow(w)>=0
   for(let k=0;k<actions.length;k++){
+    if(outside?!outside.includes(k):k>12&&!(k===13&&duty))continue
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
@@ -147,11 +157,12 @@ function options(w,a,obs,forced=false){
     const dir=g.sound?(dx*g.sound.x+dy*g.sound.y):0
     // No trace coordinates or unobserved postures enter the learning buffer.
     const o=obs.odor
+    const life=lifeInputs(w,a,k,!!g.sound?.gate)
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
-      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.map((_,i)=>+(k===i)),
+      +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
-      +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0]
+      +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x]
     // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
@@ -159,6 +170,11 @@ function options(w,a,obs,forced=false){
     if(k===9)prior+=.18*a.s
     if(k===5||k===11)prior+=.1*a.s
     if(raised&&k===0)prior+=.04
+    prior+=life.prior
+    if(a.cat&&g.bed?.bed!=null){
+      if(move)prior+=.31*db*a.f
+      if(inBed&&k===7)prior+=.49*a.f
+    }
     const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11?peer.id:null
     const pred=prediction(a,x)
     opts.push({k,x,p,pred,peer:target,prior})
@@ -202,14 +218,14 @@ function gestures(w,before,pairs){
     const {a,x,y}=b
     a.flinch=false
     a.gesture=null
-    if(!at(b,a)){
+    if(!b.away&&!at(b,a)){
       w.traces.push({x,y,cat:a.cat,age:0})
       if(a.cat&&levelAt(w,a)===2&&levelAt(w,b)!==2)
         recordEvent(w,'height',a.name+'が踏み台から塀に跳び乗った。',[a.id])
     }
   }
   for(const {a,c} of before){
-    if(a.cat)continue
+    if(a.cat||a.away||c.k>=13)continue
     const k=c.k,peer=k===9?c.peer:a.hand
     if(k===8)a.crouch=true
     if((k===10&&a.hand==null)||(k>=1&&k<=4)||k===6||k===7)a.crouch=false
@@ -257,9 +273,9 @@ function recordSenses(w,a){
 }
 export function captureFrame(w){
   return {
-    tick:w.tick,items:w.items.map(({type,x,y})=>({type,x,y})),
-    actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})=>
-      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture})),
+    tick:w.tick,foot:w.foot,items:w.items.map(o=>({...o})),
+    actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,away,bag})=>
+      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,...(away?{away}:{}),...(bag?{bag}:{})})),
     pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
@@ -304,7 +320,7 @@ function beforeTurn(w){
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
   const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
-  return {tick,branch,seed,serial,catch:total,traces:w.traces,actors,counts:{...w.counts},items:w.items,
+  return {tick,branch,seed,serial,catch:total,home:clone(w.home),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
 export function observation(w,frame=captureFrame(w)){
@@ -332,7 +348,7 @@ export function originFor(w,e){
 export function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
-  const past={...gardenFormat,misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={...gardenFormat,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -345,7 +361,9 @@ export function step(w,control={},measure=null){
   // Batch experiments run the identical policy and learning updates without
   // building a second album of checkpoints for every transient world.
   const pending=!measure&&pendingMoments(w)
-  const prior=!measure&&(pending||w.naps.length<2)?beforeTurn(w):null
+  const saveFoot=!measure&&footDue(w)&&!w.homeLog.some(e=>e.type==='foot')
+  const atShop=!measure&&people[keeper].away==='shop'&&!w.home.beds.length
+  const prior=!measure&&(pending||atShop||saveFoot||w.naps.length<2)?beforeTurn(w):null
   if(pending){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -354,13 +372,13 @@ export function step(w,control={},measure=null){
     const obs=sense(w,a);remember(w,a,obs)
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list,a.id)
-    if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0)
-    return {a,c,list,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+    if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0||e.k===15)||list[0]
+    return {a,c,list,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
   for(const b of before){
     const {a,c}=b
-    if(plans.filter(v=>at(v.p,c.p)).length===1){
+    if(!a.away&&plans.filter((v,i)=>!before[i].away&&at(v.p,c.p)).length===1){
       if(a.x!==c.p.x)a.face=Math.sign(c.p.x-a.x)
       a.x=c.p.x;a.y=c.p.y
     }
@@ -368,6 +386,7 @@ export function step(w,control={},measure=null){
     a.asleep=c.k===7?(!b.sleep?4:Math.max(0,a.asleep-1)):0
   }
   w.tick++
+  const jobPayoff=lifeStep(w,recordEvent)
   const pairs=interact(w,plans)
   gestures(w,before,pairs)
   for(const p of pairs){
@@ -388,16 +407,22 @@ export function step(w,control={},measure=null){
   }
   const previous=w.pairs
   w.pairs=pairs
+  const discovery=observeBeds(w,recordEvent,visible)
   let samples=[]
   for(const b of before){
     const {a,c,goal}=b,k=c.k
     const bed=w.items.some(o=>o.type==='bed'&&at(o,a))
-    const moved=!at(b,a)
+    const moved=!b.away&&!at(b,a)
     const touching=pairs.filter(p=>p.cat===a.id||p.man===a.id)
     const ate=k===6&&w.items.some(o=>o.type==='food'&&dist(o,a)<=1)
     a.h=clamp(a.h+.008-(ate?.54:0))
     a.f=clamp(a.f+(k===7?-(bed?.2:.135):moved?.017:.009))
     a.s=clamp(a.s+.012*a.traits.desire)
+    if(a.away||b.away){
+      a.h=b.h+(.26-b.h)*.025
+      a.f=b.f+(.34-b.f)*.015
+      a.s=clamp(b.s+.002*a.traits.desire)
+    }
     a.body.stress*=.976
     let joy=0,conflict=0,peer=null
     for(const p of touching){
@@ -431,12 +456,13 @@ export function step(w,control={},measure=null){
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
     const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
-    const reward=clamp(joy-conflict+tendency+food+rest-cost,-1.5,1.5)
-    a.last={reward,joy,conflict,food,rest,cost,tendency,manual:b.manual,peer,
+    const life=a.id===keeper?jobPayoff+discovery:0
+    const reward=clamp(joy-conflict+tendency+food+rest-cost+life,-1.5,1.5)
+    a.last={reward,joy,conflict,food,rest,cost,tendency,life,manual:b.manual,peer,
       probs:b.list.map(e=>[e.k,e.prob]),predicted:c.pred.model,previous:[b.h,b.f,b.s]}
     samples.push({tick:w.tick,x:c.x,action:k,peer,y:[reward,a.h-b.h,a.f-b.f,a.s-b.s,+moved,+!!touching.length],
       alternatives:b.list.map(e=>({k:e.k,x:e.x}))})
-    if(k===7&&!b.sleep)recordEvent(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
+    if(k===7&&!b.sleep&&!(a.cat&&w.items.some(o=>o.bed!=null&&at(o,a))))recordEvent(w,'sleep',a.name+'が'+(bed?'ベッドで':a.y<2?'縁側で':'庭で')+'眠り始めた。',[a.id])
     if(ate&&b.h>.38)recordEvent(w,'food',a.name+'がごはんを食べた。',[a.id])
     if(moved&&a.cat&&w.items.some(o=>o.type==='box'&&at(o,a)))recordEvent(w,'hide',a.name+'が段ボールに入った。',[a.id])
   }
@@ -453,6 +479,7 @@ export function step(w,control={},measure=null){
     for(const e of w.events){
       if(e.n<=priorSerial)break
       e.frame=frame
+      keepLife(w,e)
       const id=e.ids[0]
       if(e.type==='gesture'&&['miss','avoid'].includes(people[id].gesture.result)&&!w.misses.some(m=>m.man===id)){
         w.misses.push({kind:'miss',t:w.tick,man:id,cat:e.ids[1],event:e,frames:[...w.trail,frame]})
@@ -462,7 +489,7 @@ export function step(w,control={},measure=null){
     }
     storeMoments(w,moments,frame)
   }
-  if(!measure&&(moments.length||w.naps.length!==napCount||w.misses.length!==missCount)){
+  if(!measure&&(saveFoot||atShop&&plans[keeper].k===14||moments.length||w.naps.length!==napCount||w.misses.length!==missCount)){
     // Use the same numeric representation (including signed zero) before
     // and after a save. Simultaneous milestones share one checkpoint.
     w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
@@ -477,13 +504,14 @@ export function edit(w,i,type,x,y){
   const atIndex=w.items.findIndex(v=>at(v,{x,y}))
   if(type==='sound'){
     let ids=[]
-    for(const a of w.actors)if(dist(a,{x,y})<4){a.body.stress=clamp(a.body.stress+.7);ids.push(a.id)}
+    for(const a of w.actors)if(!a.away&&dist(a,{x,y})<4){a.body.stress=clamp(a.body.stress+.7);ids.push(a.id)}
     note(w,'edit','庭で物音がした。'+(ids.length?ids.map(id=>w.actors[id].name).join('、')+'が反応。':'周囲に誰もいなかった。'),ids,{x,y}).noise=true
     return true
   }
   if(type==='move'){
-    if(!w.actors[i].cat&&levelAt(w,{x,y}))return false
-    if(w.actors.some(a=>at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
+    if(w.actors[i].away||!w.actors[i].cat&&levelAt(w,{x,y}))return false
+    if(w.actors.some(a=>!a.away&&at(a,{x,y}))||w.items.some(o=>at(o,{x,y})&&(o.type==='rock'||(!w.actors[i].cat&&o.type==='box'))))return false
+    for(const b of w.home.beds)if(b.sleeper===i){b.sleeper=null;b.witnessed=false}
     Object.assign(w.actors[i],{x,y,asleep:0,act:0})
     Object.assign(w.actors[i],{hand:null,crouch:false,flinch:false,gesture:null})
     for(const actor of w.actors)if(actor.hand===i){actor.hand=null;actor.gesture=null}
@@ -491,13 +519,24 @@ export function edit(w,i,type,x,y){
     note(w,'edit',w.actors[i].name+'の位置を変更。',[i],{x,y})
     return true
   }
+  if(/^cot[0-2]$/.test(type)){
+    const index=+type[3],b=w.home.beds[index]
+    if(!b||atIndex>=0||w.actors.some(a=>!a.away&&at(a,{x,y}))||w.actors[keeper].away&&b.packed)return false
+    const o=w.items.find(o=>o.bed===index)
+    if(o&&w.actors.some(a=>!a.away&&at(a,o)))return false
+    if(o)Object.assign(o,{x,y})
+    else w.items.push({x,y,type:'bed',bed:index})
+    b.packed=false;b.sleeper=null;b.witnessed=false
+    note(w,'edit','買ったベッドの位置を変更。',[],{x,y})
+    return true
+  }
   if(type==='erase'){
-    if(atIndex<0||levelAt(w,{x,y})&&w.actors.some(a=>at(a,{x,y})))return false
+    if(atIndex<0||w.items[atIndex].bed!=null||levelAt(w,{x,y})&&w.actors.some(a=>!a.away&&at(a,{x,y})))return false
     const item=w.items.splice(atIndex,1)[0]
     note(w,'edit',types[item.type]+'を片付けた。',[],{x,y})
     return true
   }
-  if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>at(a,{x,y})))return false
+  if(!Object.prototype.hasOwnProperty.call(types,type)||atIndex>=0||w.actors.some(a=>!a.away&&at(a,{x,y})))return false
   w.items.push({x,y,type})
   note(w,'edit',types[type]+'を置いた。',[],{x,y})
   return true
@@ -578,6 +617,9 @@ export class History{
       if(!choices(w,a,true).some(c=>c.k===change))throw Error('invalid action')
       control[id]=change
       label=a.name+'の１手を「'+actionName(a,original.actors[id].act)+'」から「'+actionName(a,change)+'」に変更'
+    }else if(change==='quiet'&&footDue(w)){
+      w.home.quiet=!w.home.quiet
+      label=w.home.quiet?'門の前で足音を立てずに帰る':'門の前で足音を立てて帰る'
     }else if(change==='adapt'||change==='learn'||change==='dream'){
       const key={adapt:'身体の慣れ',learn:'学習',dream:'夢の再学習'}[change]
       const part=change==='adapt'?a.body:a.mind

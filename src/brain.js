@@ -19,15 +19,20 @@ export function drawAt(seed,stream,id,turn,slot=0){
   x=mix32(x+(turn>>>0))
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
-export const FEATURE_COUNT=45
+const baseInputs=45
+export const FEATURE_COUNT=baseInputs+10
 function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
-  return {a:Array.from({length:width},()=>row(FEATURE_COUNT,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
+  return {a:Array.from({length:width},()=>row(baseInputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
 }
 export function brain(w,width,id){
   let slot=0
   const next=()=>drawAt(w.seed,'weights',id,w.tick,slot++)
-  return {q:net(next,width,1),world:net(next,width,6),updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
+  // Append household inputs after drawing the existing weights. Adding a
+  // new situation must not reshuffle the policy for an ordinary morning.
+  const q=net(next,width,1),world=net(next,width,6)
+  for(const n of [q,world])for(const row of n.a)while(row.length<FEATURE_COUNT)row.push(.19*(next()*2-1))
+  return {q,world,updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
 function pass(net,x){
