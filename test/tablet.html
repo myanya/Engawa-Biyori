@@ -66,7 +66,8 @@ function run(){
   click('#log')
   rotate((w,h)=>targets('[data-clip],#close',h))
   check(!!one('[data-clip]'),'初キャッチを記録')
-  click('[data-clip]');click('#toggleClip')
+  click('[data-clip]')
+  check(one('#toggleClip').textContent==='▶ 再生','初キャッチは停止して開く')
   rotate((w,h)=>{
     targets('#prev,#toggleClip,#next,#back,#close',h)
     const r=box(one('#panel'))
@@ -84,7 +85,7 @@ function run(){
     check(!one(sel).disabled,'期限後の再生ボタン')
     click(sel)
     check(one('#toggleClip')&&!one('#branch'),'再生専用')
-    click('#toggleClip')
+    check(one('#toggleClip').textContent==='▶ 再生','期限後も停止して開く')
     for(let i=0;i<8;i++)click('#next')
     check(one('#point').textContent.endsWith('T '+t),'場面の対応')
     click('#back')
@@ -92,6 +93,7 @@ function run(){
   click('#allMoments')
   check(d.querySelectorAll('[data-moment]').length===14,'大切な場面一覧')
   click('[data-moment="2"]')
+  check(one('#toggleClip').textContent==='▶ 再生','大切な場面は停止して開く')
   rotate((w,h)=>targets('#prev,#toggleClip,#next,#back,#close',h))
   click('#back');click('#toDiary');click('#close')
   return 'PASS　'+sizes.length+'画面サイズで確認'
