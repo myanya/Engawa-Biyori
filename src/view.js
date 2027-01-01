@@ -104,6 +104,11 @@ export function scene(w,chosen,ui={}){
     if(pov&&!inSight(o))continue
     out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+(o.bed==null?props[o.type]:cushion(o.bed))+'</g>'
   }
+  const tip=pov?pov.reports?.[0]:w.home?.social?.members[chosen].tip
+  if(tip&&(ui.manual||ui.ears)&&!me.away&&me.act!==7){
+    const [x,y]=center(tip.x,tip.y)
+    out+='<g data-report="pending" transform="translate('+x+' '+y+')" pointer-events="none"><circle r="39" fill="#fff9e5" stroke="#935530" stroke-width="5" stroke-dasharray="10 6"/><text font-size="52" y="17" text-anchor="middle" fill="#955433" font-weight="bold">?</text></g>'
+  }
   if(w.foot&&!ui.manual)out+='<g fill="#21584d" stroke="#fffaf0" stroke-width="10" paint-order="stroke" font-size="50" font-weight="700"><text x="670" y="962">♪ こつこつ</text></g>'
   if(ui.ears||ui.manual)for(const h of obs.heard){
     const [x,y]=center(me.x,me.y)
@@ -141,7 +146,7 @@ export function scene(w,chosen,ui={}){
     const featured=!focus.length||focus.includes(a.id)
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
-    let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
+    let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
     if(ui.prev&&!ui.manual&&a.act>=1&&a.act<=4){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
@@ -150,7 +155,7 @@ export function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
-    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+ornaments(a,x,top)+'</g>')
+    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
     const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*(a.cat?59:65):x

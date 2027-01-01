@@ -1,3 +1,4 @@
+import {socialPage} from './socialview.js'
 import {routinePage} from './rhythmview.js'
 import {rangePage} from './rangeview.js'
 import {duty,extraMenu,stages} from './town.js'
@@ -47,6 +48,7 @@ function draw(){
   const positions=w.actors.map(v=>({x:v.x,y:v.y}))
   const animate=previousFrame&&w.tick===previousFrame.t+1&&rate===1&&!ui.zoom&&
     !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  $('map').classList.toggle('piloting',m)
   $('scene').innerHTML=scene(w,chosen,{...ui,prev:animate?previousFrame.pos:null})
   if(animate)$('scene').querySelectorAll('.hop').forEach(n=>n.beginElement?.())
   previousFrame={t:w.tick,pos:positions}
@@ -122,7 +124,9 @@ function syncActions(w,a){
   const approach=menu.find(e=>e.k===5||e.k===9),dodge=menu.find(e=>e.k===12)
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
-  $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):high?'塀の上です。人の手は届きません。':
+  const tip=w.home.social.members[a.id].tip
+  const signal=menu.find(e=>e.k===23)?.signal.sight
+  $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):tip?'掲示板の目撃場所に「？」を表示中。':signal?w.actors[signal.cat].name+'の目撃情報を投稿するか、内緒にできます。':high?'塀の上です。人の手は届きません。':
     dodge?w.actors[dodge.peer].name+'の手が近づいています。':
     a.hand!=null?name+'に手を伸ばしています。待つこともできます。':
     approach?(a.cat?name+'に頬を寄せられます。':name+'に手が届きます。'):
@@ -197,7 +201,11 @@ document.addEventListener('click',e=>{
   if(ds.snapshot!=null&&!ui.manual)openDay(+ds.snapshot)
   if(ds.dayPerson!=null&&!ui.manual){
     const id=+ds.dayPerson
-    if(id<0)openHome()
+    if($('content').querySelector?.('.boardhead')){
+      if(id>=0)select(id)
+      openSocial(id)
+    }
+    else if(id<0)openHome()
     else{
       const rhythm=!!$('content').querySelector?.('#nextDay')
       const book=!!$('content').querySelector?.('#backDay')
@@ -651,6 +659,7 @@ function openDay(t=null){
   const w=hist.w,person=active(),d=personDay(w,chosen,t)
   displayTurn=d.at
   show(person.name+'の暮らし',d.html)
+  if(w.home.tier>=4)btn('relations',()=>openSocial(chosen))
   if(w.home.tier>=3)btn('routine',openRoutine)
   btn('dayBack',()=>openDay(d.prev))
   btn('dayForward',()=>openDay(d.next))
@@ -662,6 +671,16 @@ function openDay(t=null){
     btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
   }
   btn('toNight',()=>skipTo(false,()=>openDay()))
+}
+function openSocial(id){
+  const w=hist.w
+  show(id<0?'庭全体の掲示板':w.actors[id].name+'の交流',personTabs(w,id)+socialPage(w,id))
+  btn('backDay',()=>openDay(displayTurn))
+  if(id>=0&&id<2&&w.coNap)btn('pairedNap',()=>{
+    const e=w.coNap,at=clock(e.t)
+    show('初めて並んでお昼寝','<div class="row"><button id="backPair">‹ 交流に戻る</button><b>'+at.day+'日目　'+at.time+'　·　T '+nfmt(e.t)+'</b></div><div class="pairedView">'+still(e.frame,0,1,true)+'</div><small>庭全体の記録　／　停止中</small>')
+    btn('backPair',()=>openSocial(id))
+  })
 }
 function openRoutine(){
   const w=hist.w
@@ -717,7 +736,7 @@ function skipTo(shop,finish=()=>openHome(),buyer=keeper,fullDay=false){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方','<h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方','<h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>ミケ、クロ、田中さん、佐藤さんがそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの３人・匹も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>思い出の最後のコマで「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -732,13 +751,13 @@ function saveBlob(name,b){
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 btn('file',()=>{
-  const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length
+  const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length+(hist.w.coNap?1:0)
   const w=hist.w
   const seedLabel='初期シード '+w.seed
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.5.4の庭で保存したJSONを開けます。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.0の庭で保存したJSONを開けます。</small></div>'+
     '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')

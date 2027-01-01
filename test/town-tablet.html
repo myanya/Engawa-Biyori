@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>縁側日和　画面試験</title>
+<style>body{font-family:system-ui}iframe{display:block;border:0}</style>
+<pre id="result">試験中…</pre>
+<iframe title="配布版" width="768" height="1024"></iframe>
+<script>
+// Run on the same origin as the built file. All interaction stays inside a fresh frame.
+const frame=document.querySelector('iframe')
+const result=document.querySelector('#result')
+const sizes=[[768,1024],[1024,768],[820,1180],[1180,820],[834,1112],[1112,834],
+             [1024,1366],[1366,1024],[768,900],[1024,660],[744,1133],[1133,744]]
+function check(condition,message){
+  if(!condition)throw Error(message+' ('+frame.width+'×'+frame.height+')')
+}
+async function run(){
+  const d=frame.contentDocument
+  const one=s=>d.querySelector(s),click=s=>{check(one(s),'見つからない '+s);one(s).click()},box=b=>b.getBoundingClientRect()
+  const time=()=>one('#tick').textContent
+  function rotate(fn){
+    for(const [width,height] of sizes){
+      frame.width=width;frame.height=height
+      void frame.offsetWidth
+      check(d.documentElement.scrollWidth<=d.documentElement.clientWidth,'横方向にはみ出し')
+      fn(width,height)
+    }
+  }
+  function targets(selector,h){
+    for(const b of d.querySelectorAll(selector)){
+      const r=box(b)
+      check(r.width>=44&&r.height>=44&&r.bottom<=h&&r.top>=0,'タップ領域 '+(b.id||b.textContent))
+      check(b.scrollWidth<=b.clientWidth+1,'ボタン内の文字 '+b.textContent)
+    }
+  }
+  const validate=()=>{
+   check(!/undefined|NaN/.test(one('#content').textContent),'数値か名前が表示されていない')
+   check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'画面の横幅')
+  }
+  click('#play')
+  const start=time()
+  for(const id of [0,1,2,3]){
+    click('[data-agent="'+id+'"]')
+    click('#manual')
+    rotate((w,h)=>targets('#manual,[data-act]',h))
+    click('#manual');click('#play')
+  }
+  check(time()===start,'手動切り替えで時刻を保持')
+  click('#life');click('#toNight')
+  for(let i=0;i<600&&one('#stopFast');i++)await new Promise(resolve=>setTimeout(resolve,75))
+  check(one('#clock').textContent==='19:30','早送り完了')
+  click('#dayPick')
+  for(const id of [1,0,2,3]){
+    click('[data-day-person="'+id+'"]')
+    check(one('.dayTime').textContent.includes('T 937'),'同時刻')
+    if(id===0)check(one('.dayShot [data-bed="0"]'),'いちごの寝床')
+    if(id===2)check(one('.dayShot [data-outside="work"]'),'仕事中')
+    rotate((w,h)=>{
+      validate()
+      targets('#dayFinance,#dayDiary,#routine,#relations,#toShop,#toNight,#close,[data-day-person],#dayPick,#dayBack,#dayForward',h)
+    })
+  }
+  click('#dayFinance')
+  check(one('.ledger')&&one('.bookhead').textContent.includes('本屋の店員'),'手帳')
+  click('[data-day-person="1"]')
+  check(one('.rangeMap')&&one('.taste'),'散歩地図')
+  rotate((w,h)=>{validate();targets('#backDay,[data-day-person],#close',h)})
+  click('#backDay');click('#routine')
+  rotate((w,h)=>{validate();targets('#backDay,#nextDay,[data-day-person],#close',h)})
+  click('[data-day-person="3"]')
+  check(one('.routine')&&one('#dtitle').textContent==='佐藤さんの生活習慣','同じ表示を保って切り替え')
+  click('#backDay');click('#relations')
+  check(one('.boardFeed'),'掲示板')
+  click('[data-day-person="2"]')
+  check(one('.bookhead').textContent.includes('一致 1回'),'信頼を更新')
+  rotate((w,h)=>{validate();targets('#backDay,[data-day-person],.socialSnaps button,#close',h)})
+  click('[data-snapshot="137"]')
+  check(one('.dayTime').textContent.includes('T 137'),'読んだ場面')
+  check(one('.dayShot [data-report]'),'伝聞の印')
+  click('#relations');click('[data-day-person="-1"]')
+  check(d.querySelectorAll('.boardFeed article').length===12,'直近の投稿')
+  click('[data-day-person="0"]')
+  check(!one('.boardFeed')&&one('.relations'),'猫の交流')
+  click('#pairedNap')
+  check(d.querySelectorAll('.pairedView [data-pose="sleep"]').length>=2,'猫たちの寝姿')
+  rotate((w,h)=>{validate();targets('#backPair,#close',h)})
+  click('#backPair');click('#backDay');click('#close')
+  check(one('#clock').textContent==='19:30'&&one('#play').textContent.includes('再生'),'停止中')
+  return 'PASS　'+sizes.length+'画面サイズで確認'
+}
+frame.onload=async()=>{
+  try{result.textContent=await run()}
+  catch(e){result.textContent='FAIL　'+e.message}
+  document.title=result.textContent
+}
+frame.src='../engawa.html'
+</script>
+</html>

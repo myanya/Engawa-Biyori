@@ -22,7 +22,7 @@ export function ledgerRows(h){
  }).join('')
 }
 export function dailyScenes(w,id){
- const titles={fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:hobbies[id],snack:'おやつ',skip:'庭に残る'}
+ const titles={hello:'あいさつ',post:'初投稿',read:'掲示板',check:'確かめた',keep:'内緒',fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:hobbies[id],snack:'おやつ',skip:'庭に残る'}
  const moments=w.daybook.scenes.filter(s=>s.id===id)
  return '<h3>今日のひとコマ</h3><div class="snapRow">'+(moments.map(s=>'<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+titles[s.kind]+' ›</button>').join('')||'<span>今日の最初の場面をここに残します。</span>')+'</div>'
 }

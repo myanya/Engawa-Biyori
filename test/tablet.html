@@ -43,6 +43,7 @@ async function run(){
         r.top>=area.top&&r.bottom<=area.bottom,'ハートが場面内に収まる')
     }
   }
+  frame.contentWindow.confirm=()=>true
   click('#file');one('#gardenMode').value='0';click('#new')
   click('[data-agent="1"]')
   const initial=time()
@@ -113,7 +114,6 @@ async function run(){
   click('#abortStudy');click('#close')
   check(time()===beforeStudy,'比較実験は本編の時間を進めない')
   // Use a new garden solely inside this test document.
-  frame.contentWindow.confirm=()=>true
   click('#file');click('#new')
   for(let i=0;i<5;i++)click('#step')
   click('[data-agent="3"]');click('#manual')

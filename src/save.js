@@ -1,3 +1,4 @@
+import {socialValid,validTip} from './social.js'
 import {routineValid} from './routines.js'
 import {stages,hobbyCost,dailyCost} from './town.js'
 import {dayOK} from './daybook.js'
@@ -15,7 +16,7 @@ const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
 const locationOK=o=>integer(o.x,0,W-1)&&integer(o.y,0,H-1)
 const actorID=i=>integer(i,0,3)
 function validAction(a,k){
-  return integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
+  return k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
 }
 const pairOf=p=>p.cat+'-'+p.man
 const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
@@ -58,7 +59,7 @@ function checkActor(a,tick){
 function checkSenses(f){
   valid(list(f.senses,f.actors.length))
   for(const [id,o] of f.senses.entries()){
-    valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0))
+    valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0,id<2?0:1)&&o.reports.every(p=>validTip(p,f.tick)&&p.from!==id&&p.read!==null))
     valid(list(o.memory,0,3)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
     const a=f.actors[id]
     if(o.odor!==undefined){
@@ -198,6 +199,7 @@ function checkHome(w){
   const h=w.home,a=w.actors[keeper]
   valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
   valid(integer(h.tier,0,stages.length-1))
+  valid(socialValid(h.social,w.tick))
   valid(list(h.rhythms,4)&&h.rhythms.every(r=>routineValid(r,w.tick)))
   valid(list(h.ranges,2))
   for(const r of h.ranges){
@@ -251,12 +253,13 @@ function checkState(w,roster,keys){
     locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
   checkFrame(w,roster,keys,w.tick,true)
   checkHome(w)
-  if(w.daybook!==undefined){
+  valid(record(w.daybook))
+  {
     const d=w.daybook
     valid(dayOK(d,w.tick))
-    valid(list(d.scenes,0,32))
+    valid(list(d.scenes,0,40))
     for(const s of d.scenes){
-      valid(actorID(s.id)&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
+      valid(actorID(s.id)&&typeof s.text==='string'&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
       checkFrame(s.frame,roster,keys,s.frame.tick)
     }
     let last=d.start-1
@@ -351,6 +354,13 @@ export function loadWorld(text){
   checkJSON(w)
   const roster=create().actors,keys=pairKeys(roster)
   checkState(w,roster,keys)
+  if(w.coNap!==null){
+    const e=w.coNap
+    checkEvent(e,w,roster,keys)
+    const [a,b]=e.frame.actors
+    valid(e.activity==='restPair'&&e.type==='daily'&&a.act===7&&b.act===7&&
+      Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1)
+  }
   valid(list(w.naps,0,2))
   for(const e of w.naps){
     checkEvent(e,w,roster,keys)

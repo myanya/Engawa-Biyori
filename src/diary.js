@@ -104,6 +104,7 @@ export function clues(f,id){
   if(sounds.length)parts.push('足音　'+sounds.join('・'))
   if(obs.smell.length)parts.push('ごはんの匂い')
   if(obs.odor)parts.push((f.actors[id].cat?'人':'猫')+'の残り香　'+(bearing(obs.odor)||'足元')+'・'+['','弱','中','強'][obs.odor.power])
+  if(obs.reports?.length)parts.push('掲示板　'+f.actors[obs.reports[0].from].name+'の目撃談（未確認）')
   if(last)parts.push('記憶　'+lastName(f,last))
   return parts.join('　/　')||(f.actors[id].act===7?'目を閉じている。':'ほかの姿や足音、ごはんの匂いはなかった。')
 }

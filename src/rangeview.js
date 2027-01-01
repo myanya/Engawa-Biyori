@@ -25,7 +25,7 @@ export function rangePage(w,a){
 }
 export function ornaments(a,x,y){
  const k=a.act
- if(k<18||k>22)return ''
- const mark=['▤','♢','✦','☀','…'][k-18]
+ if(k<18||k>26)return ''
+ const mark=['▤','♢','✦','☀','…','✉','…','✉','♪'][k-18]
  return '<g transform="translate('+(x+52)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fff8df" stroke="#ac6b40" stroke-width="3"/><text text-anchor="middle" y="14" font-size="41" font-weight="bold" fill="#c57431">'+mark+'</text></g>'
 }

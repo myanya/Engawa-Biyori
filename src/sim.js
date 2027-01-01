@@ -1,3 +1,4 @@
+import {network,conversation,socialFeatures,socialStep,reportsFor} from './social.js'
 import {makeRoutine,routineFeatures,learnRoutine} from './routines.js'
 import {homeRange,catActions,catFeatures,catStep} from './range.js'
 import {stages,personalFunds,duty,extraMenu,humanActions,humanFeatures,townStep} from './town.js'
@@ -6,8 +7,9 @@ import {household,keeper,gate,workWindow,lifeInputs,lifeMenu,lifeStep,footDue,ob
 import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
 export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す']
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ']
 export function actionName(a,k){
+  if(k===26&&a.cat)return 'まばたき'
   if(k===14&&a.id===3)return 'おやつを買う'
   if(k===18)return a.id===2?'お茶を飲む':'本を読む'
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
@@ -21,15 +23,15 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-export const gardenFormat=Object.freeze({format:'engawa-11',rules:8,rng:'split'})
+export const gardenFormat=Object.freeze({format:'engawa-12',rules:9,rng:'split'})
 export function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),daybook:startDay(0),foot:false,coNap:null,homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
   if(!Number.isInteger(tier)||!stages[tier])throw Error('invalid stage')
-  Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3),ranges:[homeRange(0),homeRange(1)],rhythms:Array.from({length:4},makeRoutine)})
+  Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3),social:network(),ranges:[homeRange(0),homeRange(1)],rhythms:Array.from({length:4},makeRoutine)})
   const spec=[['ミケ','人見知り',4,4,.17,.21,.66,.3,.65],['クロ','好奇心旺盛',8,6,.37,.53,.42,.6,.94],
               ['田中さん','甘やかし上手',3,1,.23,.12,.76,.76,.83],['佐藤さん','せっかち',7,4,.45,.25,.64,.55,.98]]
   for(const [i,[name,label,x,y,h,f,s,aff,desire]] of spec.entries()){
@@ -151,6 +153,8 @@ function options(w,a,obs,forced=false){
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
   const outside=lifeMenu(w,a)||extraMenu(w,a),late=duty(w,a),onDuty=!outside&&late>=0
   const extra=a.cat?catActions(w,a):humanActions(w,a,obs)
+  const signal=conversation(w,a,obs)
+  if(signal)extra.push(...signal.extra)
   for(let k=0;k<actions.length;k++){
     if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
     const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
@@ -169,11 +173,12 @@ function options(w,a,obs,forced=false){
     const life=lifeInputs(w,a,k,!!g.sound?.gate)
     const daily=humanFeatures(w,a,k,late)
     const local=catFeatures(w,a,p,k,g.food)
+    const social=socialFeatures(w,a,k,p,signal,peer)
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k)]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x]
     // Light action priors never force a social response.
     let prior=k===6?1.4*(a.h-.3):k===7?(a.f-.54)*1.55+(inBed?.11:0):k===0?-.04:0
     if(move)prior+=.23*df*a.h*a.h+.06*db*a.f
@@ -181,14 +186,14 @@ function options(w,a,obs,forced=false){
     if(k===9)prior+=.18*a.s
     if(k===5||k===11)prior+=.1*a.s
     if(raised&&k===0)prior+=.04
-    prior+=life.prior+daily.prior+local.prior
+    prior+=life.prior+daily.prior+local.prior+social.prior
     if(a.cat&&g.bed?.bed!=null){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
     }
     const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const pred=prediction(a,x)
-    opts.push({k,x,p,pred,peer:target,prior})
+    opts.push({k,x,p,pred,peer:target,prior,signal})
   }
   return opts
 }
@@ -280,7 +285,7 @@ function recordSenses(w,a){
   const memory=Object.values(a.memory).filter(m=>m.id!=null&&m.t<w.tick&&!seen.includes(m.id))
     .map(({id,t,x,y})=>({id,t,x,y}))
   return {vision:a.mind.vision,seen,heard:obs.heard,smell:obs.smell.map(o=>w.items.indexOf(o)),
-    memory,reports:[],manual:!!a.last?.manual,...(obs.odor?{odor:obs.odor}:{})}
+    memory,reports:reportsFor(w,a),manual:!!a.last?.manual,...(obs.odor?{odor:obs.odor}:{})}
 }
 export function captureFrame(w){
   return {
@@ -331,7 +336,7 @@ function beforeTurn(w){
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
   const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
-  return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:clone(w.daybook||startDay(w.tick)),foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
+  return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:{...w.daybook,scenes:w.daybook.scenes.slice(),photos:w.daybook.photos.slice(),people:clone(w.daybook.people)},foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
 export function observation(w,frame=captureFrame(w)){
@@ -359,7 +364,7 @@ export function originFor(w,e){
 export function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
-  const past={...gardenFormat,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={...gardenFormat,coNap:w.coNap&&w.coNap.t<=t?w.coNap:null,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -419,6 +424,7 @@ export function step(w,control={},measure=null){
   }
   const previous=w.pairs
   w.pairs=pairs
+  const exchange=socialStep(w,before,recordEvent,visible)
   const discovery=observeBeds(w,recordEvent,visible)
   let samples=[]
   for(const b of before){
@@ -470,7 +476,7 @@ export function step(w,control={},measure=null){
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
     const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
-    const life=roaming+income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
+    const life=exchange[a.id]+roaming+income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
     const reward=clamp(joy-conflict+tendency+food+rest-cost+life,-1.5,1.5)
     learnRoutine(w,a,reward,!!goal.sound?.gate&&!b.wasSleeping)
     a.last={reward,joy,conflict,food,rest,cost,tendency,life,manual:b.manual,peer,
@@ -495,6 +501,7 @@ export function step(w,control={},measure=null){
       if(e.n<=priorSerial)break
       e.frame=frame
       keepLife(w,e)
+      if(e.activity==='restPair'&&!w.coNap)w.coNap=e
       const id=e.ids[0]
       if(e.type==='gesture'&&['miss','avoid'].includes(people[id].gesture.result)&&!w.misses.some(m=>m.man===id)){
         w.misses.push({kind:'miss',t:w.tick,man:id,cat:e.ids[1],event:e,frames:[...w.trail,frame]})

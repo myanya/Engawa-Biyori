@@ -1,7 +1,7 @@
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 import {dayTurns,keeper,workWindow,comeHome} from './life.js'
-export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣']
+export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流']
 export const jobs=['','','デザイナー','本屋の店員']
 export const hobbies=['','','お茶','読書']
 export const shiftsFor=id=>id===keeper?[375,900,1425]:[225,1200]

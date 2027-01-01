@@ -30,9 +30,9 @@ export function noteDay(w,before,frame,snapshot){
     for(const e of w.events){
       if(e.t!==w.tick)break
       const kind=e.activity||e.type
-      if(!['depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch'].includes(kind))continue
+      if(!['depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch','hello','post','read','check','keep'].includes(kind))continue
       const id=e.ids[0]
-      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame})
+      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame,text:e.text})
     }
   }
   if(frame&&!w.daybook.nap&&w.actors[keeper].away&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
