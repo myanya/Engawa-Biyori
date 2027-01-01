@@ -16,7 +16,7 @@ export function bookArt(a,attrs){
   for(let x=0;x<150;x+=5)box(x,50,4,23,'b27550')
   for(let j=0;j<16;j++)for(let y=0;y<3;y++)box((j*17)%150,60+y*5,12,9,['6a8956','839b50','a6b564'][y])
   box(51,89,43,4,'bc8e68')
-  art+=drawPose(3,'stand',75,93,true,75)
+  art+=drawPose(a,'stand',75,93,true,75)
   if(a.bag){box(55,72,15,16,'f0c479');box(56,71,13,3,'fff1b7');box(59,77,6,6,'cf7953')}
  }else{
   box(0,0,150,100,'6a3a32')
@@ -32,10 +32,10 @@ export function bookArt(a,attrs){
   }
   for(const x of [0,48,98,148])box(x,0,3,85,'90523d')
   box(0,0,150,4,'ca8459')
-  art+=drawPose(3,shop?'bend':'stand',shop?87:77,98,true,shop?82:90)
+  art+=drawPose(a,shop?'bend':'stand',shop?87:77,98,true,shop?82:90)
   box(0,79,150,21,'9f624b');box(0,76,150,5,'ebb572');box(0,81,150,2,'633b34')
   for(let i=0;i<3;i++){box(14+i,70-i*6,33,6,colors[i+1]);box(16+i,71-i*6,29,3,'ffe9b3')}
   box(122,60,14,16,'bb5745');box(119,54,12,8,'719553');box(128,48,10,11,'93ac54');box(123,42,7,10,'c1cd74')
  }
- return '<svg '+attrs+' viewBox="0 0 150 100" overflow="hidden" data-outside="'+a.away+'"><title>佐藤さん</title>'+art+'</svg>'
+ return '<svg '+attrs+' viewBox="0 0 150 100" overflow="hidden" data-outside="'+a.away+'"><title>'+a.name+'</title>'+art+'</svg>'
 }

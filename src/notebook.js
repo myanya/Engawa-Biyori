@@ -6,7 +6,7 @@ import {nfmt} from './view.js'
 const entryNames={work:'給料',rent:'生活費',bed:'猫ベッド',snack:'猫のおやつ',hobby:'趣味'}
 export function workSummary(w,a){
  const id=a.id,t=w.tick
- if(id===5)return '近所の写真家　町を散策中'
+ if(id>=5)return (id===5?'近所の写真家':'ご近所さん')+'　趣味は'+a.hobby
  if(a.away)return jobs[id]+'　'+(a.away==='work'?clock(purse(w,id).until).time+' まで勤務':awayLabels[a.away])
  if(holiday(id,t))return jobs[id]+'　今日はお休み'
  const times=shiftsFor(id).filter(n=>n+75>t%dayTurns)
@@ -23,13 +23,13 @@ export function ledgerRows(h){
  }).join('')
 }
 export function dailyScenes(w,id){
- const titles={visit0:'田中家へ',visit1:'路地へ',visit2:'佐藤家へ',hello:'あいさつ',post:'初投稿',read:'掲示板',check:'確かめた',keep:'内緒',fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:hobbies[id],snack:'おやつ',skip:'庭に残る'}
+ const titles={share:'おすそ分け',visit0:'田中家へ',visit1:'路地へ',visit2:'佐藤家へ',hello:'あいさつ',post:'初投稿',read:'掲示板',check:'確かめた',keep:'内緒',fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:w.actors[id].hobby||hobbies[id],snack:'おやつ',skip:'庭に残る'}
  const moments=w.daybook.scenes.filter(s=>s.id===id)
  return '<h3>今日のひとコマ</h3><div class="snapRow">'+(moments.map(s=>'<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+titles[s.kind]+' ›</button>').join('')||'<span>今日の最初の場面をここに残します。</span>')+'</div>'
 }
 export function notebookPage(w,a){
  const id=a.id,p=purse(w,id)
- if(id===5)return '<h3>森さんの散歩</h3><p>カメラを持って近所を歩き、ひと息つくときに風景を撮ります。撮影は累計 '+p.breaks+'回。</p>'+dailyScenes(w,id)
+ if(id>=5)return '<h3>'+a.name+'の散歩</h3><p>町を歩いたり、'+a.hobby+'を楽しんだりしています。休憩は累計 '+p.breaks+'回。</p>'+dailyScenes(w,id)
  const income=id===2?'90分で4,400円':'60分で3,200円'
  const own=id===2?'買った寝床　'+(p.beds.length?p.beds.length+'個':'まだなし'):'おやつ　残り '+p.treats+'袋　食べてくれた回数 '+p.shared+'回'
  return '<div class="bookhead"><b>'+workSummary(w,a)+'</b><strong>財布　'+nfmt(p.money)+'円</strong></div>'+

@@ -30,6 +30,7 @@ function selfContact(f,e,id){
 export function diaryLine(e,id){
   if(id<0)return {role:'town',label:'町の記録',text:e.text,known:true}
   const f=e.frame,obs=f.senses[id]
+  if(!obs)return outcome('unseen','参加前','このときはまだ町にいません。')
   const me=f.actors[id],subject=e.ids[0],a=f.actors[subject],mine=subject===id
   const self=text=>outcome('self','体験',text)
   const saw=text=>outcome('seen','目撃',text)
@@ -96,6 +97,7 @@ function bearing(h){
 }
 export function clues(f,id){
   const obs=f.senses[id]
+  if(!obs)return 'このときはまだ町にいません。'
   if(f.actors[id].away)return awayLabels[f.actors[id].away]+'　／　庭は視界の外'
   const names=obs.seen.map(i=>f.actors[i].name)
   const sounds=[...new Set(obs.heard.map(bearing))]

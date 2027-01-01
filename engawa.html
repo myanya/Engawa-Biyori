@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.6.1 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.6.2 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -612,6 +612,54 @@ dialog.wide{width:min(1000px,94vw)}
 @media(min-width:661px){
  .districtRange .taste>strong{grid-column:1/-1}
 }
+
+/* Town register */
+#places.openTown:not([hidden]){grid-template-columns:repeat(7,minmax(0,1fr))}
+#places #residents{background:#e2ede2;color:var(--green);border-color:#adc7b7}
+#panel.registerPanel{width:min(780px,95vw)}
+.bookIntro{border-radius:10px;padding:10px 15px;background:#ecf1e5;color:var(--green);font-size:13px}
+.bookIntro b{font-size:15px}
+.bookList,.editColumns,.residentForm .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#content .bookList h3{display:flex;align-items:center;justify-content:space-between;margin:12px 0;color:var(--green)}
+.bookList h3 button{font-size:14px;color:var(--green);border-color:#aec8b4;background:#f2f7ee}
+.bookList section:first-child h3,.bookList section:first-child h3 button{color:#99482b}
+.bookList section:first-child h3 button{background:#fff1dc;border-color:#ebd1b4}
+.residentCard{display:grid;width:100%;grid-template-columns:60px 1fr 12px;align-items:center;gap:8px;margin-bottom:10px;text-align:left;min-height:98px;padding:9px 10px;background:#fffdf7;border-radius:14px;line-height:1.45}
+.residentCard .portrait,.lookGrid .portrait{width:58px;height:58px;margin:0;background:#f7eedb;border-radius:50%}
+.bookList section+section .portrait{background:#e7efe6}
+.residentCard em{font-weight:500;font-style:normal;font-size:12px;margin-left:8px;color:var(--green)}
+.residentCard b{font-size:16px}
+.residentCard small,.personNote small{display:block;font-size:12px;font-weight:500;margin-top:4px;color:var(--faint)}
+.residentCard .meal,.personNote small{color:#a25431}
+.residentCard span+span{color:#7b8a80;font-size:22px}
+.personNote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid var(--line);padding:12px 0 0}
+.personNote button{flex:none}
+.editColumns{margin:14px 0;gap:24px}
+.editColumns section+section{padding-left:20px;border-left:1px solid var(--line)}
+.residentForm label,.residentForm #helpers,.allowedHouses{display:block;font-size:13px;font-weight:650;color:var(--green)}
+.residentForm select,.residentForm input:not([type=checkbox]){display:block;width:100%;min-height:44px;margin:2px 0 8px;padding:6px 8px;background:white;color:var(--ink);border:1px solid #cdd5c6;border-radius:9px;font-size:16px}
+.residentForm small{color:var(--faint)}
+.lookGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.lookGrid button{padding:5px 0;font-size:12px}
+.lookGrid .portrait{display:block;margin:0 auto}
+.lookGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green);border-color:var(--green);background:#ecf4ea;color:var(--green)}
+.residentForm [hidden]{display:none!important}
+.residentForm #noHome{margin:14px 0}
+.checkGroup{display:flex;flex-wrap:wrap;margin:3px -3px 6px}
+.checkGroup label{padding:10px 9px;min-height:44px;background:#f6f4eb;border-radius:9px;margin:2px 3px;cursor:pointer}
+.checkGroup input{height:18px;width:18px;margin:0 5px 0 0;vertical-align:middle}
+.residentForm summary{color:var(--green);cursor:pointer;padding:10px 0;font-weight:650}
+.residentForm details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 12px}
+#formProblem{color:#a24420;font-weight:600}
+#formProblem:not(:empty){padding:0 0 10px}
+#panel.expanded .readers{grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
+#panel.six.expanded .readers button,#agenttabs.six button,.miniWho{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:650px){
+ .bookList,.editColumns{grid-template-columns:1fr}
+ .editColumns section+section{padding:0;border:none}
+ #places.openTown:not([hidden]){grid-template-columns:repeat(4,1fr)}
+ .checkGroup label{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -634,6 +682,28 @@ dialog.wide{width:min(1000px,94vw)}
 <filter id="mori" color-interpolation-filters="sRGB">
   <feColorMatrix type="matrix" values="1 -1.24 1.24 0 0  .10 .86 .04 0 .01  .06 .82 .16 0 0  0 0 0 1 0"/>
 </filter>
+<filter id="cream" color-interpolation-filters="sRGB">
+ <feColorMatrix values="1 0 0 0 .08  .32 .67 0 0 .08  .24 .34 .5 0 .035  0 0 0 1 0"/>
+</filter>
+<filter id="silver" color-interpolation-filters="sRGB">
+ <feComponentTransfer>
+  <feFuncR type="table" tableValues="0 .04 .32 .64 .75 .81 .87 .91 .95 .98 1"/>
+  <feFuncG type="table" tableValues="0 .12 .56 .71 .78 .84 .87 .9 .93 .96 .99"/>
+  <feFuncB type="table" tableValues="0 .05 .2 .66 .79 .86 .91 .94 .97 .98 1"/>
+ </feComponentTransfer>
+</filter>
+<filter id="mocha" color-interpolation-filters="sRGB">
+ <feColorMatrix values="1.35 0 .34 0 0  .07 1.15 .06 0 0  0 0 .83 0 0  0 0 0 1 0"/>
+</filter>
+<filter id="plum" color-interpolation-filters="sRGB">
+ <feColorMatrix values="1 -.68 .68 0 .02  0 .31 .69 0 .02  .3 .81 -.09 0 .02  0 0 0 1 0"/>
+</filter>
+<filter id="leaf" color-interpolation-filters="sRGB">
+ <feColorMatrix values="1 -.9 .9 0 0  .14 .89 0 0 0  0 .35 .54 0 0  0 0 0 1 0"/>
+</filter>
+<filter id="rust" color-interpolation-filters="sRGB">
+ <feColorMatrix values="1.02 0 0 0 0  .14 .38 .1 0 0  .22 .12 .28 0 0  0 0 0 1 0"/>
+</filter>
 <symbol id="heart" viewBox="-2 -2 19 18">
 <path fill="#bd304d" stroke="#fffcf5" stroke-width="2" stroke-linejoin="round" paint-order="stroke" d="M2 0H6V1H7V2H8V1H9V0H13V1H14V2H15V7H14V8H13V9H12V10H11V11H10V12H9V13H8V14H7V13H6V12H5V11H4V10H3V9H2V8H1V7H0V2H1V1H2Z"/>
 <path fill="#fc5065" d="M2 1H6V2H7V3H8V2H9V1H13V2H14V6H13V7H12V8H11V9H10V10H9V11H6V10H5V9H4V8H3V7H2V6H1V2H2Z"/>
@@ -641,7 +711,7 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.1</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.2</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="sharedBeds">庭の寝床</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -655,7 +725,7 @@ dialog.wide{width:min(1000px,94vw)}
 <div id="places" hidden>
   <button id="follow" aria-pressed="true">追跡</button>
   <button id="area0">田中家</button><button id="area1">路地</button><button id="area2">佐藤家</button>
-  <button id="overview">町全体</button><button id="access">出入り</button>
+  <button id="overview">町全体</button><button id="access">出入り</button><button id="residents" hidden>住民帳</button>
 </div>
 <div id="townGrid" hidden></div>
 <div class="visual" id="visual">
@@ -680,7 +750,7 @@ dialog.wide{width:min(1000px,94vw)}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>町のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.6.1　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.6.2　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -713,7 +783,7 @@ function drawAt(seed,stream,id,turn,slot=0){
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
 const baseInputs=45
-const FEATURE_COUNT=baseInputs+10+4+8+5+8+8
+const FEATURE_COUNT=baseInputs+10+4+8+5+8+8+2
 function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(baseInputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
@@ -724,7 +794,7 @@ function brain(w,width,id){
   // Append household inputs after drawing the existing weights. Adding a
   // new situation must not reshuffle the policy for an ordinary morning.
   const q=net(next,width,1),world=net(next,width,6)
-  for(const end of [55,59,67,72,80,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
+  for(const end of [55,59,67,72,80,88,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
   return {q,world,updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
@@ -823,7 +893,7 @@ function passages(w,a){
 // when deciding. A shared entrance is resolved only after actions are locked.
 function routeFeatures(w,a,k){
  if(!multi(w))return {x:[0,0,0,0,0,0,0,0],prior:0}
- const to=k-27,travel=to>=0,home=a.residence===to
+ const to=k-27,travel=to>=0&&to<=2,home=travel&&a.residence===to
  const clue=w.home.social.members[a.id].tip
  const recent=Math.max(0,1-(w.tick-a.lastTrip)/36)
  return {x:[+(area(a)===1),+(area(a)===a.residence),+(to===1),+(travel&&to!==1),+home,+(travel&&!!clue&&area(clue)===to),
@@ -832,7 +902,7 @@ function routeFeatures(w,a,k){
 }
 function arrive(w,b,record){
  const {a,c}=b
- if(c.k<27)return 0
+ if(c.k<27||c.k>29)return 0
  if(sameArea(b,a))return -.04
  const z=area(a)
  a.lastTrip=w.tick;a.crouch=false
@@ -949,14 +1019,14 @@ function lifeStep(w,record){
   if(a.away==='road'){
     if(t===h.arrival-1){
       w.foot=!h.quiet
-      add('foot',h.quiet?'田中さんが静かに門の前まで戻った。':'門の向こうから、田中さんの足音がした。').spot={...gate}
+      add('foot',h.quiet?a.name+'が静かに門の前まで戻った。':'門の向こうから、'+a.name+'の足音がした。').spot={...gate}
       h.quiet=false
     }else if(t>=h.arrival&&comeHome(w,a)){
       unpack(w)
-      add('return','田中さんが帰ってきた。')
+      add('return',a.name+'が帰ってきた。')
     }
   }else if(!a.away&&(!h.tier||Math.floor(t/dayTurns)%3!==2)&&shifts.some(s=>t%dayTurns===s+74)){
-    h.missed++;add('skip','田中さんは仕事の時間を過ぎても庭に残った。')
+    h.missed++;add('skip',a.name+'は仕事の時間を過ぎても出勤しなかった。')
     return -.55
   }
   return 0
@@ -975,7 +1045,7 @@ function observeBeds(w,record,visible){
       b.sleeper=cat.id;b.witnessed=false
       b.uses++;b.cats[cat.id]++
       if(outOfHouse(owner))b.away++
-      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(outOfHouse(owner)?'田中さんは留守中。':''),[cat.id]).bed=i
+      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(outOfHouse(owner)?owner.name+'は留守中。':''),[cat.id]).bed=i
     }
     if(!b.witnessed&&owner.act!==7&&visible(w,owner,cat)){
       b.witnessed=true;b.seen++;reward+=.22
@@ -994,18 +1064,18 @@ function keepLife(w,e){
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 
-const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町']
+const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち']
 const jobs=['','','デザイナー','本屋の店員','','写真家']
 const hobbies=['','','お茶','読書','','写真']
-const shiftsFor=id=>id===5?[]:id===keeper?[375,900,1425]:[225,1200]
+const shiftsFor=id=>id>=5?[]:id===keeper?[375,900,1425]:[225,1200]
 const holiday=(id,t)=>Math.floor(t/dayTurns)%3===(id===keeper?2:1)
-const dailyCost=id=>id===5?0:id===keeper?1600:1200
-const hobbyCost=id=>id===5?0:id===keeper?260:420
+const dailyCost=id=>id>=5?0:id===keeper?1600:1200
+const hobbyCost=id=>id>=5?0:id===keeper?260:420
 function personalFunds(id){
  return {money:id===keeper?6500:4800,spent:0,income:0,worked:0,missed:0,late:0,until:0,arrival:0,
   breaks:0,lastBreak:-1,expenses:0,treats:0,bought:0,shared:0,ledger:[]}
 }
-const purse=(w,id)=>id===keeper?w.home:id===5?w.home.mori:w.home.sato
+const purse=(w,id)=>id===keeper?w.home:id===5?w.home.mori:id>=6?w.home.neighbours[id]:w.home.sato
 function duty(w,a){
  if(a.cat)return -1
  if(!w.home.tier)return a.id===keeper?workWindow(w):-1
@@ -1060,7 +1130,7 @@ function townStep(w,before,record){
    if(hobbyCost(id))till(h,t,-hobbyCost(id),'hobby')
    h.breaks++;h.lastBreak=t
    pay[id]+=.08+.25*a.f-.22*a.s
-   log((area(a)===1?'が路地で':a.y<2?'が縁側で':'が庭で')+'ひと息。'+(id===2?'温かいお茶を飲んだ。':id===5?'風景を撮った。':'本を開いた。'),'hobby')
+   log((area(a)===1?'が路地で':a.y<2?'が縁側で':'が庭で')+'ひと息。'+(id===2?'温かいお茶を飲んだ。':id>=5&&a.hobby==='お茶'?'お茶を飲んだ。':id>=5&&a.hobby==='写真'?'風景を撮った。':'本を開いた。'),'hobby')
   }
   if(k===19){
    const cat=w.actors[c.peer]
@@ -1126,10 +1196,10 @@ function catActions(w,a){
 const separation=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 function catFeatures(w,a,p,k,food){
  if(w.home.tier<2||!a.cat)return {x:[0,0,0,0,0,0,0,0],prior:0}
- const r=w.home.ranges[a.id],home=unpackTile(r.nest)
+ const r=w.home.ranges[a.id],home=r.nest===null?null:unpackTile(r.nest)
  const taste=food?r.taste[flavor(food)]-.5:0
  const interest=1/Math.sqrt(1+r.visits[tile(p)])
- const towardHome=+sameArea(a,home)*(separation(a,home)-separation(p,home))*a.f
+ const towardHome=!home?0:+sameArea(a,home)*(separation(a,home)-separation(p,home))*a.f
  const x=[+(k===20),+(k===21),+(k===22),interest,towardHome,+sunny(w.tick,p),
    k===6?taste:0,+(k===7&&tile(a)===r.nest)]
  const prior=k===20?-.33+.23*a.body.stress:k===21?-.14+.2*a.f:k===22?-.44+.14*interest:0
@@ -1394,7 +1464,7 @@ function dayOK(d,t,n=d?.people?.length){
   const array=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(count)
   return d&&d.end===t&&Number.isSafeInteger(d.start)&&d.start>=t-t%dayTurns&&d.start<=t&&
     Array.isArray(d.photos)&&d.photos.length<=12&&Array.isArray(d.people)&&d.people.length===n&&d.people.every(r=>r&&
-    array(r.time,5)&&array(r.beds,10)&&array(r.partners,n)&&r.time.reduce((a,b)=>a+b,0)===t-d.start&&
+    array(r.time,5)&&array(r.beds,10)&&array(r.partners,n)&&r.time.reduce((a,b)=>a+b,0)===t-(r.joined??d.start)&&
     [r.contacts,r.napped,r.ate,r.reached,r.from,r.climbed,r.away].every(count))
 }
 function place(o,a){
@@ -1414,9 +1484,10 @@ function noteDay(w,before,frame,snapshot){
     for(const e of w.events){
       if(e.t!==w.tick)break
       const kind=e.activity||e.type
-      if(!['visit0','visit1','visit2','depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch','hello','post','read','check','keep'].includes(kind))continue
-      const id=e.ids[0]
-      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame,text:e.text})
+      if(!['share','visit0','visit1','visit2','depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch','hello','post','read','check','keep'].includes(kind))continue
+      for(const id of kind==='share'?e.ids:[e.ids[0]]){
+        if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame,text:e.text})
+      }
     }
   }
   if(frame&&!w.daybook.nap&&outOfHouse(w.actors[keeper])&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
@@ -1432,6 +1503,7 @@ function noteDay(w,before,frame,snapshot){
       row.napped++
       row.beds[place(o,a)]++
     }
+    if(a.cat&&a.lastMeal===w.tick)row.ate++
     if(k===6&&w.items.some(f=>f.type==='food'&&gap(a,f)<=1))row.ate++
     if(k===9)row.reached++
     if(moved&&o?.type==='fence'&&!w.items.some(item=>item.x===x&&item.y===y&&item.type==='fence'))row.climbed++
@@ -1444,6 +1516,155 @@ function noteDay(w,before,frame,snapshot){
   }
 }
 
+// IDs only grow. Saved pictures keep the cast and appearance of their own turn.
+
+
+
+
+
+
+
+
+const rosterLimit=10
+const editable=w=>(w.home?.tier??w.tier)>=6
+const catKinds={pet:'飼い猫',community:'地域猫',stray:'野良猫'}
+const localHobbies=['写真','読書','お茶']
+const coats=['三毛','黒','茶','白茶','銀','こげ茶']
+const clothes=['山吹','白','青緑','すみれ','草色','あずき']
+const defaultLook=[0,1,0,1,2,2]
+const shortName=s=>typeof s==='string'&&/^[ぁ-ゖァ-ヺー一-龯々〇A-Za-z0-9ａ-ｚＡ-Ｚ０-９]{1,6}$/.test(s)
+const looksLike=(a,cat)=>Number.isInteger(a)&&a>=0&&a<(cat?coats:clothes).length
+
+function blankResident(w,id,cat,x,y,name,label,residence,h,f,s,aff,desire,n,width=12){
+ const a={id,cat,residence,lastTrip:-36,name,label,x,y,h,f,s,face:id===0||id===2?1:-1,act:0,asleep:0,
+   joined:w.tick,look:defaultLook[id]??0,helpers:[],served:{},lastMeal:-120,
+   body:{base:aff,habit:Array(n).fill(0),adapt:true,stress:0},traits:{desire,conflict:id===0?.22:0,care:id===2?.72:.3},
+   mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
+   nn:brain(w,width,id),memory:{},contacts:0,init:0,last:null,
+   crouch:false,hand:null,flinch:false,gesture:null}
+ if(cat)a.body.zones={back:0,cheek:0}
+ if(!cat&&id>=5)a.hobby='写真'
+ return a
+}
+function initialCommunity(w){
+ const [mike,kuro,,,kinako]=w.actors
+ Object.assign(mike,{kind:'pet',helpers:[2]})
+ Object.assign(kuro,{kind:'pet',helpers:[3]})
+ Object.assign(kinako,{kind:'community',helpers:[2,3],residence:-1})
+ w.home.ranges[kinako.id].nest=null
+ w.home.neighbours={}
+}
+function profileOf(a){
+ const {name,cat,look,label,kind,residence,hobby}=a
+ return {name,cat,look,label,kind,residence,hobby,helpers:[...a.helpers],
+    base:a.body.base,desire:a.traits.desire,care:a.traits.care,conflict:a.traits.conflict}
+}
+function validateProfile(w,id,p){
+ const current=w.actors[id]
+ if(!editable(w)||!Number.isInteger(id)||id<0||id>w.actors.length)return 'この町では変更できません。'
+ if(!current&&id>=rosterLimit)return 'この町の住民は合計'+rosterLimit+'までです。'
+ if(p.access!==undefined&&(!Array.isArray(p.access)||!p.access.every(z=>z===0||z===2)))return '出入りできる家を選び直してください。'
+ if(!shortName(p.name))return '名前は日本語か英数字の１〜６文字で入力してください。'
+ if(w.actors.some(a=>a.id!==id&&a.name===p.name))return '町に同じ名前の子がいます。別の名前を選んでください。'
+ if(!shortName(p.label))return '自己紹介は日本語か英数字の１〜６文字で入力してください。'
+ if(typeof p.cat!=='boolean'||current&&current.cat!==p.cat||!looksLike(p.look,p.cat))return '姿を選んでください。'
+ if(![p.base,p.desire,p.care,p.conflict].every((v,i)=>Number.isFinite(v)&&v>=0&&v<=([1,2,2,1][i])))return '性格の数値を確認してください。'
+ if(!Array.isArray(p.helpers)||new Set(p.helpers).size!==p.helpers.length||
+    p.helpers.some(i=>!Number.isInteger(i)||w.actors[i]?.cat!==false))return '世話をする人を選び直してください。'
+ if(p.cat){
+   if(!Object.hasOwnProperty.call(catKinds,p.kind))return '暮らし方を選んでください。'
+   if(p.kind==='pet'&&(p.helpers.length!==1||![0,2].includes(p.residence)))return '飼い主と帰れる家を選んでください。'
+   if(p.kind!=='pet'&&p.residence!==-1)return '住む家を確認してください。'
+   if(p.kind==='community'&&p.helpers.length<1)return '地域猫の世話をする人を１人以上選んでください。'
+   if(p.kind==='stray'&&p.helpers.length)return '野良猫には決まった世話役がいません。'
+ }else{
+   if(p.helpers.length||p.kind!=null||![0,1,2].includes(p.residence))return '拠点を選んでください。'
+   if(id>=5&&!localHobbies.includes(p.hobby))return '趣味を選んでください。'
+   if(w.home.houses.some(h=>h.owner===id&&h.zone!==p.residence))return '家主の家は固定です。'
+ }
+ return ''
+}
+function readySquare(w,z){
+ if(![0,1,2].includes(z))return
+ // Scan in increasing distance from the centre. No occupied entrance,
+ // piece of furniture or other resident is displaced.
+ for(let r=0;r<=9;r++)for(let y=0;y<8;y++)for(let i=0;i<11;i++){
+   const p={x:z*11+i,y}
+   if(Math.abs(i-5)+Math.abs(y-4)!==r||isDoor(p))continue
+   if(!w.items.some(o=>gap(p,o)===0)&&!w.actors.some(a=>!a.away&&gap(p,a)===0))return p
+ }
+}
+function seatResident(w,a){
+ const n=w.actors.length+1
+ for(const other of w.actors)other.body.habit.push(0)
+ const rows=w.home.social.members
+ for(const row of rows){row.bond.push(0);row.met.push(0);row.trustBy.push(.5)}
+ rows.push(network(n).members[0])
+ w.home.rhythms.push(makeRoutine())
+ for(const bed of w.home.beds)bed.cats.push(0)
+ const day=w.daybook
+ for(const row of day.people)row.partners.push(0)
+ day.people.push({...startDay(w.tick,n).people[0],joined:w.tick})
+ if(a.cat)w.home.ranges[a.id]=homeRange(a,span(w)*8)
+ else w.home.neighbours[a.id]=personalFunds(a.id)
+ w.actors.push(a)
+}
+// All validation, including finding space, precedes the first mutation.
+function setProfile(w,id,p){
+ const error=validateProfile(w,id,p)
+ if(error)throw Error(error)
+ const adding=id===w.actors.length
+ if(adding){
+   const spot=readySquare(w,p.start)
+   if(!spot||p.start!==1&&p.start!==p.residence&&!p.access?.includes(p.start))
+     throw Error('出入りできる場所に空きマスが必要です。路地か自宅を選んでください。')
+   if(![8,12,24,40].includes(p.width))throw Error('知能の幅を選んでください。')
+   const a=blankResident(w,id,p.cat,spot.x,spot.y,p.name,p.label,p.residence,.29,.2,.55,p.base,p.desire,id+1,p.width)
+   seatResident(w,a)
+ }
+ const a=w.actors[id],old=a.name,oldHome=a.residence
+ Object.assign(a,{name:p.name,look:p.look,label:p.label,residence:p.residence,helpers:p.helpers.slice()})
+ Object.assign(a.traits,{desire:p.desire,care:p.care,conflict:p.conflict})
+ a.body.base=p.base
+ if(a.cat){
+   a.kind=p.kind
+   if(adding||oldHome!==p.residence)w.home.ranges[id].nest=p.residence<0?null:p.residence===0?1:183
+ }else if(id>=5)a.hobby=p.hobby
+ for(const h of w.home.houses){
+   const permitted=p.access?p.access.includes(h.zone):h.guests.includes(id)
+   h.guests=h.guests.filter(i=>i!==id)
+   if(h.zone!==p.residence&&permitted)h.guests.push(id)
+ }
+ w.home.custom=true
+ return adding?a.name+'が町にやってきた。':old+(old!==p.name?'（今の名前は'+p.name+'）':'')+'のプロフィールを変更。'
+}
+function mealTarget(w,a,obs,reach){
+ if(!editable(w)||a.cat||a.hand!=null||a.away||w.tick-a.lastMeal<120)return null
+ return obs.seen.find(cat=>cat.cat&&cat.helpers.includes(a.id)&&cat.act!==7&&reach(w,a,cat))??null
+}
+function shareFood(w,before,record,reach){
+ const pay=w.actors.map(()=>0)
+ for(const {a,c} of before){
+   if(c.k!==30)continue
+   const cat=w.actors[c.peer]
+   // A second offer or a meal planned by the cat on this turn is not a
+   // second serving. A fleeing cat gets no reward and no name is inferred.
+   if(!reach(w,a,cat)||[6,7,12].includes(cat.act)||cat.h<.12||cat.lastMeal===w.tick){
+     pay[a.id]-=.02
+     continue
+   }
+   const amount=Math.min(cat.h,.32)
+   cat.h-=amount;cat.lastMeal=a.lastMeal=w.tick
+   cat.served[a.id]=(cat.served[a.id]||0)+1
+   pay[cat.id]+=.45*amount
+   pay[a.id]+=.48*amount*a.traits.care
+   const e=record(w,'daily',a.name+'がごはんを分け、'+cat.name+'が食べた。',[a.id,cat.id])
+   e.activity='share'
+ }
+ return pay
+}
+
+
 
 
 
@@ -1454,11 +1675,12 @@ function noteDay(w,before,frame,snapshot){
 
 const W=11,H=8
 const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る']
+const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける']
 function actionName(a,k){
   if(k===26&&a.cat)return 'まばたき'
   if(k===14&&a.id===3)return 'おやつを買う'
-  if(k===18)return a.id===2?'お茶を飲む':a.id===5?'写真を撮る':'本を読む'
+  if(k===18&&a.id>=5)return a.hobby==='お茶'?'お茶を飲む':a.hobby==='読書'?'本を読む':'写真を撮る'
+  if(k===18)return a.id===2?'お茶を飲む':'本を読む'
   if(k===10&&a.crouch&&a.hand==null&&a.gesture?.result!=='withdraw')return '立ち上がる'
   if(k===5)return a.cat?'頬を寄せる':'背を撫でる'
   return actions[k]
@@ -1470,7 +1692,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-const gardenFormat=Object.freeze({format:'engawa-13',rules:10,rng:'split'})
+const gardenFormat=Object.freeze({format:'engawa-14',rules:11,rng:'split'})
 function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
   const w={...gardenFormat,home:household(),foot:false,coNap:null,firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
@@ -1487,14 +1709,11 @@ function create(seed=447,tier=stages.length-1){
   if(multi(w)){prepareDistrict(w);w.home.mori=personalFunds(5)}
   for(const [i,[name,label,x,y,h,f,s,aff,desire,cat,base]] of spec.entries()){
     const residence=multi(w)?base:0
-    const a={id:i,cat,residence,lastTrip:-36,name,label,x:x+residence*W,y,h,f,s,face:i===0||i===2?1:-1,act:0,asleep:0,
-     body:{base:aff,habit:Array(n).fill(0),adapt:true,stress:0},traits:{desire,conflict:i===0?.22:0,care:i===2?.72:.3},
-     mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
-     nn:brain(w,12,i),memory:{},contacts:0,init:0,last:null,
-     crouch:false,hand:null,flinch:false,gesture:null}
-    if(a.cat){a.body.zones={back:0,cheek:0};w.home.ranges[i]=homeRange(a,span(w)*H)}
+    const a=blankResident(w,i,cat,x+residence*W,y,name,label,residence,h,f,s,aff,desire,n)
+    if(a.cat)w.home.ranges[i]=homeRange(a,span(w)*H)
     w.actors.push(a)
   }
+  if(editable(w))initialCommunity(w)
   note(w,'start',multi(w)?'路地をはさんだ朝。３匹と３人の観察を始めた。':'縁側の朝。２匹と２人の観察を始めた。',[])
   return w
 }
@@ -1605,6 +1824,8 @@ function options(w,a,obs,forced=false){
   const feel=peer?clamp(a.body.base+a.body.habit[peer.id]-a.body.stress):a.body.base
   const outside=lifeMenu(w,a)||extraMenu(w,a),late=duty(w,a),onDuty=!outside&&late>=0
   const extra=a.cat?catActions(w,a):humanActions(w,a,obs)
+  const meal=mealTarget(w,a,obs,withinReach)
+  if(meal)extra.push(30)
   const signal=conversation(w,a,obs)
   if(signal)extra.push(...signal.extra)
   extra.push(...passages(w,a))
@@ -1632,7 +1853,7 @@ function options(w,a,obs,forced=false){
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care]
     // JSON stores both signed zeroes as 0. Keep in-memory experience
     // vectors identical to their serialized form for exact replays.
     for(let i=0;i<x.length;i++)if(x[i]===0)x[i]=0
@@ -1648,7 +1869,7 @@ function options(w,a,obs,forced=false){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
     }
-    const target=k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
+    const target=k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const pred=prediction(a,x)
     opts.push({k,x,p,pred,peer:target,prior,signal})
   }
@@ -1747,8 +1968,8 @@ function recordSenses(w,a){
 function captureFrame(w){
   return {
     tick:w.tick,tier:w.home.tier,foot:w.foot,items:w.items.map(o=>({...o})),
-    actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,away,bag})=>
-      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,...(away?{away}:{}),...(bag?{bag}:{})})),
+    actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,away,bag,look,residence,hobby})=>
+      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,look,residence,...(hobby?{hobby}:{}),...(away?{away}:{}),...(bag?{bag}:{})})),
     pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
@@ -1792,7 +2013,7 @@ function beforeTurn(w){
   const {tick,branch,seed,serial,catch:total}=w
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
-  const actors=w.actors.map(a=>({...a,memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
+  const actors=w.actors.map(a=>({...a,served:{...a.served},memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
   return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:{...w.daybook,scenes:w.daybook.scenes.slice(),photos:w.daybook.photos.slice(),people:clone(w.daybook.people)},foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
@@ -1845,11 +2066,13 @@ function step(w,control={},measure=null){
   const pending=!measure&&pendingMoments(w)
   const saveFoot=!measure&&footDue(w)&&!w.homeLog.some(e=>e.type==='foot')
   const atShop=!measure&&people[keeper].away==='shop'&&!w.home.beds.length
-  // The larger district keeps a fork for each pair's first catch, the
-  // first purchase and footfall. Every other milestone still retains its film.
+  // The district protects the first catch of each pair, the first purchase
+  // and first footfall. In an editable town keep up to 11 such checkpoints.
+  // Films are independent of this budget.
   const pairPending=()=>people.some(a=>a.cat&&people.some(b=>!b.cat&&!b.away&&dist(a,b)<=2&&!w.firsts[a.id+'-'+b.id]))
-  const needBase=multi(w)?pending&&Object.keys(w.firsts).length<pairKeys(people).length&&pairPending():pending||w.naps.length<people.filter(a=>a.cat).length
-  const prior=!measure&&(needBase||atShop||saveFoot)?beforeTurn(w):null
+  const room=!editable(w)||!measure&&w.origins.length<11
+  const needBase=multi(w)?room&&pending&&Object.keys(w.firsts).length<pairKeys(people).length&&pairPending():pending||w.naps.length<people.filter(a=>a.cat).length
+  const prior=!measure&&room&&(needBase||atShop||saveFoot)?beforeTurn(w):null
   if(pending){
     w.trail.push(captureFrame(w))
     if(w.trail.length>leadIn)w.trail.shift()
@@ -1862,11 +2085,11 @@ function step(w,control={},measure=null){
     return {a,c,list,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
-  for(const {a,c} of before)if(c.k>=27)c.p=doorway(c.k-27,area(a))
+  for(const {a,c} of before)if(c.k>=27&&c.k<=29)c.p=doorway(c.k-27,area(a))
   for(const b of before){
     const {a,c}=b
     // Occupied entrances stay reserved even if the occupant intends to leave.
-    if(!a.away&&(c.k<27||!before.some(v=>!v.away&&at(v,c.p)))&&plans.filter((v,i)=>!before[i].away&&at(v.p,c.p)).length===1){
+    if(!a.away&&(c.k<27||c.k>29||!before.some(v=>!v.away&&at(v,c.p)))&&plans.filter((v,i)=>!before[i].away&&at(v.p,c.p)).length===1){
       if(a.x!==c.p.x)a.face=Math.sign(c.p.x-a.x)
       a.x=c.p.x;a.y=c.p.y
     }
@@ -1876,6 +2099,7 @@ function step(w,control={},measure=null){
   w.tick++
   const trip=before.map(b=>arrive(w,b,recordEvent))
   const jobPayoff=lifeStep(w,recordEvent)
+  const feeding=shareFood(w,before,recordEvent,withinReach)
   const income=townStep(w,before,recordEvent)
   const pairs=interact(w,plans)
   gestures(w,before,pairs)
@@ -1935,7 +2159,7 @@ function step(w,control={},measure=null){
       if(p.by.includes(a.id))conflict+=a.traits.conflict*(p.start?1:.3)
       if(a.body.adapt){
         const old=a.body.habit[peer]
-        a.body.habit[peer]=clamp(old+.055*(1-a.body.base-old),0,1-a.body.base)
+        a.body.habit[peer]=Math.max(old,clamp(old+.055*(1-a.body.base-old),0,1-a.body.base))
         if(a.body.base+old<.5&&a.body.base+a.body.habit[peer]>=.5){
           const {branch,n}=recordEvent(w,'body',a.name+'の身体が、'+people[peer].name+'の接触に慣れてきた。',[a.id,peer])
           moments.push({kind:'body',cat:p.cat,man:p.man,subject:a.id,ref:{branch,n}})
@@ -1949,7 +2173,7 @@ function step(w,control={},measure=null){
     const food=(b.h-a.h)*b.h*1.65-(k===6?.095:0)
     const rest=(b.f-a.f)*b.f*2.7-(k===7?.094:0)
     const cost=.12*(a.f**4+a.h**4)+.08*a.s**3+(moved?.014:0)+((k===5||k===11)&&!touching.length?.055:0)+(a.flinch?.08:0)
-    const life=trip[a.id]+exchange[a.id]+roaming+income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
+    const life=feeding[a.id]+trip[a.id]+exchange[a.id]+roaming+income[a.id]+(a.id===keeper?jobPayoff+discovery:0)
     const reward=clamp(joy-conflict+tendency+food+rest-cost+life,-1.5,1.5)
     learnRoutine(w,a,reward,!!goal.sound?.gate&&!b.wasSleeping)
     a.last={reward,joy,conflict,food,rest,cost,tendency,life,manual:b.manual,peer,
@@ -1988,7 +2212,7 @@ function step(w,control={},measure=null){
   }
   const milestone=measure?false:multi(w)?moments.some(m=>m.kind==='touch'&&w.firsts[m.cat+'-'+m.man]?.t===w.tick):
     moments.length||w.naps.length!==napCount||w.misses.length!==missCount
-  if(!measure&&(saveFoot||atShop&&plans[keeper].k===14||milestone)){
+  if(!measure&&room&&(saveFoot||atShop&&plans[keeper].k===14||milestone)){
     // Use the same numeric representation (including signed zero) before
     // and after a save. Simultaneous milestones share one checkpoint.
     w.origins.push({base:JSON.parse(JSON.stringify(prior)),after:[]})
@@ -2041,6 +2265,11 @@ function edit(w,i,type,x,y){
   note(w,'edit',types[type]+'を置いた。',[],{x,y})
   return true
 }
+function updateResident(w,id,profile){
+  const text=setProfile(w,id,profile)
+  note(w,'edit',text,[id])
+  return w.actors[id]
+}
 function permission(w,zone,id){
   const h=w.home.houses?.find(v=>v.zone===zone),a=w.actors[id]
   if(!h||!a||a.residence===zone||id===h.owner)return false
@@ -2088,7 +2317,9 @@ class History{
     let base,after
     if(o){
       base=restoreOrigin(this.w,o)
-      after=o.after
+      // A comparison follows the original cast only. A later arrival is an
+      // intervention and has no identity in a fork from before that edit.
+      after=o.after.filter(p=>p.frame.actors.length===base.actors.length)
     }else{
       // For a recent, non-protected entry, use the rolling history and the
       // player's actual inputs. Never extrapolate beyond the original garden.
@@ -2178,6 +2409,7 @@ function configurePair(w,config,side){
   }
 }
 function makeSample(live,config,seed){
+  if(config.source==='fresh'&&live?.home?.custom)throw Error('編集した町の比較は現在の庭から始めてください。')
   if(config.source==='fresh')return create(seed,live?.home?.tier)
   // Only copy the causal state. No historical footage or other branch is
   // needed, and random draws after the split use the specified trial seed.
@@ -2285,13 +2517,14 @@ function studyCSV(result){
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.6.1',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.6.2',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals])
+      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
+
 
 
 
@@ -2310,7 +2543,7 @@ const integer=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>
 const numeric=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max
 const list=(x,n,max=n)=>Array.isArray(x)&&x.length>=n&&x.length<=max
 const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
-const saveLimit=32*1024*1024
+const saveLimit=64*1024*1024
 // A save now contains many dense numeric arrays. Validate their values in
 // place, avoiding the per-index work of a JSON reviver on every NN weight.
 function checkJSON(v){
@@ -2338,7 +2571,11 @@ function loadWorld(text){
 // Each save is checked against the roster and geometry of its own stage.
 // Bind the limits once for all frames, protected origins and experiment branches.
 function validateWorld(world){
-  const initial=create(447,world.home.tier),roster=initial.actors,keys=pairKeys(roster)
+  const initial=create(447,world.home.tier),roster=world.actors
+  valid(list(roster,initial.actors.length,editable(world)?rosterLimit:initial.actors.length))
+  valid(roster.every((a,i)=>a.id===i&&typeof a.cat==='boolean'&&
+    (!initial.actors[i]||a.cat===initial.actors[i].cat&&a.joined===0)&&integer(a.joined,i?roster[i-1].joined:0,world.tick)))
+  const keys=pairKeys(roster)
   const n=roster.length,width=span(initial)
   const cats=roster.filter(a=>a.cat),humans=roster.filter(a=>!a.cat)
   const isCat=i=>actorID(i)&&roster[i].cat
@@ -2346,13 +2583,13 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    return multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
+    return editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
   }
   const pairOf=p=>p.cat+'-'+p.man
   const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
   const directions=['猫から','人から','同時に']
 
-  function checkActor(a,tick){
+  function checkActor(a,tick,n){
     const {nn,mind,body,traits,last}=a
     const width=nn.q.a.length
     const actionID=k=>validAction(a,k)
@@ -2390,7 +2627,7 @@ function validateWorld(world){
     valid(list(f.senses,f.actors.length))
     for(const [id,o] of f.senses.entries()){
       valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0,isCat(id)?0:1)&&o.reports.every(p=>validTip(p,f.tick,f)&&p.from!==id&&p.read!==null))
-      valid(list(o.memory,0,n-1)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
+      valid(list(o.memory,0,f.actors.length-1)&&o.memory.every(m=>integer(m.id,0,f.actors.length-1)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
       const a=f.actors[id]
       if(o.odor!==undefined){
         valid(a.act!==7&&integer(o.odor.x,-1,1)&&integer(o.odor.y,-1,1)&&integer(o.odor.power,1,3)&&Object.keys(o.odor).length===3)
@@ -2407,8 +2644,11 @@ function validateWorld(world){
   function checkFrame(f,roster,keys,tick,live=false){
     valid((live?f.home.tier:f.tier)===world.home.tier)
     valid(typeof f.foot==='boolean')
-    valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
-    valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
+    valid(f.tick===tick&&tick>=0&&list(f.actors,initial.actors.length,roster.length))
+    // A turn may include recordings on either side of an arrival.
+    valid(roster.slice(f.actors.length).every(a=>a.joined>=tick))
+    valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&(editable(world)?shortName(a.name):a.name===initial.actors[i].name)&&
+      looksLike(a.look,a.cat)&&roster[i].joined<=tick&&
       locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
     valid(list(f.items,0,width*H)&&f.items.every(o=>locationOK(o)&&(!multi(world)||!isDoor(o))&&Object.prototype.hasOwnProperty.call(types,o.type)))
     const beds=f.items.filter(o=>o.bed!==undefined)
@@ -2426,7 +2666,7 @@ function validateWorld(world){
           const peer=f.actors[a.hand]
           valid(gap(a,peer)===1&&levelAt(f,peer)<2)
         }
-        if(a.gesture!==null)valid(isCat(a.gesture.peer)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
+        if(a.gesture!==null)valid(a.gesture.peer<f.actors.length&&isCat(a.gesture.peer)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
       }
     }
     for(const group of [f.actors.filter(a=>!a.away),f.items])valid(new Set(group.map(o=>o.x+width*o.y)).size===group.length)
@@ -2524,9 +2764,12 @@ function validateWorld(world){
       if(e.type==='foot')valid(f.actors[keeper].away==='road'&&f.actors[keeper].act===17)
       if(e.type==='buy')valid(f.actors[keeper].act===14&&f.actors[keeper].bag)
     }
+    valid(e.ids.every(id=>id<e.frame.actors.length))
     checkFrame(e.frame,roster,keys,e.t)
   }
   function checkHome(w){
+    const roster=w.actors,n=roster.length,cats=roster.filter(a=>a.cat),humans=roster.filter(a=>!a.cat)
+    if(editable(w))valid(record(w.home.neighbours)&&Object.keys(w.home.neighbours).length===humans.filter(a=>a.id>=6).length)
     const h=w.home,a=w.actors[keeper]
     valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
     valid(integer(h.tier,0,stages.length-1))
@@ -2537,12 +2780,12 @@ function validateWorld(world){
       valid(list(h.houses,initial.home.houses.length)&&h.houses.every((house,i)=>{
         const base=initial.home.houses[i]
         return house.zone===base.zone&&house.owner===base.owner&&list(house.guests,0,n)&&
-          new Set(house.guests).size===house.guests.length&&house.guests.every(id=>actorID(id)&&roster[id].residence!==house.zone)
+          new Set(house.guests).size===house.guests.length&&house.guests.every(id=>integer(id,0,n-1)&&roster[id].residence!==house.zone)
       }))
     }
     for(const {id} of cats){
       const r=h.ranges[id]
-      valid(integer(r.nest,0,width*H-1)&&list(r.visits,width*H)&&r.visits.every(n=>integer(n,0,w.tick)))
+      valid((editable(w)&&roster[id].kind!=='pet'?r.nest===null:integer(r.nest,0,width*H-1))&&list(r.visits,width*H)&&r.visits.every(n=>integer(n,0,w.tick)))
       valid(list(r.taste,2)&&r.taste.every(n=>numeric(n,0,1))&&list(r.meals,2)&&r.meals.every(n=>integer(n,0,w.tick)))
       valid(list(r.path,0,30)&&r.path.every(i=>integer(i,0,width*H-1)))
       valid([r.grooms,r.basks,r.checks].every(n=>integer(n,0,w.tick)))
@@ -2554,7 +2797,7 @@ function validateWorld(world){
       valid(integer(p.lastBreak,-1,w.tick)&&integer(p.treats,0,3)&&p.bought===p.treats+p.shared)
       valid(p.spent===p.expenses+p.breaks*hobbyCost(id)+(id===2?p.beds.length*bedCost:360*p.bought))
       valid(p.expenses<=Math.floor(w.tick/dayTurns)*dailyCost(id))
-      if(id===5)valid(!who.away&&p.money===4800&&p.income===0&&p.spent===0&&p.bought===0)
+      if(id>=5)valid(!who.away&&p.money===4800&&p.income===0&&p.spent===0&&p.bought===0)
       if(id===3){
         valid(p.money===4800+p.income-p.spent&&integer(p.late,0,74)&&p.income>=1375*p.worked&&p.income<=3200*p.worked)
         if(who.away==='work')valid(p.until>w.tick&&p.until<=w.tick+150&&[13,16].includes(who.act))
@@ -2588,6 +2831,9 @@ function validateWorld(world){
 
   }
   function checkState(w,roster,keys){
+    const n=w.actors.length
+    valid(n<=roster.length&&n>=initial.actors.length)
+    if(editable(w))valid((!w.home.custom||w.home.custom===true)&&new Set(w.actors.map(a=>a.name)).size===n)
     valid(integer(w.tick)&&integer(w.seed,0,4294967295))
     valid(list(w.traces,0,traceLife*n)&&w.traces.every(r=>
       locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
@@ -2596,10 +2842,10 @@ function validateWorld(world){
     valid(record(w.daybook))
     {
       const d=w.daybook
-      valid(dayOK(d,w.tick,n))
+      valid(dayOK(d,w.tick,n)&&d.people.every((row,i)=>(row.joined??d.start)===Math.max(d.start,w.actors[i].joined)))
       valid(list(d.scenes,0,n*20))
       for(const s of d.scenes){
-        valid(actorID(s.id)&&typeof s.text==='string'&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
+        valid(integer(s.id,0,s.frame.actors.length-1)&&typeof s.text==='string'&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
         checkFrame(s.frame,roster,keys,s.frame.tick)
       }
       let last=d.start-1
@@ -2614,8 +2860,12 @@ function validateWorld(world){
       }
     }
     w.actors.forEach((a,i)=>{
-      valid(a.residence===roster[i].residence&&integer(a.lastTrip,-36,w.tick))
-      checkActor(a,w.tick)
+      valid(a.joined===roster[i].joined&&integer(a.lastTrip,-36,w.tick))
+      if(editable(w)){
+        valid(validateProfile(w,i,profileOf(a))===''&&integer(a.lastMeal,-120,w.tick))
+        valid(record(a.served)&&Object.entries(a.served).every(([id,v])=>a.cat&&w.actors[id]?.cat===false&&integer(v,1,w.tick)))
+      }else valid(a.residence===initial.actors[i].residence)
+      checkActor(a,w.tick,n)
     })
     valid(integer(w.serial,1)&&list(w.events,1,120))
     valid(integer(w.branch))
@@ -2623,7 +2873,7 @@ function validateWorld(world){
   }
   function checkPoints(points,t,roster,keys){
     points.forEach((p,i)=>{
-      valid(integer(p.total,0,keys.length*(t+i))&&vector(p.joy,roster.length)&&p.frame.senses)
+      valid(integer(p.total,0,keys.length*(t+i))&&vector(p.joy,p.frame.actors.length)&&p.frame.senses)
       checkFrame(p.frame,roster,keys,t+i)
       if(i)valid(p.total>=points[i-1].total)
     })
@@ -2646,7 +2896,7 @@ function validateWorld(world){
     }
     const lifeOrigins=w.homeLog.filter(e=>e.type==='foot'||e.type==='buy'&&e.bed===0)
     const turns=new Set((multi(w)?[...Object.values(w.firsts),...lifeOrigins]:[...clips,...w.naps,...lifeOrigins]).map(item=>item.t))
-    valid(list(w.origins,turns.size))
+    valid(list(w.origins,editable(w)?Math.min(turns.size,11):turns.size))
     let last=-1
     for(const o of w.origins){
       const b=o.base,t=b.tick+1
@@ -2681,7 +2931,7 @@ function validateWorld(world){
   for(const e of w.firstVisits){
     checkEvent(e,w,roster,keys)
     const zone=area(e.spot),id=e.ids[0],who=e.frame.actors[id],key=id+'-'+zone
-    valid(e.type==='daily'&&e.ids.length===1&&zone!==1&&zone!==roster[id].residence&&
+    valid(e.type==='daily'&&e.ids.length===1&&zone!==1&&zone!==who.residence&&
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }
@@ -2738,6 +2988,7 @@ function selfContact(f,e,id){
 function diaryLine(e,id){
   if(id<0)return {role:'town',label:'町の記録',text:e.text,known:true}
   const f=e.frame,obs=f.senses[id]
+  if(!obs)return outcome('unseen','参加前','このときはまだ町にいません。')
   const me=f.actors[id],subject=e.ids[0],a=f.actors[subject],mine=subject===id
   const self=text=>outcome('self','体験',text)
   const saw=text=>outcome('seen','目撃',text)
@@ -2804,6 +3055,7 @@ function bearing(h){
 }
 function clues(f,id){
   const obs=f.senses[id]
+  if(!obs)return 'このときはまだ町にいません。'
   if(f.actors[id].away)return awayLabels[f.actors[id].away]+'　／　庭は視界の外'
   const names=obs.seen.map(i=>f.actors[i].name)
   const sounds=[...new Set(obs.heard.map(bearing))]
@@ -2820,6 +3072,7 @@ function clues(f,id){
 function lastName(f,last){
   return f.actors[last.id].name+'（'+(multi(f)?districts[area(last)]+'・':'')+(f.tick-last.t)+'手前）'
 }
+
 
 
 // Each rectangle in the two sheets encloses one complete, right-facing pose.
@@ -2852,10 +3105,14 @@ const poseNames={
   bend:'手を伸ばす',pet:'かがんで撫でる',stand:'立ち姿'
 }
 const poseKeys=cat=>Object.keys(cat?catPoses:humanPoses)
-function artwork(id,pose){
-  if(id===4)id=1
-  if(id===5)id=2
-  const cat=id<2
+function costume(actor){
+  const a=typeof actor==='number'?{id:actor,cat:[0,1,4].includes(actor)}:actor
+  const look=a.look??defaultLook[a.id]??0
+  return a.cat?{id:[0,1,1,0,1,1][look],filter:['','','kinako','cream','silver','mocha'][look]}:
+    {id:[2,3,2,2,2,3][look],filter:['','','mori','plum','leaf','rust'][look]}
+}
+function artwork(actor,pose){
+  const {id}=costume(actor),cat=id<2
   const [bx,by,bw,bh,h]=pose==='stand'?standing[id]:(cat?catPoses:humanPoses)[pose][id%2]
   return {sheet:pose==='stand'?'friends':cat?'cats':'humans',box:[bx,by,bw,bh].join(' '),w:h*bw/bh,h}
 }
@@ -2863,8 +3120,9 @@ function artwork(id,pose){
 // used for the outer garden, small diary cards and large portraits.
 function drawPose(id,pose,x,y,left=false,height){
   const art=artwork(id,pose),h=height||art.h,w=art.w*h/art.h
-  const tint=id===4?' filter="url(#kinako)"':id===5?' filter="url(#mori)"':''
-  const camera=id===5&&pose==='stand'?'<g transform="scale('+(h/160)+')" stroke="#3b303c" stroke-width="2"><path d="M-3-98 9-65 18-97" fill="none"/><path d="M-3-72H19V-58H-3Z" fill="#57576b"/><circle cx="10" cy="-65" r="6" fill="#c3dfd2"/><circle cx="11" cy="-65" r="3" fill="#547c87"/></g>':''
+  const {filter}=costume(id)
+  const tint=filter?' filter="url(#'+filter+')"':''
+  const camera=(id===5||id.hobby==='写真')&&pose==='stand'?'<g transform="scale('+(h/160)+')" stroke="#3b303c" stroke-width="2"><path d="M-3-98 9-65 18-97" fill="none"/><path d="M-3-72H19V-58H-3Z" fill="#57576b"/><circle cx="10" cy="-65" r="6" fill="#c3dfd2"/><circle cx="11" cy="-65" r="3" fill="#547c87"/></g>':''
   return '<g data-pose="'+pose+'" transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)"'+tint+'>'+
     '<svg x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'" overflow="hidden" viewBox="'+art.box+'">'+
     '<use href="#'+art.sheet+'"/></svg>'+camera+'</g>'
@@ -2882,7 +3140,8 @@ function poseFor(a,pair,level){
     if(level&&a.act>=1&&a.act<=4)return 'leap'
     return 'stand'
   }
-  if(a.act===6||a.act===18&&a.id===2)return 'eat'
+  if(a.act===6||a.act===18&&(a.id===2||a.hobby==='お茶'))return 'eat'
+  if(a.act===30)return 'offer'
   if(a.act===18)return 'crouch'
   if(a.act===19)return 'offer'
   if((a.act===10&&a.gesture?.result==='withdraw')||a.gesture?.result==='miss'||a.gesture?.result==='avoid')return 'pull'
@@ -2933,7 +3192,7 @@ function stage(w,camera,center,levelAt,focus,editor=false){
   const cast=camera.map(a=>{
     const pair=pairs.find(p=>a.id===p.cat||a.id===p.man)
     const level=levelAt(w,a),[cx,cy]=center(a.x,a.y),ground=cy+30-level*39
-    const pose=poseFor(a,pair,level),{w:width,h}=artwork(a.id,pose)
+    const pose=poseFor(a,pair,level),{w:width,h}=artwork(a,pose)
     return {a,pose,w:width,h,cx,ground,x:cx,y:ground,left:a.face<0,level,partner:null}
   })
   const find=id=>cast.find(d=>d.a.id===id)
@@ -2996,7 +3255,7 @@ function bookArt(a,attrs){
   for(let x=0;x<150;x+=5)box(x,50,4,23,'b27550')
   for(let j=0;j<16;j++)for(let y=0;y<3;y++)box((j*17)%150,60+y*5,12,9,['6a8956','839b50','a6b564'][y])
   box(51,89,43,4,'bc8e68')
-  art+=drawPose(3,'stand',75,93,true,75)
+  art+=drawPose(a,'stand',75,93,true,75)
   if(a.bag){box(55,72,15,16,'f0c479');box(56,71,13,3,'fff1b7');box(59,77,6,6,'cf7953')}
  }else{
   box(0,0,150,100,'6a3a32')
@@ -3012,12 +3271,12 @@ function bookArt(a,attrs){
   }
   for(const x of [0,48,98,148])box(x,0,3,85,'90523d')
   box(0,0,150,4,'ca8459')
-  art+=drawPose(3,shop?'bend':'stand',shop?87:77,98,true,shop?82:90)
+  art+=drawPose(a,shop?'bend':'stand',shop?87:77,98,true,shop?82:90)
   box(0,79,150,21,'9f624b');box(0,76,150,5,'ebb572');box(0,81,150,2,'633b34')
   for(let i=0;i<3;i++){box(14+i,70-i*6,33,6,colors[i+1]);box(16+i,71-i*6,29,3,'ffe9b3')}
   box(122,60,14,16,'bb5745');box(119,54,12,8,'719553');box(128,48,10,11,'93ac54');box(123,42,7,10,'c1cd74')
  }
- return '<svg '+attrs+' viewBox="0 0 150 100" overflow="hidden" data-outside="'+a.away+'"><title>佐藤さん</title>'+art+'</svg>'
+ return '<svg '+attrs+' viewBox="0 0 150 100" overflow="hidden" data-outside="'+a.away+'"><title>'+a.name+'</title>'+art+'</svg>'
 }
 
 
@@ -3036,7 +3295,7 @@ function cell(x,y){
   }
 }
 function portrait(a){
-  return '<svg class="portrait" viewBox="0 0 100 100">'+drawPose(a.id,'stand',50,a.cat?92:172,false,a.cat?84:168)+'</svg>'
+  return '<svg class="portrait" viewBox="0 0 100 100">'+drawPose(a,'stand',50,a.cat?92:172,false,a.cat?84:168)+'</svg>'
 }
 const props={
  step:'<path fill="#985c3c" d="M-39-22H39V1H26V-9H-26V1H-39Z"/><path fill="#d39755" d="M-48-30H48V-17H-48Z"/><path fill="#f9cc84" d="M-48-30L-35-52H35L48-30Z"/><path stroke="#be8347" stroke-width="3" d="M-40-42H40M-31-36H-6M16-47H27"/>',
@@ -3075,7 +3334,7 @@ function accents(d){
   return '<g transform="translate('+x+' '+y+') scale('+(d.left&&d.pose!=='sleep'?-1:1)+' 1)" pointer-events="none" stroke="#fff8de" stroke-width="4" paint-order="stroke">'+shape+'</g>'
 }
 function nameBadge(a,x,y,active){
-  const width=a.cat?90:130
+  const width=Math.max(a.cat?90:130,a.name.length*25+20)
   return '<g pointer-events="none" transform="translate('+x+' '+y+')"><rect x="'+(-width/2)+'" width="'+width+'" height="38" rx="15" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="27" font-family="sans-serif" font-weight="bold" font-size="25" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
 }
 function cushion(i){
@@ -3089,7 +3348,7 @@ function cushion(i){
 function awayArt(a,attrs='class="board"'){
   if(a.id===3)return bookArt(a,attrs)
   const x=a.away==='shop'||a.bag?774:6,y=a.away==='road'?516:4
-  return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>田中さん　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
+  return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>'+a.name+'　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
 }
 function inset(a){
   return '<g data-who="'+a.id+'" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
@@ -3181,10 +3440,10 @@ function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
-    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
+    figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
-    const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*(a.cat?59:65):x
+    const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*Math.max(a.cat?59:65,13*a.name.length+12):x
     const ly=Math.max(13,(other?Math.min(top,other.y-other.h):top)-50)
     if(named)labels.push(nameBadge(a,lx,ly,active))
     if(touch){
@@ -3227,7 +3486,7 @@ function entry(e,earliest,saved=false,life=false){
 const entryNames={work:'給料',rent:'生活費',bed:'猫ベッド',snack:'猫のおやつ',hobby:'趣味'}
 function workSummary(w,a){
  const id=a.id,t=w.tick
- if(id===5)return '近所の写真家　町を散策中'
+ if(id>=5)return (id===5?'近所の写真家':'ご近所さん')+'　趣味は'+a.hobby
  if(a.away)return jobs[id]+'　'+(a.away==='work'?clock(purse(w,id).until).time+' まで勤務':awayLabels[a.away])
  if(holiday(id,t))return jobs[id]+'　今日はお休み'
  const times=shiftsFor(id).filter(n=>n+75>t%dayTurns)
@@ -3244,13 +3503,13 @@ function ledgerRows(h){
  }).join('')
 }
 function dailyScenes(w,id){
- const titles={visit0:'田中家へ',visit1:'路地へ',visit2:'佐藤家へ',hello:'あいさつ',post:'初投稿',read:'掲示板',check:'確かめた',keep:'内緒',fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:hobbies[id],snack:'おやつ',skip:'庭に残る'}
+ const titles={share:'おすそ分け',visit0:'田中家へ',visit1:'路地へ',visit2:'佐藤家へ',hello:'あいさつ',post:'初投稿',read:'掲示板',check:'確かめた',keep:'内緒',fish:'かつお',chicken:'ささみ',groom:'毛づくろい',sun:'日向ぼっこ',watch:'見回り',depart:'仕事へ',wage:'仕事帰り',buy:'買い物',return:'ただいま',hobby:w.actors[id].hobby||hobbies[id],snack:'おやつ',skip:'庭に残る'}
  const moments=w.daybook.scenes.filter(s=>s.id===id)
  return '<h3>今日のひとコマ</h3><div class="snapRow">'+(moments.map(s=>'<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+titles[s.kind]+' ›</button>').join('')||'<span>今日の最初の場面をここに残します。</span>')+'</div>'
 }
 function notebookPage(w,a){
  const id=a.id,p=purse(w,id)
- if(id===5)return '<h3>森さんの散歩</h3><p>カメラを持って近所を歩き、ひと息つくときに風景を撮ります。撮影は累計 '+p.breaks+'回。</p>'+dailyScenes(w,id)
+ if(id>=5)return '<h3>'+a.name+'の散歩</h3><p>町を歩いたり、'+a.hobby+'を楽しんだりしています。休憩は累計 '+p.breaks+'回。</p>'+dailyScenes(w,id)
  const income=id===2?'90分で4,400円':'60分で3,200円'
  const own=id===2?'買った寝床　'+(p.beds.length?p.beds.length+'個':'まだなし'):'おやつ　残り '+p.treats+'袋　食べてくれた回数 '+p.shared+'回'
  return '<div class="bookhead"><b>'+workSummary(w,a)+'</b><strong>財布　'+nfmt(p.money)+'円</strong></div>'+
@@ -3280,18 +3539,19 @@ function rangePage(w,a){
  const route=r.path.map((i,j)=>Math.floor(i/88)!==z?'':(j&&Math.floor(r.path[j-1]/88)===z?'L':'M')+pixelPosition(i).join(',')).join(' ')
  if(route)art+='<path d="'+route+'" stroke="#fffdf1" stroke-linecap="round" stroke-width="8" stroke-linejoin="round" stroke-dasharray="12 16" fill="none"/>'
  const [x,y]=pixelPosition(r.nest),[cx,cy]=center(a.x,a.y)
- if(Math.floor(r.nest/88)===z)art+='<path fill="#db7845" stroke="#fffcec" stroke-width="8" d="M'+(x-41)+' '+y+'l41 -39 41 39v43h-82z"/>'
- if(area(a)===z)art+=drawPose(a.id,'sit',cx,cy+38,a.face<0,147)
+ if(r.nest!=null&&Math.floor(r.nest/88)===z)art+='<path fill="#db7845" stroke="#fffcec" stroke-width="8" d="M'+(x-41)+' '+y+'l41 -39 41 39v43h-82z"/>'
+ if(area(a)===z)art+=drawPose(a,'sit',cx,cy+38,a.face<0,147)
  return '<div>'+art+'</svg>'+(multi(w)?'<b>'+districts[z]+'　'+nfmt(visits.slice(88*z,88*z+88).reduce((a,b)=>a+b,0))+'手</b>':'')+'</div>'
  }).join('')
  const taste=r.taste.map((n,i)=>'<div><b>'+flavorNames[i]+'</b><span>'+r.meals[i]+'食　好み '+Math.round(n*100)+'%</span><progress max="1" value="'+n+'"></progress></div>').join('')
- return '<div class="rangeGrid'+(multi(w)?' districtRange':'')+'"><div><div class="maps">'+art+'</div><small>黄色は滞在時間、白い点線は直近30地点。家の印は自分の寝床です。</small></div>'+
+ return '<div class="rangeGrid'+(multi(w)?' districtRange':'')+'"><div><div class="maps">'+art+'</div><small>黄色は滞在時間、白い点線は直近30地点。'+(r.nest==null?'決まった寝床はありません。':'家の印は自分の寝床です。')+'</small></div>'+
  '<div class="taste"><strong>歩いた範囲　'+count+' / '+visits.length+'マス</strong>'+taste+
  '<div>毛づくろい '+nfmt(r.grooms)+'回<br>日向ぼっこ '+nfmt(r.basks)+'回<br>見回り '+nfmt(r.checks)+'回</div></div></div>'+
  dailyScenes(w,a.id)+'<p class="muted">集計はこの庭の開始から。食べたときの空腹に応じて味の好みが育ち、同じごはんでも得られる報酬が変わります。</p>'
 }
 function ornaments(a,x,y){
  const k=a.act
+ if(k===30)return '<g transform="translate('+(x+54)+' '+(y+23)+')" pointer-events="none"><circle r="27" fill="#fff7e5" stroke="#bd9065" stroke-width="3"/><path d="M-17-10L-8-4Q6-16 19 0Q6 16-8 4L-17 10Z" fill="#639998"/><circle cx="9" cy="-1" r="3" fill="#253b39"/></g>'
  if(k<18||k>26)return ''
  const mark=['▤','♢','✦','☀','…','✉','…','✉','♪'][k-18]
  return '<g transform="translate('+(x+52)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fff8df" stroke="#ac6b40" stroke-width="3"/><text text-anchor="middle" y="14" font-size="41" font-weight="bold" fill="#c57431">'+mark+'</text></g>'
@@ -3389,7 +3649,7 @@ function pocket(w){
 const nightAt=t=>t-t%dayTurns+(t%dayTurns>=1725?dayTurns:0)+1725
 function homeHeader(w){
   const h=w.home,a=w.actors[keeper],now=clock(w.tick),over=h.today-allowance
-  const art=awayArt(a.away?a:{away:'shop'})
+  const art=awayArt(a.away?a:{...a,away:'shop'})
   const budget=over>0?'予算を '+yen(over)+' 超過':'予算の残り '+yen(-over)
   return '<div class="homeHead">'+art+'<div><small>'+now.day+'日目　'+now.time+'　／　'+(a.away?awayLabels[a.away]:'在宅')+'</small>'+
     '<strong>'+scheduleText(w)+'</strong><div>財布 <b>'+yen(h.money)+'</b>　<span class="'+(over>0?'tooMuch':'')+'">'+budget+'</span></div></div></div>'
@@ -3413,8 +3673,8 @@ function sleepPage(w){
   }).join('')
   const nap=w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper]))
   const start=nap?'<button class="memoryLink" data-featured="yes" data-life-event="'+nap.n+'"><b>留守番のひとコマ</b>　'+w.actors[nap.ids[0]].name+'の昼寝を見返す　›</button>':
-    '<div class="lifeNote">'+(h.beds.length?'留守中に猫がベッドで眠ったら、最初の一場面をここに残します。':'田中さんは仕事帰りに猫用品店へ寄ります。夜まで進めて、何を買ったか見てみましょう。')+'</div>'
-  return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に田中さんが一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
+    '<div class="lifeNote">'+(h.beds.length?'留守中に猫がベッドで眠ったら、最初の一場面をここに残します。':w.actors[keeper].name+'は仕事帰りに猫用品店へ寄ります。夜まで進めて、何を買ったか見てみましょう。')+'</div>'
+  return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に'+w.actors[keeper].name+'が一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
 }
 function homePage(w,tab){
   return (tab?homeHeader(w):'')+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+
@@ -3483,7 +3743,7 @@ function relativeStory(w,f,id){
   return '周りにほかの姿は見えません。'
 }
 function timeBar(w,r,day){
-  const total=w.tick-day.start
+  const total=w.tick-(r.joined??day.start)
   if(!total)return '<div class="startDay">ここから一日を記録します。夜まで進めても、途中で止められます。</div>'
   const pieces=r.time.map((n,i)=>({n,i,p:Math.round(n/total*100)})).filter(s=>s.n>0)
   const line=pieces.map(s=>'<i class="seg'+s.i+'" style="flex:'+s.n+'"></i>').join('')
@@ -3511,7 +3771,8 @@ function personDay(w,id,point){
   const i=index<0?times.length-1:index,f=times[i],now=f.tick===w.tick
   const memo=day.nap?{t:day.nap.tick}:w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper])&&e.t>=w.tick-w.tick%dayTurns)
   const when=clock(f.tick).time
-  const picture='<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
+  const picture=!f.actors[id]?'<div class="note">この時刻はまだ町にいません。第'+nfmt(a.joined)+'ターンから参加しました。'+
+    '<div class="dayPaging"><button id="dayBack" '+(!i?'disabled':'')+'>‹</button><button id="dayPick">いまに戻る</button><button id="dayForward">›</button></div></div>':'<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
     '<span class="dayTime">'+(now?'いま':'記録')+'　'+when+'　·　T '+nfmt(f.tick)+'</span>'+
     '<strong>'+(multi(w)?whereabouts(f.actors[id])+'　':'')+sampleTitle(f,id)+'</strong><div>'+relativeStory(w,f,id)+'</div>'+
     '<div class="dayPaging"><button id="dayBack" aria-label="ひとつ前の場面" '+(!i?'disabled':'')+'>‹</button>'+
@@ -3519,12 +3780,12 @@ function personDay(w,id,point){
     '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
   const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
     id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
-    (w.home.tier?id===5?stat('写真',w.home.mori.breaks):stat('財布',purse(w,id).money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
-  const extra=id===5?'<button id="dayFinance">写真家の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+    (w.home.tier?id>=5?stat(a.hobby,purse(w,id).breaks):stat('財布',purse(w,id).money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=id>=5&&!a.cat?'<button id="dayFinance">散歩の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
   const connection=w.home.tier>=4?'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
-  const first=clock(day.start)
+  const first=clock(r.joined??day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small>'+connection+'</div>'+
     '<div class="dayCounts">'+counts+'</div>'+
@@ -3654,12 +3915,133 @@ function accessPage(w){
     '<small>'+rooms+'</small><div>'+list+'</div></section>'
  }).join('')
  return '<p>家ごとに、訪問できる猫と人を選べます。家族はいつでも帰宅できます。</p><div class="houses">'+houses+
-   '</div><p class="muted">変更は次の行動から有効です。訪問中に許可を外しても、そのまま過ごして路地へ出られます。きなこは路地を拠点にする猫、森さんは近所を歩く写真家です。</p>'
+   '</div><p class="muted">変更は次の行動から有効です。訪問中に許可を外しても、そのまま過ごして路地へ出られます。</p>'
 }
 function destinations(w,id){
  const visits=w.daybook.scenes.filter(s=>s.id===id&&s.kind.startsWith('visit'))
  return !visits.length?'':'<div class="snapRow visits"><strong>今日最初の移動</strong>'+visits.map(s=>'<button data-snapshot="'+s.frame.tick+'">'+clock(s.frame.tick).time+'　'+districts[area(s.frame.actors[id])]+'へ ›</button>').join('')+'</div>'
 }
+
+
+
+
+
+
+function residentTitle(a){
+ return a.cat?catKinds[a.kind]:(jobs[a.id]||'ご近所さん')
+}
+function connection(w,a){
+ if(a.cat){
+   const names=a.helpers.map(i=>w.actors[i].name).join('・')
+   return a.kind==='pet'?districts[a.residence]+'　飼い主は'+names:
+     a.kind==='community'?'世話役　'+names:'決まった家や世話役なし'
+ }
+ const cats=w.actors.filter(c=>c.helpers.includes(a.id)).map(c=>c.name)
+ return cats.length?cats.join('・')+'のお世話':a.hobby?'趣味は'+a.hobby:districts[a.residence]+'の家主'
+}
+function mealReport(w,a){
+ const pairs=a.cat?Object.entries(a.served).map(([i,n])=>w.actors[i].name+'から '+n+'回'):
+   w.actors.filter(c=>c.served[a.id]).map(c=>c.name+'に '+c.served[a.id]+'回')
+ return pairs.length?'ごはん　'+pairs.join('、'):''
+}
+function profileLink(w,a){
+ const meal=mealReport(w,a)
+ return '<div class="personNote"><span><b>'+residentTitle(a)+'</b>　'+connection(w,a)+(meal?'<small>'+meal+'</small>':'')+'</span><button id="residentEdit">プロフィール</button></div>'
+}
+function townBook(w){
+ const cats=w.actors.filter(a=>a.cat),humans=w.actors.filter(a=>!a.cat)
+ const group=(name,people,unit,add)=>'<section><h3>'+name+'　'+people.length+unit+
+    '<button id="'+add+'"'+(w.actors.length>=rosterLimit?' disabled':'')+'>＋ '+name+'を追加</button></h3>'+
+    people.map(a=>'<button class="residentCard" id="member'+a.id+'">'+portrait(a)+'<span><b>'+a.name+'</b><em>'+residentTitle(a)+'</em><small>'+connection(w,a)+'</small><small class="meal">'+mealReport(w,a)+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</section>'
+ return '<div class="register"><div class="bookIntro"><b>町の仲間　'+w.actors.length+' / '+rosterLimit+'</b>　'+
+    (w.actors.length>=rosterLimit?'この町は満員です。':'名前を押すと編集できます。')+'</div><div class="bookList">'+
+    group('猫',cats,'匹','addCat')+group('人',humans,'人','addHuman')+'</div>'+
+    '<p class="muted">ごはんは、相手から受け取って食べた回数です。世話役が変わっても、これまでの記録は残ります。</p></div>'
+}
+function freshProfile(w,cat){
+ const names=cat?['すず','もち','トラ','あずき']:['小林さん','星さん','上田さん','林さん']
+ const used=new Set(w.actors.map(a=>a.name))
+ let name=names.find(n=>!used.has(n))
+ for(let i=1;!name;i++)if(!used.has(names[0]+i))name=names[0]+i
+ const look=[3,4,5,0,1,2].find(i=>!w.actors.some(a=>a.cat===cat&&a.look===i))??3
+ return {name,cat,look,label:cat?'甘えん坊':'おだやか',kind:cat?'stray':undefined,helpers:[],
+    residence:cat?-1:1,hobby:cat?undefined:'読書',base:.3,desire:1,care:.55,conflict:0}
+}
+// Changing an option never rebuilds the form. Typed names and unchecked permissions survive.
+function residentForm(w,id,cat,show,back,apply){
+ const el=k=>document.getElementById(k),person=w.actors[id],p=person?profileOf(person):freshProfile(w,cat)
+ const humans=w.actors.filter(a=>!a.cat),houses=w.home.houses,looks=cat?coats:clothes
+ const selectBox=(key,title,options,sel)=>'<label>'+title+'<select id="'+key+'">'+options.map(([v,s])=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+s+'</option>').join('')+'</select></label>'
+ const tickBox=(key,title,on)=>'<label><input type="checkbox" id="'+key+'"'+(on?' checked':'')+'>'+title+'</label>'
+ const homes=houses.map(h=>[h.zone,districts[h.zone]]),zones=[...homes,[1,'路地']]
+ const form=cat?selectBox('catKind','暮らし方',Object.entries(catKinds),p.kind)+
+    '<div id="petOptions">'+selectBox('owner','飼い主',humans.map(a=>[a.id,a.name]),p.helpers[0])+
+    selectBox('homeZone','帰れる家',homes,p.residence)+'</div>'+
+    '<div id="helpers">世話をする人（１人以上）<div class="checkGroup">'+humans.map(a=>tickBox('help'+a.id,a.name,p.helpers.includes(a.id))).join('')+'</div></div>'+
+    '<div id="noHome" class="muted">決まった家や世話役はありません。訪問を許可した家には入れます。</div>':
+    id>=5?selectBox('homeZone','拠点',zones,p.residence)+selectBox('pastime','趣味',localHobbies.map(s=>[s,s]),p.hobby):
+    '<div class="muted">'+districts[p.residence]+'の家主　'+jobs[id]+'<br>仕事と拠点は固定です。</div>'
+ const sliders=[['base','接触の心地よさ',1],['desire','接触への欲求',2],['care','感じやすさ',2],['conflict','自己像との葛藤',1]]
+ show(person?p.name+'のプロフィール':cat?'猫を迎える':'人を迎える',
+ '<div class="residentForm"><div class="bookIntro">'+(person?'いまは'+whereabouts(person)+'。学習、思い出、相手への慣れは引き継ぎます。':'新しい仲間は、自分だけの記憶とニューラルネットワークを持ちます。')+'</div>'+
+ '<div class="editColumns"><section><div class="fields"><label>名前<input id="nick" type="text" maxlength="6"></label><label>自己紹介<input id="self" type="text" maxlength="6"></label></div>'+
+ '<small>どちらも日本語か英数字で６文字まで</small><div class="lookGrid">'+
+ looks.map((s,i)=>'<button id="look'+i+'">'+portrait({...p,id,look:i})+'<span>'+s+'</span></button>').join('')+'</div></section>'+
+ '<section>'+form+'<div class="allowedHouses">家への出入り<div class="checkGroup">'+
+ houses.map(h=>tickBox('allow'+h.zone,districts[h.zone],h.guests.includes(id))).join('')+'</div></div>'+
+ (person?'':selectBox('startZone','最初の場所',zones,1))+'</section></div>'+
+ '<details><summary>性格と知能</summary><div class="fields">'+sliders.map(([k,s,max])=>'<label>'+s+'　<output>'+p[k]+'</output><input type="range" id="trait'+k+'" min="0" max="'+max+'" step=".01" value="'+p[k]+'"></label>').join('')+'</div>'+
+ (person?'<p>隠れ層の幅は '+person.nn.q.a.length+'。知能と学習の設定は研究室で変更できます。</p>':selectBox('newWidth','隠れ層の幅',[8,12,24,40].map(n=>[n,n]),12))+'</details>'+
+ '<div id="formProblem" role="alert"></div><div class="row"><button id="bookBack">‹ 住民帳</button><button class="primary" id="savePerson">'+(person?'変更を適用':'町に迎える')+'</button></div></div>')
+ el('nick').value=p.name;el('self').value=p.label
+ const choose=i=>{
+   p.look=i
+   looks.forEach((s,j)=>el('look'+j).setAttribute('aria-pressed',String(i===j)))
+ }
+ looks.forEach((s,i)=>el('look'+i).onclick=()=>choose(i))
+ choose(p.look)
+ for(const [k] of sliders){
+   const range=el('trait'+k)
+   range.oninput=()=>range.previousElementSibling.textContent=range.value
+ }
+ const access=new Set(houses.filter(h=>h.guests.includes(id)).map(h=>h.zone))
+ const refresh=()=>{
+   if(cat){
+     p.kind=el('catKind').value
+     el('petOptions').hidden=p.kind!=='pet'
+     el('helpers').hidden=p.kind!=='community'
+     el('noHome').hidden=p.kind!=='stray'
+   }
+   p.residence=cat&&p.kind!=='pet'?-1:el('homeZone')?+el('homeZone').value:p.residence
+   for(const {zone} of houses){
+     const b=el('allow'+zone)
+     b.disabled=p.residence===zone
+     b.checked=b.disabled||access.has(zone)
+     b.onchange=()=>{if(b.checked)access.add(zone);else access.delete(zone);refresh()}
+   }
+   if(!person){
+     const start=el('startZone')
+     for(const o of start.options)o.disabled=+o.value!==1&&!el('allow'+o.value).checked
+     if(start.options[start.selectedIndex]?.disabled||start.selectedIndex<0)start.value='1'
+   }
+ }
+ if(cat)el('catKind').onchange=refresh
+ if(el('homeZone'))el('homeZone').onchange=refresh
+ refresh()
+ el('bookBack').onclick=back
+ el('savePerson').onclick=()=>{
+   refresh()
+   p.name=el('nick').value.trim();p.label=el('self').value.trim()
+   p.access=[...access]
+   if(cat)p.helpers=p.kind==='pet'?[+el('owner').value]:p.kind==='community'?humans.filter(h=>el('help'+h.id).checked).map(h=>h.id):[]
+   else if(id>=5)p.hobby=el('pastime').value
+   if(!person){p.start=+el('startZone').value;p.width=+el('newWidth').value}
+   for(const [k] of sliders)p[k]=+el('trait'+k).value
+   apply(p,el('formProblem'))
+ }
+}
+
+
 
 
 
@@ -3709,6 +4091,31 @@ function lookAt(zone){
 btn('follow',()=>lookAt(null))
 btn('overview',()=>lookAt(-1))
 districts.forEach((_,i)=>btn('area'+i,()=>lookAt(i)))
+function showRegister(title,html){
+  show(title,html)
+  $('panel').classList.toggle('registerPanel',true)
+}
+function openRegister(){
+  const w=hist.w
+  if(!editable(w)||ui.manual||ui.tool)return
+  showRegister('町の住民帳',townBook(w))
+  for(const a of w.actors)btn('member'+a.id,()=>editMember(a.id,a.cat))
+  if(w.actors.length<rosterLimit){
+    btn('addCat',()=>editMember(w.actors.length,true))
+    btn('addHuman',()=>editMember(w.actors.length,false))
+  }
+}
+function editMember(id,cat){
+  const w=hist.w,adding=id===w.actors.length
+  residentForm(w,id,cat,showRegister,openRegister,(profile,error)=>{
+    try{updateResident(w,id,profile)}
+    catch(e){error.textContent=e.message;return}
+    hist.mark();chosen=id;ui.zoom=false;controlsFor=null
+    resetView();closePanel(false)
+    toast(profile.name+(adding?'が町にやってきました。':'のプロフィールを変更しました。'))
+  })
+}
+btn('residents',openRegister)
 function openAccess(){
   show('家ごとの出入り',accessPage(hist.w))
 }
@@ -3716,6 +4123,10 @@ btn('access',openAccess)
 function paintDistrict(w,a){
   const town=multi(w),overview=town&&ui.zone===-1
   $('places').hidden=!town||ui.manual
+  $('places').classList.toggle('openTown',editable(w))
+  $('residents').hidden=!editable(w)
+  $('residents').disabled=!!ui.tool||ui.manual
+  $('panel').classList.toggle('expanded',w.actors.length>6||w.actors.some(a=>a.name.length>4))
   $('townGrid').hidden=!overview
   $('visual').hidden=overview
   $('agenttabs').classList.toggle('six',town)
@@ -3835,10 +4246,12 @@ function syncActions(w,a){
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
   const tip=w.home.social.members[a.id].tip
+  const meal=menu.find(e=>e.k===30)
   const signal=menu.find(e=>e.k===23)?.signal.sight
   $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):tip&&area(tip)!==area(a)?'目撃情報は'+districts[area(tip)]+'のものです。':tip?'掲示板の目撃場所に「？」を表示中。':signal?w.actors[signal.cat].name+'の目撃情報を投稿するか、内緒にできます。':high?'塀の上です。人の手は届きません。':
     dodge?w.actors[dodge.peer].name+'の手が近づいています。':
     a.hand!=null?name+'に手を伸ばしています。待つこともできます。':
+    meal?w.actors[meal.peer].name+'にごはんを分けられます。':
     approach?(a.cat?name+'に頬を寄せられます。':name+'に手が届きます。'):
     '１タップで全員が同時に１手動きます。'
 }
@@ -3848,12 +4261,13 @@ function playOne(k=0){
   playing=false;schedule()
   const from=area(active())
   hist.advance(ui.manual?{[chosen]:k}:{})
-  if(k>=27&&area(active())===from)toast('入口が混み合っていて、移動できませんでした。')
+  if(k>=27&&k<=29&&area(active())===from)toast('入口が混み合っていて、移動できませんでした。')
   draw()
 }
 function stopClip(){clearInterval(clipTimer);clipTimer=null}
 function show(title,html){
   stopClip();changeReader=null
+  $('panel').classList.toggle('registerPanel',false)
   $('panel').classList.toggle('wide',false)
   $('panel').classList.toggle('personal',reader>=0)
   $('dtitle').textContent=title
@@ -3882,11 +4296,11 @@ btn('poses',()=>{
     const a=hist.w.actors[id]
     for(const b of hist.w.actors)$('poseTab'+b.id).setAttribute?.('aria-pressed',String(b.id===id))
     $('poseCards').innerHTML=poseKeys(a.cat).map(key=>{
-      const art=artwork(id,key)
+      const art=artwork(a,key)
       const h=Math.min(104,116*art.h/art.w)
       return '<div class="poseCard"><svg viewBox="0 0 132 120" aria-hidden="true">'+
         '<ellipse cx="66" cy="109" fill="#7a5a3721" rx="'+Math.min(51,art.w*h/art.h*.44)+'" ry="7"/>'+
-        drawPose(id,key,66,110,false,h)+'</svg>'+poseNames[key]+'</div>'
+        drawPose(a,key,66,110,false,h)+'</svg>'+poseNames[key]+'</div>'
     }).join('')
   }
   for(const a of hist.w.actors)btn('poseTab'+a.id,()=>browse(a.id))
@@ -4069,13 +4483,21 @@ function naps(w){
 function paintScene(e,f,title,caption,partner,zoom){
   const town=reader<0,atEvent=f.tick===e.t
   $('dtitle').textContent=town?title:diaryName()
-  const actor=e.ids[0]??e.sleepers?.[0]??chosen
+  const target=e.ids[0]??e.sleepers?.[0]??chosen
+  const actor=f.actors[target]?target:f.actors[partner]?partner:0
   const observed=f.actors[town?actor:reader]
+  if(!observed){
+    $('frame').innerHTML='<div class="note">このときはまだ町にいません。</div>'
+    $('role').textContent='参加前';$('story').textContent='';$('clues').textContent=''
+    $('point').textContent=clock(f.tick).time+'　T '+f.tick
+    $('clipZoom').hidden=true
+    return
+  }
   const zone=town&&atEvent&&e.spot&&e.type==='edit'?area(e.spot):area(observed)
   $('point').textContent=(multi(f)?(observed.away?'外出先':districts[zone])+'　':'')+clock(f.tick).time+'　T '+f.tick
   $('identity').textContent=eventKey(e)
-  $('frame').innerHTML=town?scene(f,actor,{zone:zoom?null:zone,names:true,zoom,focus:partner==null?[]:[actor,partner]}):personalStill(f,reader,zoom)
-  const outside=f.actors[town?e.ids[0]??chosen:reader].away
+  $('frame').innerHTML=town?scene(f,actor,{zone:zoom?null:zone,names:true,zoom,focus:partner==null||!f.actors[partner]?[]:[actor,partner]}):personalStill(f,reader,zoom)
+  const outside=observed.away
   $('clipZoom').hidden=!town&&!!outside
   $('clipZoom').textContent=zoom?'庭全体':outside?'外出先':'拡大'
   $('clipZoom').setAttribute?.('aria-pressed',String(zoom))
@@ -4127,7 +4549,7 @@ function album(w){
   return '<div class="row"><h3>初めてのキャッチ</h3><span class="tag">'+Object.keys(w.firsts).length+' / '+keys.length+' 組が出会いました</span></div>'+
     '<div class="album">'+cards.join('')+'</div>'+
     '<button id="allMoments">大切な場面をすべて見る　'+savedScenes(w).length+'件　›</button>'+
-    '<p class="muted">▶ で思い出を開き、「直前から分岐」で違う１手を試せます。終了前に世界を保存してください。</p>'
+    '<p class="muted">▶ で思い出を開けます。「直前から分岐」がある場面では、違う１手を試せます。終了前に世界を保存してください。</p>'
 }
 function experimentButton(e){
   return hist.canTry(e)?'<button id="whatIf" class="primary">直前から分岐</button>':''
@@ -4139,7 +4561,7 @@ function syncExperiment(e,atEvent){
 }
 function watchClip(p,back=diary){
   if(!p?.frames.length)return
-  const frames=p.frames,actors=hist.w.actors
+  const frames=p.frames,actors=frames[frames.length-1].actors
   const scroll=$('panel').open?$('panel').scrollTop:0
   const names=actors[p.cat].name+' と '+actors[p.man].name
   // Open paused at the encounter. Play rewinds the preserved lead-in.
@@ -4149,7 +4571,7 @@ function watchClip(p,back=diary){
     '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button>'+(experimentButton(event)||'<small>再生専用 ・ 直前の状態なし</small>')+'</div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
-    const story=p.kind==='miss'?(left?names+'　'+labelOf(f.actors[p.man]):event.text):names+'　'+sceneCaption(p)
+    const story=p.kind==='miss'?(left?names+'　'+(f.actors[p.man]?labelOf(f.actors[p.man]):'参加前'):event.text):names+'　'+sceneCaption(p)
     paintScene(event,f,sceneTitle(p),story,partner,zoom)
     syncExperiment(event,!left)
     $('distance').textContent=left?left+'手前':reader>=0?'記録の時点':p.kind==='miss'?'手が届かなかった瞬間':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
@@ -4213,6 +4635,8 @@ function diary(){
   if(hist.archive)btn('swap',swapWorld)
 }
 function resetView(){
+  if(!active())chosen=0
+  studyResult=null;draft=studyDefaults();ui.manual=false
   previousFrame=null;lastEvents=null;ui.zone=null;ui.tool='';diaryFilter=-1;tabs()
 }
 function swapWorld(){
@@ -4279,7 +4703,7 @@ function setupTrial(e,back){
     '<p class="muted">元の庭は第'+nfmt(hist.w.tick)+'ターンのまま残ります。寝床を動かすなら、直前の庭で止めて「庭を編集」を使えます。</p></div>')
   function explain(){
     const v=$('condition').value
-    change=/^([0-9]|1[0-7])$/.test(v)?+v:v
+    change=/^[0-9]+$/.test(v)?+v:v
     const label=typeof change==='number'?'「'+actionName(plan.base.actors[id],change)+'」を選ぶのは次の１手だけです。その後はAIに戻ります。':
       change==='quiet'?'この帰宅の足音だけを変えます。反応するかは、聞いた個体に任せます。':
       change==='same'?'元と同じ入力で１手進めます。両方の庭で結果を確かめられます。':
@@ -4346,6 +4770,10 @@ function compareGardens(){
   $('panel').classList.toggle('wide',true)
   function paintSide(s,points){
     const p=points[i],f=p.frame,actor=reader<0?x.focus:reader,a=f.actors[actor]
+    if(!a){
+      for(const key of ['Map','Count','Story','Details'])$(s+key).textContent=key==='Story'?'このときはまだ町にいません。':''
+      return
+    }
     $(s+'Map').innerHTML=reader<0?still(f,actor):personalStill(f,reader)
     $(s+'Count').textContent=reader<0?'キャッチ ＋'+(p.total-points[0].total):a.name
     const contact=f.pairs.find(q=>actor===q.man||actor===q.cat)
@@ -4387,7 +4815,8 @@ function openDay(t=null){
   stopFast();reader=-1
   const w=hist.w,person=active(),d=personDay(w,chosen,t)
   displayTurn=d.at
-  show(person.name+'の暮らし',d.html+(multi(w)?destinations(w,chosen):''))
+  show(person.name+'の暮らし',d.html+(multi(w)?destinations(w,chosen):'')+(editable(w)&&!ui.tool?profileLink(w,person):''))
+  if(editable(w)&&!ui.tool)btn('residentEdit',()=>editMember(chosen,person.cat))
   if(w.home.tier>=4)btn('relations',()=>openSocial(chosen))
   if(w.home.tier>=3)btn('routine',openRoutine)
   btn('dayBack',()=>openDay(d.prev))
@@ -4397,7 +4826,7 @@ function openDay(t=null){
   if(person.cat&&w.home.tier>=2)btn('dayFinance',openBook)
   if(chosen===keeper||w.home.tier&&!person.cat){
     btn('dayFinance',()=>w.home.tier?openBook():openHome(1))
-    if(chosen!==5)btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
+    if(chosen<5)btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
   }
   btn('toNight',()=>skipTo(false,()=>openDay()))
 }
@@ -4424,7 +4853,7 @@ function openBook(){
 }
 function openHome(tab=0){
   stopFast();reader=-1
-  show(tab?'田中さんの家計簿':multi(hist.w)?'田中家の寝床':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
+  show(tab?hist.w.actors[keeper].name+'の家計簿':multi(hist.w)?'田中家の寝床':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
   btn('homeBeds',()=>openHome())
   btn('homeMoney',()=>{select(keeper);openHome(1)})
   btn('homeDiary',homeDiary)
@@ -4465,7 +4894,7 @@ function skipTo(shop,finish=()=>openHome(),buyer=keeper,fullDay=false){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方','<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方',(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -4486,7 +4915,7 @@ btn('file',()=>{
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.1の庭で保存したJSONを開けます。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.2の庭で保存したJSONを開けます。</small></div>'+
     '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')
@@ -4524,8 +4953,10 @@ function stopStudy(){clearInterval(studyTimer);studyTimer=null}
 function studySetup(){
   const w=hist.w
   reader=-1
+  if(w.home.custom)draft.source='current'
   show('比較実験',studyForm(w.actors,studyResult))
   $('panel').classList.toggle('wide',true)
+  $('studySource').disabled=!!w.home.custom
   const fields={studyMan:'man',studyCat:'cat',studyTurns:'turns',studySource:'source'}
   for(const [name,key] of Object.entries(fields)){
     $(name).value=String(draft[key])
@@ -4542,7 +4973,7 @@ function studySetup(){
     for(const side of ['A','B'])labels.forEach((html,i)=>$('subject'+side+i).innerHTML=html)
     $('differences').textContent=studyChange(w.actors,draft)
     $('startNote').textContent=draft.source==='fresh'?'シードごとに初期の庭を２つ用意します。今の庭は停止したままです。':
-      'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
+      (w.home.custom?'住民を編集した町は現在の状態から比較します。':'')+'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
     $('studyPlan').textContent='同じシードのAとBに同じ抽選値を使います。'
   }
   refresh()

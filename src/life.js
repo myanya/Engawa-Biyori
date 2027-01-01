@@ -106,14 +106,14 @@ export function lifeStep(w,record){
   if(a.away==='road'){
     if(t===h.arrival-1){
       w.foot=!h.quiet
-      add('foot',h.quiet?'田中さんが静かに門の前まで戻った。':'門の向こうから、田中さんの足音がした。').spot={...gate}
+      add('foot',h.quiet?a.name+'が静かに門の前まで戻った。':'門の向こうから、'+a.name+'の足音がした。').spot={...gate}
       h.quiet=false
     }else if(t>=h.arrival&&comeHome(w,a)){
       unpack(w)
-      add('return','田中さんが帰ってきた。')
+      add('return',a.name+'が帰ってきた。')
     }
   }else if(!a.away&&(!h.tier||Math.floor(t/dayTurns)%3!==2)&&shifts.some(s=>t%dayTurns===s+74)){
-    h.missed++;add('skip','田中さんは仕事の時間を過ぎても庭に残った。')
+    h.missed++;add('skip',a.name+'は仕事の時間を過ぎても出勤しなかった。')
     return -.55
   }
   return 0
@@ -132,7 +132,7 @@ export function observeBeds(w,record,visible){
       b.sleeper=cat.id;b.witnessed=false
       b.uses++;b.cats[cat.id]++
       if(outOfHouse(owner))b.away++
-      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(outOfHouse(owner)?'田中さんは留守中。':''),[cat.id]).bed=i
+      record(w,'nest',cat.name+'が'+name+'で眠り始めた。'+(outOfHouse(owner)?owner.name+'は留守中。':''),[cat.id]).bed=i
     }
     if(!b.witnessed&&owner.act!==7&&visible(w,owner,cat)){
       b.witnessed=true;b.seen++;reward+=.22

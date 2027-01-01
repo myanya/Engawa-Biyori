@@ -14,7 +14,7 @@ export function cell(x,y){
   }
 }
 export function portrait(a){
-  return '<svg class="portrait" viewBox="0 0 100 100">'+drawPose(a.id,'stand',50,a.cat?92:172,false,a.cat?84:168)+'</svg>'
+  return '<svg class="portrait" viewBox="0 0 100 100">'+drawPose(a,'stand',50,a.cat?92:172,false,a.cat?84:168)+'</svg>'
 }
 const props={
  step:'<path fill="#985c3c" d="M-39-22H39V1H26V-9H-26V1H-39Z"/><path fill="#d39755" d="M-48-30H48V-17H-48Z"/><path fill="#f9cc84" d="M-48-30L-35-52H35L48-30Z"/><path stroke="#be8347" stroke-width="3" d="M-40-42H40M-31-36H-6M16-47H27"/>',
@@ -53,7 +53,7 @@ function accents(d){
   return '<g transform="translate('+x+' '+y+') scale('+(d.left&&d.pose!=='sleep'?-1:1)+' 1)" pointer-events="none" stroke="#fff8de" stroke-width="4" paint-order="stroke">'+shape+'</g>'
 }
 function nameBadge(a,x,y,active){
-  const width=a.cat?90:130
+  const width=Math.max(a.cat?90:130,a.name.length*25+20)
   return '<g pointer-events="none" transform="translate('+x+' '+y+')"><rect x="'+(-width/2)+'" width="'+width+'" height="38" rx="15" fill="'+(active?'#1c5046':'#fffaf0')+'" stroke="#fff7d7" stroke-width="3"/><text text-anchor="middle" y="27" font-family="sans-serif" font-weight="bold" font-size="25" fill="'+(active?'white':'#2d453e')+'">'+a.name+'</text></g>'
 }
 export function cushion(i){
@@ -67,7 +67,7 @@ export function cushion(i){
 export function awayArt(a,attrs='class="board"'){
   if(a.id===3)return bookArt(a,attrs)
   const x=a.away==='shop'||a.bag?774:6,y=a.away==='road'?516:4
-  return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>田中さん　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
+  return '<svg '+attrs+' viewBox="'+x+' '+y+' 756 504" overflow="hidden" data-outside="'+a.away+'"><title>'+a.name+'　'+awayLabels[a.away]+'</title><use href="#outside"/></svg>'
 }
 function inset(a){
   return '<g data-who="'+a.id+'" transform="translate(36 695)"><rect x="-6" y="-6" width="348" height="290" fill="#fff9e8" rx="13"/>'+
@@ -159,10 +159,10 @@ export function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
-    figures.push(figure+drawPose(a.id,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
+    figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
-    const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*(a.cat?59:65):x
+    const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*Math.max(a.cat?59:65,13*a.name.length+12):x
     const ly=Math.max(13,(other?Math.min(top,other.y-other.h):top)-50)
     if(named)labels.push(nameBadge(a,lx,ly,active))
     if(touch){

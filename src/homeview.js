@@ -23,7 +23,7 @@ export function pocket(w){
 export const nightAt=t=>t-t%dayTurns+(t%dayTurns>=1725?dayTurns:0)+1725
 function homeHeader(w){
   const h=w.home,a=w.actors[keeper],now=clock(w.tick),over=h.today-allowance
-  const art=awayArt(a.away?a:{away:'shop'})
+  const art=awayArt(a.away?a:{...a,away:'shop'})
   const budget=over>0?'予算を '+yen(over)+' 超過':'予算の残り '+yen(-over)
   return '<div class="homeHead">'+art+'<div><small>'+now.day+'日目　'+now.time+'　／　'+(a.away?awayLabels[a.away]:'在宅')+'</small>'+
     '<strong>'+scheduleText(w)+'</strong><div>財布 <b>'+yen(h.money)+'</b>　<span class="'+(over>0?'tooMuch':'')+'">'+budget+'</span></div></div></div>'
@@ -47,8 +47,8 @@ function sleepPage(w){
   }).join('')
   const nap=w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper]))
   const start=nap?'<button class="memoryLink" data-featured="yes" data-life-event="'+nap.n+'"><b>留守番のひとコマ</b>　'+w.actors[nap.ids[0]].name+'の昼寝を見返す　›</button>':
-    '<div class="lifeNote">'+(h.beds.length?'留守中に猫がベッドで眠ったら、最初の一場面をここに残します。':'田中さんは仕事帰りに猫用品店へ寄ります。夜まで進めて、何を買ったか見てみましょう。')+'</div>'
-  return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に田中さんが一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
+    '<div class="lifeNote">'+(h.beds.length?'留守中に猫がベッドで眠ったら、最初の一場面をここに残します。':w.actors[keeper].name+'は仕事帰りに猫用品店へ寄ります。夜まで進めて、何を買ったか見てみましょう。')+'</div>'
+  return start+cards+'<p class="muted">ひと眠りを１回と数えます。「留守中」は眠り始めた時に不在だった回数。「目撃」は寝ている間に'+w.actors[keeper].name+'が一度でも見た回数です。帰宅後に見つけると両方に入ります。</p>'
 }
 export function homePage(w,tab){
   return (tab?homeHeader(w):'')+'<div class="row skipTime"><button id="toShop">次のお店まで進める</button><button class="primary" id="toNight">'+(w.tick%dayTurns>=1725?'明日の':'')+'夜まで進める</button></div>'+

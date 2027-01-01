@@ -30,7 +30,7 @@ export function accessPage(w){
     '<small>'+rooms+'</small><div>'+list+'</div></section>'
  }).join('')
  return '<p>家ごとに、訪問できる猫と人を選べます。家族はいつでも帰宅できます。</p><div class="houses">'+houses+
-   '</div><p class="muted">変更は次の行動から有効です。訪問中に許可を外しても、そのまま過ごして路地へ出られます。きなこは路地を拠点にする猫、森さんは近所を歩く写真家です。</p>'
+   '</div><p class="muted">変更は次の行動から有効です。訪問中に許可を外しても、そのまま過ごして路地へ出られます。</p>'
 }
 export function destinations(w,id){
  const visits=w.daybook.scenes.filter(s=>s.id===id&&s.kind.startsWith('visit'))

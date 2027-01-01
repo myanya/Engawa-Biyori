@@ -1,3 +1,4 @@
+import {editable,validateProfile,profileOf,looksLike,rosterLimit,shortName} from './residents.js'
 import {multi,span,area,isDoor,gap} from './district.js'
 import {purse} from './town.js'
 import {socialValid,validTip} from './social.js'
@@ -15,7 +16,7 @@ const integer=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>
 const numeric=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max
 const list=(x,n,max=n)=>Array.isArray(x)&&x.length>=n&&x.length<=max
 const vector=(x,n)=>list(x,n)&&x.every(Number.isFinite)
-export const saveLimit=32*1024*1024
+export const saveLimit=64*1024*1024
 // A save now contains many dense numeric arrays. Validate their values in
 // place, avoiding the per-index work of a JSON reviver on every NN weight.
 function checkJSON(v){
@@ -43,7 +44,11 @@ export function loadWorld(text){
 // Each save is checked against the roster and geometry of its own stage.
 // Bind the limits once for all frames, protected origins and experiment branches.
 function validateWorld(world){
-  const initial=create(447,world.home.tier),roster=initial.actors,keys=pairKeys(roster)
+  const initial=create(447,world.home.tier),roster=world.actors
+  valid(list(roster,initial.actors.length,editable(world)?rosterLimit:initial.actors.length))
+  valid(roster.every((a,i)=>a.id===i&&typeof a.cat==='boolean'&&
+    (!initial.actors[i]||a.cat===initial.actors[i].cat&&a.joined===0)&&integer(a.joined,i?roster[i-1].joined:0,world.tick)))
+  const keys=pairKeys(roster)
   const n=roster.length,width=span(initial)
   const cats=roster.filter(a=>a.cat),humans=roster.filter(a=>!a.cat)
   const isCat=i=>actorID(i)&&roster[i].cat
@@ -51,13 +56,13 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    return multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
+    return editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
   }
   const pairOf=p=>p.cat+'-'+p.man
   const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
   const directions=['猫から','人から','同時に']
 
-  function checkActor(a,tick){
+  function checkActor(a,tick,n){
     const {nn,mind,body,traits,last}=a
     const width=nn.q.a.length
     const actionID=k=>validAction(a,k)
@@ -95,7 +100,7 @@ function validateWorld(world){
     valid(list(f.senses,f.actors.length))
     for(const [id,o] of f.senses.entries()){
       valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0,isCat(id)?0:1)&&o.reports.every(p=>validTip(p,f.tick,f)&&p.from!==id&&p.read!==null))
-      valid(list(o.memory,0,n-1)&&o.memory.every(m=>actorID(m.id)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
+      valid(list(o.memory,0,f.actors.length-1)&&o.memory.every(m=>integer(m.id,0,f.actors.length-1)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
       const a=f.actors[id]
       if(o.odor!==undefined){
         valid(a.act!==7&&integer(o.odor.x,-1,1)&&integer(o.odor.y,-1,1)&&integer(o.odor.power,1,3)&&Object.keys(o.odor).length===3)
@@ -112,8 +117,11 @@ function validateWorld(world){
   function checkFrame(f,roster,keys,tick,live=false){
     valid((live?f.home.tier:f.tier)===world.home.tier)
     valid(typeof f.foot==='boolean')
-    valid(f.tick===tick&&tick>=0&&list(f.actors,roster.length))
-    valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&a.name===roster[i].name&&
+    valid(f.tick===tick&&tick>=0&&list(f.actors,initial.actors.length,roster.length))
+    // A turn may include recordings on either side of an arrival.
+    valid(roster.slice(f.actors.length).every(a=>a.joined>=tick))
+    valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&(editable(world)?shortName(a.name):a.name===initial.actors[i].name)&&
+      looksLike(a.look,a.cat)&&roster[i].joined<=tick&&
       locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
     valid(list(f.items,0,width*H)&&f.items.every(o=>locationOK(o)&&(!multi(world)||!isDoor(o))&&Object.prototype.hasOwnProperty.call(types,o.type)))
     const beds=f.items.filter(o=>o.bed!==undefined)
@@ -131,7 +139,7 @@ function validateWorld(world){
           const peer=f.actors[a.hand]
           valid(gap(a,peer)===1&&levelAt(f,peer)<2)
         }
-        if(a.gesture!==null)valid(isCat(a.gesture.peer)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
+        if(a.gesture!==null)valid(a.gesture.peer<f.actors.length&&isCat(a.gesture.peer)&&['touch','reach','miss','avoid','withdraw'].includes(a.gesture.result))
       }
     }
     for(const group of [f.actors.filter(a=>!a.away),f.items])valid(new Set(group.map(o=>o.x+width*o.y)).size===group.length)
@@ -229,9 +237,12 @@ function validateWorld(world){
       if(e.type==='foot')valid(f.actors[keeper].away==='road'&&f.actors[keeper].act===17)
       if(e.type==='buy')valid(f.actors[keeper].act===14&&f.actors[keeper].bag)
     }
+    valid(e.ids.every(id=>id<e.frame.actors.length))
     checkFrame(e.frame,roster,keys,e.t)
   }
   function checkHome(w){
+    const roster=w.actors,n=roster.length,cats=roster.filter(a=>a.cat),humans=roster.filter(a=>!a.cat)
+    if(editable(w))valid(record(w.home.neighbours)&&Object.keys(w.home.neighbours).length===humans.filter(a=>a.id>=6).length)
     const h=w.home,a=w.actors[keeper]
     valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
     valid(integer(h.tier,0,stages.length-1))
@@ -242,12 +253,12 @@ function validateWorld(world){
       valid(list(h.houses,initial.home.houses.length)&&h.houses.every((house,i)=>{
         const base=initial.home.houses[i]
         return house.zone===base.zone&&house.owner===base.owner&&list(house.guests,0,n)&&
-          new Set(house.guests).size===house.guests.length&&house.guests.every(id=>actorID(id)&&roster[id].residence!==house.zone)
+          new Set(house.guests).size===house.guests.length&&house.guests.every(id=>integer(id,0,n-1)&&roster[id].residence!==house.zone)
       }))
     }
     for(const {id} of cats){
       const r=h.ranges[id]
-      valid(integer(r.nest,0,width*H-1)&&list(r.visits,width*H)&&r.visits.every(n=>integer(n,0,w.tick)))
+      valid((editable(w)&&roster[id].kind!=='pet'?r.nest===null:integer(r.nest,0,width*H-1))&&list(r.visits,width*H)&&r.visits.every(n=>integer(n,0,w.tick)))
       valid(list(r.taste,2)&&r.taste.every(n=>numeric(n,0,1))&&list(r.meals,2)&&r.meals.every(n=>integer(n,0,w.tick)))
       valid(list(r.path,0,30)&&r.path.every(i=>integer(i,0,width*H-1)))
       valid([r.grooms,r.basks,r.checks].every(n=>integer(n,0,w.tick)))
@@ -259,7 +270,7 @@ function validateWorld(world){
       valid(integer(p.lastBreak,-1,w.tick)&&integer(p.treats,0,3)&&p.bought===p.treats+p.shared)
       valid(p.spent===p.expenses+p.breaks*hobbyCost(id)+(id===2?p.beds.length*bedCost:360*p.bought))
       valid(p.expenses<=Math.floor(w.tick/dayTurns)*dailyCost(id))
-      if(id===5)valid(!who.away&&p.money===4800&&p.income===0&&p.spent===0&&p.bought===0)
+      if(id>=5)valid(!who.away&&p.money===4800&&p.income===0&&p.spent===0&&p.bought===0)
       if(id===3){
         valid(p.money===4800+p.income-p.spent&&integer(p.late,0,74)&&p.income>=1375*p.worked&&p.income<=3200*p.worked)
         if(who.away==='work')valid(p.until>w.tick&&p.until<=w.tick+150&&[13,16].includes(who.act))
@@ -293,6 +304,9 @@ function validateWorld(world){
 
   }
   function checkState(w,roster,keys){
+    const n=w.actors.length
+    valid(n<=roster.length&&n>=initial.actors.length)
+    if(editable(w))valid((!w.home.custom||w.home.custom===true)&&new Set(w.actors.map(a=>a.name)).size===n)
     valid(integer(w.tick)&&integer(w.seed,0,4294967295))
     valid(list(w.traces,0,traceLife*n)&&w.traces.every(r=>
       locationOK(r)&&typeof r.cat==='boolean'&&integer(r.age,0,traceLife-1)))
@@ -301,10 +315,10 @@ function validateWorld(world){
     valid(record(w.daybook))
     {
       const d=w.daybook
-      valid(dayOK(d,w.tick,n))
+      valid(dayOK(d,w.tick,n)&&d.people.every((row,i)=>(row.joined??d.start)===Math.max(d.start,w.actors[i].joined)))
       valid(list(d.scenes,0,n*20))
       for(const s of d.scenes){
-        valid(actorID(s.id)&&typeof s.text==='string'&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
+        valid(integer(s.id,0,s.frame.actors.length-1)&&typeof s.text==='string'&&typeof s.kind==='string'&&integer(s.frame.tick,d.start,w.tick))
         checkFrame(s.frame,roster,keys,s.frame.tick)
       }
       let last=d.start-1
@@ -319,8 +333,12 @@ function validateWorld(world){
       }
     }
     w.actors.forEach((a,i)=>{
-      valid(a.residence===roster[i].residence&&integer(a.lastTrip,-36,w.tick))
-      checkActor(a,w.tick)
+      valid(a.joined===roster[i].joined&&integer(a.lastTrip,-36,w.tick))
+      if(editable(w)){
+        valid(validateProfile(w,i,profileOf(a))===''&&integer(a.lastMeal,-120,w.tick))
+        valid(record(a.served)&&Object.entries(a.served).every(([id,v])=>a.cat&&w.actors[id]?.cat===false&&integer(v,1,w.tick)))
+      }else valid(a.residence===initial.actors[i].residence)
+      checkActor(a,w.tick,n)
     })
     valid(integer(w.serial,1)&&list(w.events,1,120))
     valid(integer(w.branch))
@@ -328,7 +346,7 @@ function validateWorld(world){
   }
   function checkPoints(points,t,roster,keys){
     points.forEach((p,i)=>{
-      valid(integer(p.total,0,keys.length*(t+i))&&vector(p.joy,roster.length)&&p.frame.senses)
+      valid(integer(p.total,0,keys.length*(t+i))&&vector(p.joy,p.frame.actors.length)&&p.frame.senses)
       checkFrame(p.frame,roster,keys,t+i)
       if(i)valid(p.total>=points[i-1].total)
     })
@@ -351,7 +369,7 @@ function validateWorld(world){
     }
     const lifeOrigins=w.homeLog.filter(e=>e.type==='foot'||e.type==='buy'&&e.bed===0)
     const turns=new Set((multi(w)?[...Object.values(w.firsts),...lifeOrigins]:[...clips,...w.naps,...lifeOrigins]).map(item=>item.t))
-    valid(list(w.origins,turns.size))
+    valid(list(w.origins,editable(w)?Math.min(turns.size,11):turns.size))
     let last=-1
     for(const o of w.origins){
       const b=o.base,t=b.tick+1
@@ -386,7 +404,7 @@ function validateWorld(world){
   for(const e of w.firstVisits){
     checkEvent(e,w,roster,keys)
     const zone=area(e.spot),id=e.ids[0],who=e.frame.actors[id],key=id+'-'+zone
-    valid(e.type==='daily'&&e.ids.length===1&&zone!==1&&zone!==roster[id].residence&&
+    valid(e.type==='daily'&&e.ids.length===1&&zone!==1&&zone!==who.residence&&
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }

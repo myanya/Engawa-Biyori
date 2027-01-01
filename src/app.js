@@ -1,4 +1,6 @@
-import {permission} from './sim.js'
+import {editable,rosterLimit} from './residents.js'
+import {townBook,residentForm,profileLink} from './residentview.js'
+import {permission,updateResident} from './sim.js'
 import {allowed,area,localX,districts,multi,whereabouts} from './district.js'
 import {townGrid,accessPage,destinations} from './districtview.js'
 import {socialPage} from './socialview.js'
@@ -46,6 +48,31 @@ function lookAt(zone){
 btn('follow',()=>lookAt(null))
 btn('overview',()=>lookAt(-1))
 districts.forEach((_,i)=>btn('area'+i,()=>lookAt(i)))
+function showRegister(title,html){
+  show(title,html)
+  $('panel').classList.toggle('registerPanel',true)
+}
+function openRegister(){
+  const w=hist.w
+  if(!editable(w)||ui.manual||ui.tool)return
+  showRegister('町の住民帳',townBook(w))
+  for(const a of w.actors)btn('member'+a.id,()=>editMember(a.id,a.cat))
+  if(w.actors.length<rosterLimit){
+    btn('addCat',()=>editMember(w.actors.length,true))
+    btn('addHuman',()=>editMember(w.actors.length,false))
+  }
+}
+function editMember(id,cat){
+  const w=hist.w,adding=id===w.actors.length
+  residentForm(w,id,cat,showRegister,openRegister,(profile,error)=>{
+    try{updateResident(w,id,profile)}
+    catch(e){error.textContent=e.message;return}
+    hist.mark();chosen=id;ui.zoom=false;controlsFor=null
+    resetView();closePanel(false)
+    toast(profile.name+(adding?'が町にやってきました。':'のプロフィールを変更しました。'))
+  })
+}
+btn('residents',openRegister)
 function openAccess(){
   show('家ごとの出入り',accessPage(hist.w))
 }
@@ -53,6 +80,10 @@ btn('access',openAccess)
 function paintDistrict(w,a){
   const town=multi(w),overview=town&&ui.zone===-1
   $('places').hidden=!town||ui.manual
+  $('places').classList.toggle('openTown',editable(w))
+  $('residents').hidden=!editable(w)
+  $('residents').disabled=!!ui.tool||ui.manual
+  $('panel').classList.toggle('expanded',w.actors.length>6||w.actors.some(a=>a.name.length>4))
   $('townGrid').hidden=!overview
   $('visual').hidden=overview
   $('agenttabs').classList.toggle('six',town)
@@ -172,10 +203,12 @@ function syncActions(w,a){
   const name=approach?w.actors[approach.peer].name:''
   const high=levelAt(w,a)===2
   const tip=w.home.social.members[a.id].tip
+  const meal=menu.find(e=>e.k===30)
   const signal=menu.find(e=>e.k===23)?.signal.sight
   $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):tip&&area(tip)!==area(a)?'目撃情報は'+districts[area(tip)]+'のものです。':tip?'掲示板の目撃場所に「？」を表示中。':signal?w.actors[signal.cat].name+'の目撃情報を投稿するか、内緒にできます。':high?'塀の上です。人の手は届きません。':
     dodge?w.actors[dodge.peer].name+'の手が近づいています。':
     a.hand!=null?name+'に手を伸ばしています。待つこともできます。':
+    meal?w.actors[meal.peer].name+'にごはんを分けられます。':
     approach?(a.cat?name+'に頬を寄せられます。':name+'に手が届きます。'):
     '１タップで全員が同時に１手動きます。'
 }
@@ -185,12 +218,13 @@ function playOne(k=0){
   playing=false;schedule()
   const from=area(active())
   hist.advance(ui.manual?{[chosen]:k}:{})
-  if(k>=27&&area(active())===from)toast('入口が混み合っていて、移動できませんでした。')
+  if(k>=27&&k<=29&&area(active())===from)toast('入口が混み合っていて、移動できませんでした。')
   draw()
 }
 function stopClip(){clearInterval(clipTimer);clipTimer=null}
 function show(title,html){
   stopClip();changeReader=null
+  $('panel').classList.toggle('registerPanel',false)
   $('panel').classList.toggle('wide',false)
   $('panel').classList.toggle('personal',reader>=0)
   $('dtitle').textContent=title
@@ -219,11 +253,11 @@ btn('poses',()=>{
     const a=hist.w.actors[id]
     for(const b of hist.w.actors)$('poseTab'+b.id).setAttribute?.('aria-pressed',String(b.id===id))
     $('poseCards').innerHTML=poseKeys(a.cat).map(key=>{
-      const art=artwork(id,key)
+      const art=artwork(a,key)
       const h=Math.min(104,116*art.h/art.w)
       return '<div class="poseCard"><svg viewBox="0 0 132 120" aria-hidden="true">'+
         '<ellipse cx="66" cy="109" fill="#7a5a3721" rx="'+Math.min(51,art.w*h/art.h*.44)+'" ry="7"/>'+
-        drawPose(id,key,66,110,false,h)+'</svg>'+poseNames[key]+'</div>'
+        drawPose(a,key,66,110,false,h)+'</svg>'+poseNames[key]+'</div>'
     }).join('')
   }
   for(const a of hist.w.actors)btn('poseTab'+a.id,()=>browse(a.id))
@@ -406,13 +440,21 @@ function naps(w){
 function paintScene(e,f,title,caption,partner,zoom){
   const town=reader<0,atEvent=f.tick===e.t
   $('dtitle').textContent=town?title:diaryName()
-  const actor=e.ids[0]??e.sleepers?.[0]??chosen
+  const target=e.ids[0]??e.sleepers?.[0]??chosen
+  const actor=f.actors[target]?target:f.actors[partner]?partner:0
   const observed=f.actors[town?actor:reader]
+  if(!observed){
+    $('frame').innerHTML='<div class="note">このときはまだ町にいません。</div>'
+    $('role').textContent='参加前';$('story').textContent='';$('clues').textContent=''
+    $('point').textContent=clock(f.tick).time+'　T '+f.tick
+    $('clipZoom').hidden=true
+    return
+  }
   const zone=town&&atEvent&&e.spot&&e.type==='edit'?area(e.spot):area(observed)
   $('point').textContent=(multi(f)?(observed.away?'外出先':districts[zone])+'　':'')+clock(f.tick).time+'　T '+f.tick
   $('identity').textContent=eventKey(e)
-  $('frame').innerHTML=town?scene(f,actor,{zone:zoom?null:zone,names:true,zoom,focus:partner==null?[]:[actor,partner]}):personalStill(f,reader,zoom)
-  const outside=f.actors[town?e.ids[0]??chosen:reader].away
+  $('frame').innerHTML=town?scene(f,actor,{zone:zoom?null:zone,names:true,zoom,focus:partner==null||!f.actors[partner]?[]:[actor,partner]}):personalStill(f,reader,zoom)
+  const outside=observed.away
   $('clipZoom').hidden=!town&&!!outside
   $('clipZoom').textContent=zoom?'庭全体':outside?'外出先':'拡大'
   $('clipZoom').setAttribute?.('aria-pressed',String(zoom))
@@ -464,7 +506,7 @@ function album(w){
   return '<div class="row"><h3>初めてのキャッチ</h3><span class="tag">'+Object.keys(w.firsts).length+' / '+keys.length+' 組が出会いました</span></div>'+
     '<div class="album">'+cards.join('')+'</div>'+
     '<button id="allMoments">大切な場面をすべて見る　'+savedScenes(w).length+'件　›</button>'+
-    '<p class="muted">▶ で思い出を開き、「直前から分岐」で違う１手を試せます。終了前に世界を保存してください。</p>'
+    '<p class="muted">▶ で思い出を開けます。「直前から分岐」がある場面では、違う１手を試せます。終了前に世界を保存してください。</p>'
 }
 function experimentButton(e){
   return hist.canTry(e)?'<button id="whatIf" class="primary">直前から分岐</button>':''
@@ -476,7 +518,7 @@ function syncExperiment(e,atEvent){
 }
 function watchClip(p,back=diary){
   if(!p?.frames.length)return
-  const frames=p.frames,actors=hist.w.actors
+  const frames=p.frames,actors=frames[frames.length-1].actors
   const scroll=$('panel').open?$('panel').scrollTop:0
   const names=actors[p.cat].name+' と '+actors[p.man].name
   // Open paused at the encounter. Play rewinds the preserved lead-in.
@@ -486,7 +528,7 @@ function watchClip(p,back=diary){
     '<div class="row stamp"><b id="point"></b><span class="tag" role="status" id="clipState">停止中</span><span id="distance"></span></div><div class="row"><button id="back">'+(back===momentsList?'大切な場面へ':'日記一覧')+'</button>'+(experimentButton(event)||'<small>再生専用 ・ 直前の状態なし</small>')+'</div></div>')
   function paint(){
     const f=frames[i],left=p.t-f.tick
-    const story=p.kind==='miss'?(left?names+'　'+labelOf(f.actors[p.man]):event.text):names+'　'+sceneCaption(p)
+    const story=p.kind==='miss'?(left?names+'　'+(f.actors[p.man]?labelOf(f.actors[p.man]):'参加前'):event.text):names+'　'+sceneCaption(p)
     paintScene(event,f,sceneTitle(p),story,partner,zoom)
     syncExperiment(event,!left)
     $('distance').textContent=left?left+'手前':reader>=0?'記録の時点':p.kind==='miss'?'手が届かなかった瞬間':p.kind==='body'?'身体が慣れた瞬間':p.kind==='touch'?'触れた瞬間':'初めて触れた瞬間'
@@ -550,6 +592,8 @@ function diary(){
   if(hist.archive)btn('swap',swapWorld)
 }
 function resetView(){
+  if(!active())chosen=0
+  studyResult=null;draft=studyDefaults();ui.manual=false
   previousFrame=null;lastEvents=null;ui.zone=null;ui.tool='';diaryFilter=-1;tabs()
 }
 function swapWorld(){
@@ -616,7 +660,7 @@ function setupTrial(e,back){
     '<p class="muted">元の庭は第'+nfmt(hist.w.tick)+'ターンのまま残ります。寝床を動かすなら、直前の庭で止めて「庭を編集」を使えます。</p></div>')
   function explain(){
     const v=$('condition').value
-    change=/^([0-9]|1[0-7])$/.test(v)?+v:v
+    change=/^[0-9]+$/.test(v)?+v:v
     const label=typeof change==='number'?'「'+actionName(plan.base.actors[id],change)+'」を選ぶのは次の１手だけです。その後はAIに戻ります。':
       change==='quiet'?'この帰宅の足音だけを変えます。反応するかは、聞いた個体に任せます。':
       change==='same'?'元と同じ入力で１手進めます。両方の庭で結果を確かめられます。':
@@ -683,6 +727,10 @@ function compareGardens(){
   $('panel').classList.toggle('wide',true)
   function paintSide(s,points){
     const p=points[i],f=p.frame,actor=reader<0?x.focus:reader,a=f.actors[actor]
+    if(!a){
+      for(const key of ['Map','Count','Story','Details'])$(s+key).textContent=key==='Story'?'このときはまだ町にいません。':''
+      return
+    }
     $(s+'Map').innerHTML=reader<0?still(f,actor):personalStill(f,reader)
     $(s+'Count').textContent=reader<0?'キャッチ ＋'+(p.total-points[0].total):a.name
     const contact=f.pairs.find(q=>actor===q.man||actor===q.cat)
@@ -724,7 +772,8 @@ function openDay(t=null){
   stopFast();reader=-1
   const w=hist.w,person=active(),d=personDay(w,chosen,t)
   displayTurn=d.at
-  show(person.name+'の暮らし',d.html+(multi(w)?destinations(w,chosen):''))
+  show(person.name+'の暮らし',d.html+(multi(w)?destinations(w,chosen):'')+(editable(w)&&!ui.tool?profileLink(w,person):''))
+  if(editable(w)&&!ui.tool)btn('residentEdit',()=>editMember(chosen,person.cat))
   if(w.home.tier>=4)btn('relations',()=>openSocial(chosen))
   if(w.home.tier>=3)btn('routine',openRoutine)
   btn('dayBack',()=>openDay(d.prev))
@@ -734,7 +783,7 @@ function openDay(t=null){
   if(person.cat&&w.home.tier>=2)btn('dayFinance',openBook)
   if(chosen===keeper||w.home.tier&&!person.cat){
     btn('dayFinance',()=>w.home.tier?openBook():openHome(1))
-    if(chosen!==5)btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
+    if(chosen<5)btn('toShop',()=>skipTo(true,()=>openDay(),chosen))
   }
   btn('toNight',()=>skipTo(false,()=>openDay()))
 }
@@ -761,7 +810,7 @@ function openBook(){
 }
 function openHome(tab=0){
   stopFast();reader=-1
-  show(tab?'田中さんの家計簿':multi(hist.w)?'田中家の寝床':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
+  show(tab?hist.w.actors[keeper].name+'の家計簿':multi(hist.w)?'田中家の寝床':'庭全体の寝床',personTabs(hist.w,tab?keeper:-1)+homePage(hist.w,tab))
   btn('homeBeds',()=>openHome())
   btn('homeMoney',()=>{select(keeper);openHome(1)})
   btn('homeDiary',homeDiary)
@@ -802,7 +851,7 @@ function skipTo(shop,finish=()=>openHome(),buyer=keeper,fullDay=false){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方','<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方',(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -823,7 +872,7 @@ btn('file',()=>{
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.1の庭で保存したJSONを開けます。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.2の庭で保存したJSONを開けます。</small></div>'+
     '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')
@@ -861,8 +910,10 @@ function stopStudy(){clearInterval(studyTimer);studyTimer=null}
 function studySetup(){
   const w=hist.w
   reader=-1
+  if(w.home.custom)draft.source='current'
   show('比較実験',studyForm(w.actors,studyResult))
   $('panel').classList.toggle('wide',true)
+  $('studySource').disabled=!!w.home.custom
   const fields={studyMan:'man',studyCat:'cat',studyTurns:'turns',studySource:'source'}
   for(const [name,key] of Object.entries(fields)){
     $(name).value=String(draft[key])
@@ -879,7 +930,7 @@ function studySetup(){
     for(const side of ['A','B'])labels.forEach((html,i)=>$('subject'+side+i).innerHTML=html)
     $('differences').textContent=studyChange(w.actors,draft)
     $('startNote').textContent=draft.source==='fresh'?'シードごとに初期の庭を２つ用意します。今の庭は停止したままです。':
-      'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
+      (w.home.custom?'住民を編集した町は現在の状態から比較します。':'')+'T '+nfmt(w.tick)+' の身体・記憶・NNをコピーし、下の設定とシードで続きを試します。'
     $('studyPlan').textContent='同じシードのAとBに同じ抽選値を使います。'
   }
   refresh()

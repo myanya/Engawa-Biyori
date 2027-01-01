@@ -607,3 +607,51 @@ dialog.wide{width:min(1000px,94vw)}
 @media(min-width:661px){
  .districtRange .taste>strong{grid-column:1/-1}
 }
+
+/* Town register */
+#places.openTown:not([hidden]){grid-template-columns:repeat(7,minmax(0,1fr))}
+#places #residents{background:#e2ede2;color:var(--green);border-color:#adc7b7}
+#panel.registerPanel{width:min(780px,95vw)}
+.bookIntro{border-radius:10px;padding:10px 15px;background:#ecf1e5;color:var(--green);font-size:13px}
+.bookIntro b{font-size:15px}
+.bookList,.editColumns,.residentForm .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#content .bookList h3{display:flex;align-items:center;justify-content:space-between;margin:12px 0;color:var(--green)}
+.bookList h3 button{font-size:14px;color:var(--green);border-color:#aec8b4;background:#f2f7ee}
+.bookList section:first-child h3,.bookList section:first-child h3 button{color:#99482b}
+.bookList section:first-child h3 button{background:#fff1dc;border-color:#ebd1b4}
+.residentCard{display:grid;width:100%;grid-template-columns:60px 1fr 12px;align-items:center;gap:8px;margin-bottom:10px;text-align:left;min-height:98px;padding:9px 10px;background:#fffdf7;border-radius:14px;line-height:1.45}
+.residentCard .portrait,.lookGrid .portrait{width:58px;height:58px;margin:0;background:#f7eedb;border-radius:50%}
+.bookList section+section .portrait{background:#e7efe6}
+.residentCard em{font-weight:500;font-style:normal;font-size:12px;margin-left:8px;color:var(--green)}
+.residentCard b{font-size:16px}
+.residentCard small,.personNote small{display:block;font-size:12px;font-weight:500;margin-top:4px;color:var(--faint)}
+.residentCard .meal,.personNote small{color:#a25431}
+.residentCard span+span{color:#7b8a80;font-size:22px}
+.personNote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;border-top:1px solid var(--line);padding:12px 0 0}
+.personNote button{flex:none}
+.editColumns{margin:14px 0;gap:24px}
+.editColumns section+section{padding-left:20px;border-left:1px solid var(--line)}
+.residentForm label,.residentForm #helpers,.allowedHouses{display:block;font-size:13px;font-weight:650;color:var(--green)}
+.residentForm select,.residentForm input:not([type=checkbox]){display:block;width:100%;min-height:44px;margin:2px 0 8px;padding:6px 8px;background:white;color:var(--ink);border:1px solid #cdd5c6;border-radius:9px;font-size:16px}
+.residentForm small{color:var(--faint)}
+.lookGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.lookGrid button{padding:5px 0;font-size:12px}
+.lookGrid .portrait{display:block;margin:0 auto}
+.lookGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green);border-color:var(--green);background:#ecf4ea;color:var(--green)}
+.residentForm [hidden]{display:none!important}
+.residentForm #noHome{margin:14px 0}
+.checkGroup{display:flex;flex-wrap:wrap;margin:3px -3px 6px}
+.checkGroup label{padding:10px 9px;min-height:44px;background:#f6f4eb;border-radius:9px;margin:2px 3px;cursor:pointer}
+.checkGroup input{height:18px;width:18px;margin:0 5px 0 0;vertical-align:middle}
+.residentForm summary{color:var(--green);cursor:pointer;padding:10px 0;font-weight:650}
+.residentForm details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 12px}
+#formProblem{color:#a24420;font-weight:600}
+#formProblem:not(:empty){padding:0 0 10px}
+#panel.expanded .readers{grid-template-columns:repeat(auto-fit,minmax(106px,1fr))}
+#panel.six.expanded .readers button,#agenttabs.six button,.miniWho{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:650px){
+ .bookList,.editColumns{grid-template-columns:1fr}
+ .editColumns section+section{padding:0;border:none}
+ #places.openTown:not([hidden]){grid-template-columns:repeat(4,1fr)}
+ .checkGroup label{font-size:12px}
+}

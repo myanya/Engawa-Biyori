@@ -1,3 +1,4 @@
+import {defaultLook} from './residents.js'
 import {gap} from './district.js'
 // Each rectangle in the two sheets encloses one complete, right-facing pose.
 // Last number is height in garden units. Sleepers and jumps have lower profiles.
@@ -29,10 +30,14 @@ export const poseNames={
   bend:'手を伸ばす',pet:'かがんで撫でる',stand:'立ち姿'
 }
 export const poseKeys=cat=>Object.keys(cat?catPoses:humanPoses)
-export function artwork(id,pose){
-  if(id===4)id=1
-  if(id===5)id=2
-  const cat=id<2
+function costume(actor){
+  const a=typeof actor==='number'?{id:actor,cat:[0,1,4].includes(actor)}:actor
+  const look=a.look??defaultLook[a.id]??0
+  return a.cat?{id:[0,1,1,0,1,1][look],filter:['','','kinako','cream','silver','mocha'][look]}:
+    {id:[2,3,2,2,2,3][look],filter:['','','mori','plum','leaf','rust'][look]}
+}
+export function artwork(actor,pose){
+  const {id}=costume(actor),cat=id<2
   const [bx,by,bw,bh,h]=pose==='stand'?standing[id]:(cat?catPoses:humanPoses)[pose][id%2]
   return {sheet:pose==='stand'?'friends':cat?'cats':'humans',box:[bx,by,bw,bh].join(' '),w:h*bw/bh,h}
 }
@@ -40,8 +45,9 @@ export function artwork(id,pose){
 // used for the outer garden, small diary cards and large portraits.
 export function drawPose(id,pose,x,y,left=false,height){
   const art=artwork(id,pose),h=height||art.h,w=art.w*h/art.h
-  const tint=id===4?' filter="url(#kinako)"':id===5?' filter="url(#mori)"':''
-  const camera=id===5&&pose==='stand'?'<g transform="scale('+(h/160)+')" stroke="#3b303c" stroke-width="2"><path d="M-3-98 9-65 18-97" fill="none"/><path d="M-3-72H19V-58H-3Z" fill="#57576b"/><circle cx="10" cy="-65" r="6" fill="#c3dfd2"/><circle cx="11" cy="-65" r="3" fill="#547c87"/></g>':''
+  const {filter}=costume(id)
+  const tint=filter?' filter="url(#'+filter+')"':''
+  const camera=(id===5||id.hobby==='写真')&&pose==='stand'?'<g transform="scale('+(h/160)+')" stroke="#3b303c" stroke-width="2"><path d="M-3-98 9-65 18-97" fill="none"/><path d="M-3-72H19V-58H-3Z" fill="#57576b"/><circle cx="10" cy="-65" r="6" fill="#c3dfd2"/><circle cx="11" cy="-65" r="3" fill="#547c87"/></g>':''
   return '<g data-pose="'+pose+'" transform="translate('+x+' '+y+') scale('+(left?-1:1)+' 1)"'+tint+'>'+
     '<svg x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'" overflow="hidden" viewBox="'+art.box+'">'+
     '<use href="#'+art.sheet+'"/></svg>'+camera+'</g>'
@@ -59,7 +65,8 @@ function poseFor(a,pair,level){
     if(level&&a.act>=1&&a.act<=4)return 'leap'
     return 'stand'
   }
-  if(a.act===6||a.act===18&&a.id===2)return 'eat'
+  if(a.act===6||a.act===18&&(a.id===2||a.hobby==='お茶'))return 'eat'
+  if(a.act===30)return 'offer'
   if(a.act===18)return 'crouch'
   if(a.act===19)return 'offer'
   if((a.act===10&&a.gesture?.result==='withdraw')||a.gesture?.result==='miss'||a.gesture?.result==='avoid')return 'pull'
@@ -110,7 +117,7 @@ export function stage(w,camera,center,levelAt,focus,editor=false){
   const cast=camera.map(a=>{
     const pair=pairs.find(p=>a.id===p.cat||a.id===p.man)
     const level=levelAt(w,a),[cx,cy]=center(a.x,a.y),ground=cy+30-level*39
-    const pose=poseFor(a,pair,level),{w:width,h}=artwork(a.id,pose)
+    const pose=poseFor(a,pair,level),{w:width,h}=artwork(a,pose)
     return {a,pose,w:width,h,cx,ground,x:cx,y:ground,left:a.face<0,level,partner:null}
   })
   const find=id=>cast.find(d=>d.a.id===id)

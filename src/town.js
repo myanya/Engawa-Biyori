@@ -2,18 +2,18 @@ import {gap,area} from './district.js'
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 import {dayTurns,keeper,workWindow,comeHome} from './life.js'
-export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町']
+export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち']
 export const jobs=['','','デザイナー','本屋の店員','','写真家']
 export const hobbies=['','','お茶','読書','','写真']
-export const shiftsFor=id=>id===5?[]:id===keeper?[375,900,1425]:[225,1200]
+export const shiftsFor=id=>id>=5?[]:id===keeper?[375,900,1425]:[225,1200]
 export const holiday=(id,t)=>Math.floor(t/dayTurns)%3===(id===keeper?2:1)
-export const dailyCost=id=>id===5?0:id===keeper?1600:1200
-export const hobbyCost=id=>id===5?0:id===keeper?260:420
+export const dailyCost=id=>id>=5?0:id===keeper?1600:1200
+export const hobbyCost=id=>id>=5?0:id===keeper?260:420
 export function personalFunds(id){
  return {money:id===keeper?6500:4800,spent:0,income:0,worked:0,missed:0,late:0,until:0,arrival:0,
   breaks:0,lastBreak:-1,expenses:0,treats:0,bought:0,shared:0,ledger:[]}
 }
-export const purse=(w,id)=>id===keeper?w.home:id===5?w.home.mori:w.home.sato
+export const purse=(w,id)=>id===keeper?w.home:id===5?w.home.mori:id>=6?w.home.neighbours[id]:w.home.sato
 export function duty(w,a){
  if(a.cat)return -1
  if(!w.home.tier)return a.id===keeper?workWindow(w):-1
@@ -68,7 +68,7 @@ export function townStep(w,before,record){
    if(hobbyCost(id))till(h,t,-hobbyCost(id),'hobby')
    h.breaks++;h.lastBreak=t
    pay[id]+=.08+.25*a.f-.22*a.s
-   log((area(a)===1?'が路地で':a.y<2?'が縁側で':'が庭で')+'ひと息。'+(id===2?'温かいお茶を飲んだ。':id===5?'風景を撮った。':'本を開いた。'),'hobby')
+   log((area(a)===1?'が路地で':a.y<2?'が縁側で':'が庭で')+'ひと息。'+(id===2?'温かいお茶を飲んだ。':id>=5&&a.hobby==='お茶'?'お茶を飲んだ。':id>=5&&a.hobby==='写真'?'風景を撮った。':'本を開いた。'),'hobby')
   }
   if(k===19){
    const cat=w.actors[c.peer]

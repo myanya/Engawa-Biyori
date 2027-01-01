@@ -27,10 +27,10 @@ export function catActions(w,a){
 const separation=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 export function catFeatures(w,a,p,k,food){
  if(w.home.tier<2||!a.cat)return {x:[0,0,0,0,0,0,0,0],prior:0}
- const r=w.home.ranges[a.id],home=unpackTile(r.nest)
+ const r=w.home.ranges[a.id],home=r.nest===null?null:unpackTile(r.nest)
  const taste=food?r.taste[flavor(food)]-.5:0
  const interest=1/Math.sqrt(1+r.visits[tile(p)])
- const towardHome=+sameArea(a,home)*(separation(a,home)-separation(p,home))*a.f
+ const towardHome=!home?0:+sameArea(a,home)*(separation(a,home)-separation(p,home))*a.f
  const x=[+(k===20),+(k===21),+(k===22),interest,towardHome,+sunny(w.tick,p),
    k===6?taste:0,+(k===7&&tile(a)===r.nest)]
  const prior=k===20?-.33+.23*a.body.stress:k===21?-.14+.2*a.f:k===22?-.44+.14*interest:0

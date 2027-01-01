@@ -51,7 +51,7 @@ function relativeStory(w,f,id){
   return '周りにほかの姿は見えません。'
 }
 function timeBar(w,r,day){
-  const total=w.tick-day.start
+  const total=w.tick-(r.joined??day.start)
   if(!total)return '<div class="startDay">ここから一日を記録します。夜まで進めても、途中で止められます。</div>'
   const pieces=r.time.map((n,i)=>({n,i,p:Math.round(n/total*100)})).filter(s=>s.n>0)
   const line=pieces.map(s=>'<i class="seg'+s.i+'" style="flex:'+s.n+'"></i>').join('')
@@ -79,7 +79,8 @@ export function personDay(w,id,point){
   const i=index<0?times.length-1:index,f=times[i],now=f.tick===w.tick
   const memo=day.nap?{t:day.nap.tick}:w.homeLog.find(e=>e.type==='nest'&&outOfHouse(e.frame.actors[keeper])&&e.t>=w.tick-w.tick%dayTurns)
   const when=clock(f.tick).time
-  const picture='<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
+  const picture=!f.actors[id]?'<div class="note">この時刻はまだ町にいません。第'+nfmt(a.joined)+'ターンから参加しました。'+
+    '<div class="dayPaging"><button id="dayBack" '+(!i?'disabled':'')+'>‹</button><button id="dayPick">いまに戻る</button><button id="dayForward">›</button></div></div>':'<div class="dayPhoto"><div class="dayShot">'+personalStill(f,id,true)+'</div><div class="dayCaption">'+
     '<span class="dayTime">'+(now?'いま':'記録')+'　'+when+'　·　T '+nfmt(f.tick)+'</span>'+
     '<strong>'+(multi(w)?whereabouts(f.actors[id])+'　':'')+sampleTitle(f,id)+'</strong><div>'+relativeStory(w,f,id)+'</div>'+
     '<div class="dayPaging"><button id="dayBack" aria-label="ひとつ前の場面" '+(!i?'disabled':'')+'>‹</button>'+
@@ -87,12 +88,12 @@ export function personDay(w,id,point){
     '<button id="dayForward" aria-label="ひとつ先の場面" '+(now?'disabled':'')+'>›</button></div></div></div>'
   const counts=a.cat?stat('ごはん',r.ate)+stat('ひと眠り',r.napped)+stat('自分からすりすり',r.from):
     id===keeper?stat('財布',w.home.money,'円')+stat('今日の買い物',w.home.today,'円')+stat('キャッチ',r.contacts):
-    (w.home.tier?id===5?stat('写真',w.home.mori.breaks):stat('財布',purse(w,id).money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
-  const extra=id===5?'<button id="dayFinance">写真家の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
+    (w.home.tier?id>=5?stat(a.hobby,purse(w,id).breaks):stat('財布',purse(w,id).money,'円'):stat('手を伸ばした',r.reached))+stat('キャッチ',r.contacts)+stat('猫からすりすり',r.from)
+  const extra=id>=5&&!a.cat?'<button id="dayFinance">散歩の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
   const connection=w.home.tier>=4?'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
-  const first=clock(day.start)
+  const first=clock(r.joined??day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small>'+connection+'</div>'+
     '<div class="dayCounts">'+counts+'</div>'+

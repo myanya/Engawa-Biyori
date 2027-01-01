@@ -34,7 +34,7 @@ export function passages(w,a){
 // when deciding. A shared entrance is resolved only after actions are locked.
 export function routeFeatures(w,a,k){
  if(!multi(w))return {x:[0,0,0,0,0,0,0,0],prior:0}
- const to=k-27,travel=to>=0,home=a.residence===to
+ const to=k-27,travel=to>=0&&to<=2,home=travel&&a.residence===to
  const clue=w.home.social.members[a.id].tip
  const recent=Math.max(0,1-(w.tick-a.lastTrip)/36)
  return {x:[+(area(a)===1),+(area(a)===a.residence),+(to===1),+(travel&&to!==1),+home,+(travel&&!!clue&&area(clue)===to),
@@ -43,7 +43,7 @@ export function routeFeatures(w,a,k){
 }
 export function arrive(w,b,record){
  const {a,c}=b
- if(c.k<27)return 0
+ if(c.k<27||c.k>29)return 0
  if(sameArea(b,a))return -.04
  const z=area(a)
  a.lastTrip=w.tick;a.crouch=false

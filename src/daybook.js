@@ -11,7 +11,7 @@ export function dayOK(d,t,n=d?.people?.length){
   const array=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(count)
   return d&&d.end===t&&Number.isSafeInteger(d.start)&&d.start>=t-t%dayTurns&&d.start<=t&&
     Array.isArray(d.photos)&&d.photos.length<=12&&Array.isArray(d.people)&&d.people.length===n&&d.people.every(r=>r&&
-    array(r.time,5)&&array(r.beds,10)&&array(r.partners,n)&&r.time.reduce((a,b)=>a+b,0)===t-d.start&&
+    array(r.time,5)&&array(r.beds,10)&&array(r.partners,n)&&r.time.reduce((a,b)=>a+b,0)===t-(r.joined??d.start)&&
     [r.contacts,r.napped,r.ate,r.reached,r.from,r.climbed,r.away].every(count))
 }
 function place(o,a){
@@ -31,9 +31,10 @@ export function noteDay(w,before,frame,snapshot){
     for(const e of w.events){
       if(e.t!==w.tick)break
       const kind=e.activity||e.type
-      if(!['visit0','visit1','visit2','depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch','hello','post','read','check','keep'].includes(kind))continue
-      const id=e.ids[0]
-      if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame,text:e.text})
+      if(!['share','visit0','visit1','visit2','depart','wage','buy','return','skip','snack','hobby','fish','chicken','groom','sun','watch','hello','post','read','check','keep'].includes(kind))continue
+      for(const id of kind==='share'?e.ids:[e.ids[0]]){
+        if(!w.daybook.scenes.some(s=>s.id===id&&s.kind===kind))w.daybook.scenes.push({id,kind,frame,text:e.text})
+      }
     }
   }
   if(frame&&!w.daybook.nap&&outOfHouse(w.actors[keeper])&&w.events.some(e=>e.t===w.tick&&e.type==='nest'))w.daybook.nap=frame
@@ -49,6 +50,7 @@ export function noteDay(w,before,frame,snapshot){
       row.napped++
       row.beds[place(o,a)]++
     }
+    if(a.cat&&a.lastMeal===w.tick)row.ate++
     if(k===6&&w.items.some(f=>f.type==='food'&&gap(a,f)<=1))row.ate++
     if(k===9)row.reached++
     if(moved&&o?.type==='fence'&&!w.items.some(item=>item.x===x&&item.y===y&&item.type==='fence'))row.climbed++
