@@ -11,6 +11,7 @@ export function studyForm(actors,prior){
     [0,1].map(i=>'<span class="subject" id="subject'+side+i+'"></span>').join('')+
     Object.entries(switches).map(([key,title])=>'<span>'+title+'</span>'+
       [0,1].map(i=>'<label><input type="checkbox" id="'+side+i+key+'" aria-label="条件'+side+'の'+(i?'人':'猫')+'の'+title+'"><span></span></label>').join('')).join('')+
+    (actors[0].feline?'<span>観察学習</span><label><input type="checkbox" id="'+side+'0watch" aria-label="条件'+side+'の猫の観察学習"><span></span></label><span>―</span>':'')+
     '</div></div>'
   return '<div class="studyBody"><div class="studyInputs">'+
     '<label>実験の起点<select id="studySource"><option value="fresh">初期の庭</option><option value="current">現在の庭をコピー</option></select></label>'+
@@ -19,6 +20,7 @@ export function studyForm(actors,prior){
     '<label>期間<select id="studyTurns">'+[60,240,600,1200,3600].map(n=>'<option value="'+n+'">'+nfmt(n)+'手</option>').join('')+'</select></label></div>'+
     '<div class="seedLine"><label for="studySeeds">シード</label><input id="studySeeds" type="text" maxlength="160" autocomplete="off" spellcheck="false"><small>空白か読点で最大12個</small></div>'+
     '<div id="startNote" class="muted"></div><div class="gardens">'+card('A')+card('B')+'</div>'+
+    (actors[0].feline?'<button id="watchOnly">観察学習だけを比べる</button><small>　対象の猫が見て覚えたことを、Aだけで更新・使用します。他の設定はAに揃え、対象の猫の毎ターン学習を有効にします。</small>':'')+
     '<div class="studyFoot"><div><b id="differences"></b><small id="studyPlan"></small></div>'+
     (prior?'<button id="studyLast">前の結果</button>':'')+'<button id="studyStart" class="primary">実験を始める</button></div>'+
     '<div id="studyError" role="alert"></div></div>'
@@ -33,6 +35,7 @@ export function studyChange(actors,c){
       if(c.A[i][k]!==c.B[i][k])changes.push(actors[id].name+'の'+title+'を'+(c.B[i][k]?'オン':'オフ'))
     }
   }
+  if(c.A[0].watch!==c.B[0].watch)changes.push(actors[c.cat].name+'の観察学習を'+(c.B[0].watch?'オン':'オフ'))
   return changes.length?'Bで'+changes.join('、'):'AとBは同じ条件'
 }
 function ratePanel(side,stat){
@@ -51,13 +54,14 @@ export function studyReport(result){
     '<div class="studyHeading">'+studyChange(actors,c)+'</div><div class="gardens rates">'+ratePanel('A',A)+ratePanel('B',B)+'</div>'+
     '<table class="summaryTable"><thead><tr><th>対象のふたり</th><th>条件 A</th><th>条件 B</th></tr></thead><tbody>'+
     line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
+    (rows[0].A.watched!=null?line('猫が見て学んだ件数（相手は全員）',s=>s.watched+'件'):'')+
     line('手を伸ばした回数',s=>s.reaches+'回')+
       line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ '))+
     line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
     line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
     '<details class="how"><summary>集計方法と実験条件</summary><p>猫が自分からこの人に触れられる手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。手を伸ばした回数と中断などの結果は、それぞれが起きた手で数えます。</p>'+
     '<p>平均手数は実験開始後にその接触が起きたシードだけで計算し、括弧に到達数を示します。予測誤差は全手の予測報酬と実際の報酬の差の絶対値を平均した値です。</p>'+
-    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
+    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(!i&&rows[0].A.watched!=null?{...switches,watch:'観察学習'}:switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
     '<p>各シードで、両条件に同じ初期状態と抽選値を使います。対象以外の個体も自分で動きます。差が出た理由はこの集計だけでは決まりません。</p></details>'+
     '<div class="row studyActions"><button id="studyEdit">条件を変える</button><button id="studyCSV">CSVに保存</button></div>'+
     '<h3>ふたりの行動が分かれた手</h3><div class="seedResult caption"><span>シード</span><span>A　猫から</span><span>B　猫から</span><span>庭を比べる</span></div>'+

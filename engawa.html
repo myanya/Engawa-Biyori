@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.6.2 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.6.3 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -660,6 +660,33 @@ dialog.wide{width:min(1000px,94vw)}
  #places.openTown:not([hidden]){grid-template-columns:repeat(4,1fr)}
  .checkGroup label{font-size:12px}
 }
+
+/* 猫たちのひとコマ */
+#catStories,#myStories,.storyCats button[aria-pressed=true]{background:#255c50;color:#fffaf0;border-color:#255c50;min-height:44px}
+#catStories{margin:12px 0 0}
+.storyCats{margin:12px 0}
+.storyCats button{min-height:44px}
+.storyCards,.catTies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+.storyCards button,.catTies>div,.watchBook>div{display:flex;align-items:center;gap:12px;line-height:1.55;text-align:left;font-size:14px}
+.storyCards button,.catTies>div{background:#fff6e6;border:1px solid #efd8b8;border-radius:16px;padding:14px;font-weight:500}
+.storyCards button.witness,.watchBook{background:#edf5ec;border-color:#cedfcf}
+.storyCards button:hover{border-color:#387865;background:#fffefa}
+.storyCards b{display:block;color:#9a5127;font-size:16px}
+.storyCards .witness b,.watchBook strong{color:#225e51}
+.storyCards .who{width:64px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.storyCards .portrait{width:57px;height:52px}
+.storyCards .who svg+svg{margin:-12px 0 0 16px}
+.catTies .portrait,.watchBook .portrait{flex:0 0 46px;width:46px;height:46px}
+.storyCards small,.catTies small,.watchBook small{display:block;font-size:12px;color:#5f675e;line-height:1.6}
+.watchBook{margin:16px 0;padding:15px;border-radius:16px}
+.watchBook h3{display:inline-block;margin:0 10px 10px 0}
+.watchBook>b{font-size:12px;color:#256b55}
+.watchBook>div{border-top:1px solid #d0e0d7;padding:7px 0;flex-wrap:wrap;gap:4px 10px}
+.watchBook strong{margin-left:auto;white-space:nowrap}
+.watchBook>small{margin-top:8px}
+.watchBook .portrait,.catTies .portrait{margin:0 8px 0 0}
+.watchBook>b{margin-left:6px}
+.storyCards .who{margin-right:5px}
 </style>
 </head>
 <body>
@@ -711,7 +738,7 @@ dialog.wide{width:min(1000px,94vw)}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.2</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.3</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="sharedBeds">庭の寝床</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -750,7 +777,7 @@ dialog.wide{width:min(1000px,94vw)}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>町のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.6.2　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.6.3　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -783,7 +810,7 @@ function drawAt(seed,stream,id,turn,slot=0){
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
 const baseInputs=45
-const FEATURE_COUNT=baseInputs+10+4+8+5+8+8+2
+const FEATURE_COUNT=baseInputs+10+4+8+5+8+8+2+9
 function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(baseInputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
@@ -794,7 +821,7 @@ function brain(w,width,id){
   // Append household inputs after drawing the existing weights. Adding a
   // new situation must not reshuffle the policy for an ordinary morning.
   const q=net(next,width,1),world=net(next,width,6)
-  for(const end of [55,59,67,72,80,88,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
+  for(const end of [55,59,67,72,80,88,90,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
   return {q,world,updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
@@ -1064,7 +1091,7 @@ function keepLife(w,e){
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 
-const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち']
+const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち','猫社会と観察学習']
 const jobs=['','','デザイナー','本屋の店員','','写真家']
 const hobbies=['','','お茶','読書','','写真']
 const shiftsFor=id=>id>=5?[]:id===keeper?[375,900,1425]:[225,1200]
@@ -1289,6 +1316,171 @@ function routineValid(r,tick){
 
 
 
+const catTown=w=>(w.home?.tier??w.tier)>=7
+const felineActs=['遊びに誘う','一緒に遊ぶ','あとを追う','毛づくろいする','寝床を譲る','寝床に割り込む']
+const felineKinds=['invite','play','follow','lick','yield','claim','lesson']
+const felineNames=['お誘い','ひと遊び','あとを追う','毛づくろい','寝床を譲る','割り込み','観察学習']
+const catRecord=()=>({offer:null,done:Array(6).fill(-60),ties:{},models:{},recent:[],learned:0})
+const isCatStory=e=>e.type==='daily'&&felineKinds.includes(e.activity)
+const duration=[20,8,4,24,8,6]
+const lessonKey=(k,id)=>k===5?'touch'+id:String(k)
+const sigmoid=z=>1/(1+Math.exp(-z))
+const visiblePair=(w,a,b,visible)=>b.act!==7&&visible(w,a,b)&&visible(w,b,a)
+const tie=(a,id)=>a.feline.ties[id]||(a.feline.ties[id]=Array(7).fill(0))
+
+// Snapshot only perceived candidates. A movement is one legal grid step, never
+// a shortcut across a wall. The same offers are used by the player and AI.
+function felineMenu(w,a,obs,steps,reachable,levelAt){
+ if(!a.feline)return null
+ const cats=obs.seen.filter(b=>b.cat).sort((b,c)=>gap(a,b)-gap(a,c)||b.id-c.id)
+ if(!cats.length)return null
+ const r=a.feline,menu={}
+ const add=(k,b,p=a)=>{
+   if(b&&w.tick-r.done[k-31]>=duration[k-31])menu[k]={id:b.id,p:{x:p.x,y:p.y},distance:gap(a,b)}
+ }
+ const near=cats.find(b=>b.act!==7&&gap(a,b)<=2&&levelAt(w,b)<2)
+ if(levelAt(w,a)<2){
+   if(near&&r.offer?.from!==near.id)add(31,near)
+   if(r.offer&&w.tick-r.offer.t<5)add(32,cats.find(b=>b.id===r.offer.from&&b.act!==7&&gap(a,b)<=2&&levelAt(w,b)<2))
+   if(near&&gap(a,near)===1)add(34,near)
+ }
+ const moves=steps.slice(1).map(([dx,dy])=>({x:a.x+dx,y:a.y+dy}))
+   .filter(p=>reachable(w,a,p)&&!obs.seen.some(b=>gap(b,p)===0))
+ for(const b of cats){
+   if(gap(a,b)<2)continue
+   const p=moves.find(p=>gap(p,b)<gap(a,b))
+   if(p){add(33,b,p);break}
+ }
+ for(const bed of w.items){
+   if(bed.type!=='bed'||gap(a,bed)>1)continue
+   const rival=cats.find(b=>gap(bed,b)<=1&&b.act!==7&&levelAt(w,b)<2)
+   if(!rival)continue
+   if(gap(a,bed)===0){
+     const exit=moves.find(p=>levelAt(w,p)===0&&!w.items.some(o=>gap(p,o)===0))
+     if(exit)add(35,rival,exit)
+   }else if(!menu[36]&&reachable(w,a,bed)&&!obs.seen.some(b=>gap(b,bed)===0&&(!b.cat||b.act===7))){
+     add(36,rival,bed)
+   }
+ }
+ return menu
+}
+// An independent logistic predictor per observed kind, and per person for
+// contact. Its centred estimate is a feature of both NNs, never a command.
+function felineInputs(w,a,k,offer,id){
+ const model=a.feline&&a.mind.watch&&(k===5||offer)?a.feline.models[lessonKey(k,id)]:null
+ return [+(k===31),+(k===32),+(k===33),+(k===34),+(k===35),+(k===36),
+   offer?offer.distance/10:0,offer?w.home.social.members[a.id].bond[id]:0,model?2*sigmoid(model.z)-1:0]
+}
+const felinePrior=(k,a)=>k===31?-.24:k===32?.1-.18*a.f:k===33?-.27:k===34?-.12:
+ k===35?-.04-.25*a.f:k===36?-.22+.26*a.f:0
+
+// In a tie, a single deliberate claim outranks ordinary steps onto an empty
+// bed. Two claims cancel. An occupied bed opens only after a successful exit.
+function settleMoves(before){
+ const landings=new Map(),same=(a,b)=>a.x===b.x&&a.y===b.y
+ for(const b of before){
+   if(b.away)continue
+   const key=b.c.p.y*64+b.c.p.x
+   if(!landings.has(key))landings.set(key,[])
+   landings.get(key).push(b)
+ }
+ const admitted=new Set()
+ for(const list of landings.values()){
+   const claims=list.filter(b=>b.c.k===36)
+   const b=list.length===1?list[0]:claims.length===1?claims[0]:null
+   if(!b||same(b,b.c.p))continue
+   if(b.c.k>=27&&b.c.k<=29&&before.some(v=>!v.away&&same(v,b.c.p)))continue
+   admitted.add(b)
+ }
+ for(const b of admitted){
+   if(b.c.k!==36)continue
+   const occupant=before.find(v=>!v.away&&same(v,b.c.p))
+   if(occupant&&(occupant.c.k!==35||!admitted.has(occupant)))admitted.delete(b)
+ }
+ return admitted
+}
+
+function learnFrom(w,watcher,b,hit,record){
+ const {a,c}=b,eye=watcher.a,r=eye.feline
+ const key=lessonKey(c.k,c.peer),model=r.models[key]||(r.models[key]={z:0,n:0,hits:0})
+ const old=sigmoid(model.z)
+ model.z=clamp(model.z+eye.mind.rate*16*(Number(hit)-old),-4,4)
+ model.n++;model.hits+=Number(hit)
+ const item={t:w.tick,who:a.id,peer:c.peer,k:c.k,hit,before:old,after:sigmoid(model.z)}
+ r.recent.unshift(item)
+ if(r.recent.length>5)r.recent.pop()
+ tie(eye,a.id)[6]++
+ if(++r.learned===1){
+   const other=w.actors[c.peer]
+   const event=record(w,'daily',eye.name+'が、'+a.name+'と'+other.name+'の様子を見て覚えた。',[eye.id])
+   event.activity='lesson';event.lesson=item
+ }
+}
+function felineStep(w,before,pay,record,visible,levelAt,connect){
+ if(!catTown(w))return
+ const t=w.tick,watchers=before.filter(b=>b.a.cat&&b.a.act!==7&&!b.wasSleeping&&b.a.mind.learn&&b.a.mind.online!==false&&b.a.mind.watch)
+ const newOffers=new Map()
+ for(const {a,c} of before){
+   if(!a.feline)continue
+   const r=a.feline
+   if(r.offer&&(t-r.offer.t>=5||c.k===32||a.act===7||gap(a,w.actors[r.offer.from])===Infinity))r.offer=null
+ }
+ for(const b of before){
+   const {a,c}=b,k=c.k
+   if(!a.cat||k!==5&&k<31)continue
+   const id=a.id,peer=c.peer,other=w.actors[peer],r=a.feline
+   let hit
+   if(k===5)hit=w.pairs.some(p=>p.cat===id&&p.man===peer&&p.by.includes(id))
+   else{
+     const i=k-31,d=gap(a,other),moved=gap(b,a)>0
+     r.done[i]=t
+     if(k===31||k===32||k===34){
+       hit=d<=(k===34?1:2)&&levelAt(w,a)<2&&levelAt(w,other)<2&&visiblePair(w,a,other,visible)
+       // Only one open invitation per recipient. Resolve simultaneous
+       // invitations in stable actor order, retaining the first one.
+       if(k===31&&hit){
+         hit=!newOffers.has(peer)
+         if(hit)newOffers.set(peer,{from:id,t})
+       }
+     }else if(k===33)hit=moved&&d<c.feline.distance&&visible(w,a,other)
+     else hit=moved&&gap(a,c.p)===0
+     if(hit){
+       if([31,32,34].includes(k)&&other.x!==a.x)a.face=Math.sign(other.x-a.x)
+       tie(a,peer)[i]++
+       const score=clamp(.55+.18*a.s-.42*a.body.stress-.24*a.f)
+       const active=other.act!==7&&visible(w,other,a)
+       if(k===32){
+         a.f=clamp(a.f+.025);other.f=clamp(other.f+.025)
+         pay[peer]+=.24*(1-other.f)
+       }
+       if(k===34){other.body.stress*=.62;pay[peer]+=.1+.08*other.traits.care}
+       pay[id]+=[.13,.38,.12,.25,.18,.08][i]*score*(k===34?a.traits.care+.5:1)
+       if(k===36&&active){pay[peer]-=.04;pay[id]+=.1*a.f}
+       if(visible(w,a,other))connect(a,peer,k===36?.08:score)
+       if(active&&k!==33)connect(other,id,k===36?-.32:k===35?.72:.52-.4*other.body.stress)
+       const name=other.name
+       const line=['が'+name+'を遊びに誘った。','が'+name+'の誘いに乗って、ひと遊び。',
+         'が'+name+'のあとを追った。','が'+name+'の毛づくろいをした。',
+         'が'+name+'に寝床を譲った。','が'+name+'のそばで寝床に割り込んだ。'][i]
+       const event=record(w,'daily',a.name+line,[id,peer])
+       event.activity=felineKinds[i]
+     }else pay[id]-=.045
+   }
+   // The observer must witness both actors on both sides of the turn.
+   // No target's reward, habits, hunger, preferences or NN are used.
+   for(const watcher of watchers){
+     const eye=watcher.a
+     if(eye===a||eye===other||!watcher.seen.includes(a)||!watcher.seen.includes(other))continue
+     if(visible(w,eye,a)&&visible(w,eye,other))learnFrom(w,watcher,b,hit,record)
+   }
+ }
+ for(const [id,offer] of newOffers)w.actors[id].feline.offer=offer
+}
+
+
+
+
+
 
 const distance=gap
 const socialEnabled=w=>w.home.tier>=4
@@ -1332,7 +1524,7 @@ function socialFeatures(w,a,k,p,call,peer){
  return {x,prior}
 }
 const learnBond=(r,id,value)=>{r.bond[id]=clamp(r.bond[id]+.09*(value-r.bond[id]),-1,1)}
-function socialStep(w,before,record,visible){
+function socialStep(w,before,record,visible,levelAt){
  const pay=w.actors.map(()=>0)
  if(!socialEnabled(w))return pay
  const team=w.home.social,rows=team.members,t=w.tick
@@ -1351,6 +1543,7 @@ function socialStep(w,before,record,visible){
        connect(a,other,clamp(a.body.base+a.body.habit[other]-a.body.stress+.25*a.s-.34,-1,1))
    }
  }
+ felineStep(w,before,pay,record,visible,levelAt,connect)
  const sleeping=w.actors.filter(a=>a.cat&&a.act===7),rests=[]
  for(const one of sleeping)for(const two of sleeping)if(one.id<two.id&&gap(one,two)===1){
    const key=one.id+'-'+two.id
@@ -1516,6 +1709,7 @@ function noteDay(w,before,frame,snapshot){
   }
 }
 
+
 // IDs only grow. Saved pictures keep the cast and appearance of their own turn.
 
 
@@ -1542,6 +1736,7 @@ function blankResident(w,id,cat,x,y,name,label,residence,h,f,s,aff,desire,n,widt
    mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
    nn:brain(w,width,id),memory:{},contacts:0,init:0,last:null,
    crouch:false,hand:null,flinch:false,gesture:null}
+ if(cat&&catTown(w)){a.feline=catRecord();a.mind.watch=true}
  if(cat)a.body.zones={back:0,cheek:0}
  if(!cat&&id>=5)a.hobby='写真'
  return a
@@ -1673,9 +1868,10 @@ function shareFood(w,before,record,reach){
 
 
 
+
 const W=11,H=8
 const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける']
+const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける',...felineActs]
 function actionName(a,k){
   if(k===26&&a.cat)return 'まばたき'
   if(k===14&&a.id===3)return 'おやつを買う'
@@ -1692,10 +1888,10 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-const gardenFormat=Object.freeze({format:'engawa-14',rules:11,rng:'split'})
+const gardenFormat=Object.freeze({format:'engawa-15',rules:12,rng:'split'})
 function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,home:household(),foot:false,coNap:null,firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),foot:false,coNap:null,catAlbum:[],firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
@@ -1783,7 +1979,7 @@ function sense(w,a){
   if(w.foot&&a.act!==7&&dist(a,gate)<=8)heard.push({x:Math.sign(gate.x-a.x),y:Math.sign(gate.y-a.y),gate:true})
   for(const b of w.actors)if(a!==b&&!b.away){
     if(visible(w,a,b))seen.push(b)
-    else if(dist(a,b)<=6&&b.act>=1&&b.act<=4)heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
+    else if(dist(a,b)<=6&&(b.act>=1&&b.act<=4||b.act===33||b.act===35||b.act===36))heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
   }
   for(const o of w.items)if(o.type==='food'&&dist(a,o)<=6)smell.push(o)
   return {seen,heard,smell,odor:scent(w,a)}
@@ -1828,10 +2024,13 @@ function options(w,a,obs,forced=false){
   if(meal)extra.push(30)
   const signal=conversation(w,a,obs)
   if(signal)extra.push(...signal.extra)
+  const catMenu=forced?null:felineMenu(w,a,obs,dirs,reachable,levelAt)
+  if(catMenu)for(const k of Object.keys(catMenu))extra.push(+k)
   extra.push(...passages(w,a))
   for(let k=0;k<actions.length;k++){
     if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
-    const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
+    const feline=catMenu?.[k]
+    const [dx,dy]=dirs[k]||dirs[0],p=feline?.p||{x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
     if((k===19||k===5)&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
@@ -1849,11 +2048,12 @@ function options(w,a,obs,forced=false){
     const local=catFeatures(w,a,p,k,g.food)
     const route=routeFeatures(w,a,k)
     const social=socialFeatures(w,a,k,p,signal,peer)
+    const target=feline?feline.id:k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care,...felineInputs(w,a,k,feline,target)]
     // JSON stores both signed zeroes as 0. Keep in-memory experience
     // vectors identical to their serialized form for exact replays.
     for(let i=0;i<x.length;i++)if(x[i]===0)x[i]=0
@@ -1869,9 +2069,9 @@ function options(w,a,obs,forced=false){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
     }
-    const target=k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
+    if(feline)prior+=felinePrior(k,a)
     const pred=prediction(a,x)
-    opts.push({k,x,p,pred,peer:target,prior,signal})
+    opts.push({k,x,p,pred,peer:target,prior,signal,feline})
   }
   return opts
 }
@@ -2013,7 +2213,7 @@ function beforeTurn(w){
   const {tick,branch,seed,serial,catch:total}=w
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
-  const actors=w.actors.map(a=>({...a,served:{...a.served},memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
+  const actors=w.actors.map(a=>({...a,...(a.feline?{feline:clone(a.feline)}:{}),served:{...a.served},memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
   return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:{...w.daybook,scenes:w.daybook.scenes.slice(),photos:w.daybook.photos.slice(),people:clone(w.daybook.people)},foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
@@ -2033,7 +2233,7 @@ function recordOutcome(w,frame){
 // Rolling checkpoints share sealed past records. Only the lists to which
 // subsequent turns append must be independent.
 function copyGarden(w){
-  const {origins,actors,events,daybook,firsts,moments,trail,naps,misses,homeLog,firstVisits,coNap,...rest}=w
+  const {origins,actors,events,daybook,firsts,moments,trail,naps,misses,homeLog,firstVisits,coNap,catAlbum,...rest}=w
   // Films, past journal entries and completed training samples are immutable.
   // Only the containers and mutable weights need copying at every checkpoint.
   return {...w,...clone(rest),actors:actors.map(a=>{
@@ -2041,7 +2241,7 @@ function copyGarden(w){
     snapshot.nn.buffer=a.nn.buffer.slice()
     return snapshot
   }),events:events.slice(),firsts:{...firsts},moments:moments.slice(),trail:trail.slice(),
-    naps:naps.slice(),misses:misses.slice(),homeLog:homeLog.slice(),firstVisits:firstVisits.slice(),coNap,
+    naps:naps.slice(),misses:misses.slice(),homeLog:homeLog.slice(),firstVisits:firstVisits.slice(),coNap,catAlbum:catAlbum.slice(),
     daybook:{...daybook,scenes:daybook.scenes.slice(),photos:daybook.photos.slice(),people:clone(daybook.people)},
     origins:origins.map(o=>({base:o.base,after:o.after.slice()}))}
 }
@@ -2051,7 +2251,7 @@ function originFor(w,e){
 function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
-  const past={...gardenFormat,firstVisits:w.firstVisits.filter(e=>e.t<=t),coNap:w.coNap&&w.coNap.t<=t?w.coNap:null,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={...gardenFormat,catAlbum:w.catAlbum.filter(e=>e.t<=t),firstVisits:w.firstVisits.filter(e=>e.t<=t),coNap:w.coNap&&w.coNap.t<=t?w.coNap:null,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -2082,14 +2282,14 @@ function step(w,control={},measure=null){
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0||e.k===15)||list[0]
-    return {a,c,list,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+    return {a,c,list,learned:a.feline?.learned,seen:obs.seen,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
   for(const {a,c} of before)if(c.k>=27&&c.k<=29)c.p=doorway(c.k-27,area(a))
+  const admitted=settleMoves(before)
   for(const b of before){
     const {a,c}=b
-    // Occupied entrances stay reserved even if the occupant intends to leave.
-    if(!a.away&&(c.k<27||c.k>29||!before.some(v=>!v.away&&at(v,c.p)))&&plans.filter((v,i)=>!before[i].away&&at(v.p,c.p)).length===1){
+    if(admitted.has(b)){
       if(a.x!==c.p.x)a.face=Math.sign(c.p.x-a.x)
       a.x=c.p.x;a.y=c.p.y
     }
@@ -2121,7 +2321,7 @@ function step(w,control={},measure=null){
   }
   const previous=w.pairs
   w.pairs=pairs
-  const exchange=socialStep(w,before,recordEvent,visible)
+  const exchange=socialStep(w,before,recordEvent,visible,levelAt)
   const discovery=observeBeds(w,recordEvent,visible)
   let samples=[]
   for(const b of before){
@@ -2200,6 +2400,7 @@ function step(w,control={},measure=null){
       keepLife(w,e)
       if(e.activity==='restPair'&&!w.coNap)w.coNap=e
       const id=e.ids[0]
+      if(isCatStory(e)&&!w.catAlbum.some(p=>p.ids[0]===id&&p.activity===e.activity))w.catAlbum.push(e)
       if((e.activity==='visit0'||e.activity==='visit2')&&area(e.spot)!==people[id].residence&&
         !w.firstVisits.some(p=>p.ids[0]===id&&p.activity===e.activity))w.firstVisits.push(e)
       if(e.type==='gesture'&&['miss','avoid'].includes(people[id].gesture.result)&&!w.misses.some(m=>m.man===id)){
@@ -2395,7 +2596,7 @@ function parseSeeds(input){
 }
 
 function studyDefaults(){
-  const enabled=()=>({adapt:true,online:true,dream:true})
+  const enabled=()=>({adapt:true,online:true,dream:true,watch:true})
   return {source:'fresh',seeds:[447,5,221,812,2027],turns:240,cat:0,man:2,
     A:[enabled(),enabled()],B:[{...enabled(),dream:false},enabled()]}
 }
@@ -2404,6 +2605,7 @@ function configurePair(w,config,side){
     const a=w.actors[id],setting=config[side][i]
     a.body.adapt=setting.adapt
     a.mind.online=setting.online
+    if(a.feline)a.mind.watch=setting.watch!==false
     a.mind.dream=setting.dream
     a.mind.learn=setting.online||setting.dream
   }
@@ -2422,6 +2624,7 @@ function emptyStats(){
 }
 function measurePair(stats,config,w,before,previous){
   const {cat,man}=config
+  if(before[cat].learned!=null)stats.watched=(stats.watched||0)+w.actors[cat].feline.learned-before[cat].learned
   const target=p=>p.cat===cat&&p.man===man
   // A chance means the actual pre-decision menu let this cat reach this
   // particular person. A continuing touch cannot start a new encounter.
@@ -2452,7 +2655,7 @@ function summarize(stats){
   const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
   const reached=key=>stats.filter(s=>s[key]!=null).length
   const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
-  return {reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
+  return {watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
     cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
     first:ratio(sum('first'),reached('first')),firstN:reached('first'),
     firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
@@ -2512,18 +2715,20 @@ function studyCSV(result){
   const header=['版','起点','世界番号','開始ターン','シード','条件','ターン数','猫','人',
     '猫_慣れ','猫_毎ターン学習','猫_夢','人_慣れ','人_毎ターン学習','人_夢',
     '接触機会','猫から','人から','同時','猫からの接触率(0〜1)','初接触までの手数',
-    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く']
+    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く','猫_観察学習','猫が観察して学んだ件数']
   const lines=[header]
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.6.2',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.6.3',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals])
+      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
+      f.tier>=7?+(config[side][0].watch!==false):'',s.watched])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
+
 
 
 
@@ -2583,12 +2788,45 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    return editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
+    return catTown(world)&&a.cat&&integer(k,31,36)||editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
   }
   const pairOf=p=>p.cat+'-'+p.man
   const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
   const directions=['猫から','人から','同時に']
 
+  function checkLesson(item,eye,t,people){
+    const {who,peer,k,hit,before,after}=item
+    valid(integer(item.t,1,t)&&typeof hit==='boolean'&&numeric(before,0,1)&&numeric(after,0,1))
+    valid(integer(who)&&integer(peer)&&who!==peer&&eye!==peer&&eye!==who&&people[who]?.cat)
+    valid(k===5?people[peer]?.cat===false:integer(k,31,36)&&people[peer]?.cat===true)
+    valid(hit?after>=before:after<=before)
+  }
+  function checkFeline(a,w){
+    const r=a.feline,t=w.tick
+    if(!catTown(w)||!a.cat){valid(r===undefined&&a.mind.watch===undefined);return}
+    const partner=id=>integer(id)&&id!==a.id&&w.actors[id]?.cat===true
+    valid(record(r)&&typeof a.mind.watch==='boolean'&&record(r.ties)&&record(r.models))
+    valid(list(r.done,6)&&r.done.every(v=>v===-60||integer(v,1,t)))
+    valid(r.offer===null||partner(r.offer.from)&&integer(r.offer.t,Math.max(1,t-4),t))
+    let seen=0,sum=0
+    for(const [id,row] of Object.entries(r.ties)){
+      valid(String(+id)===id&&partner(+id)&&list(row,7)&&row.every(v=>integer(v,0,t)))
+      seen+=row[6]
+    }
+    for(const [key,m] of Object.entries(r.models)){
+      valid(/^3[1-6]$/.test(key)||/^touch[0-9]+$/.test(key)&&w.actors[key.slice(5)]?.cat===false)
+      valid(integer(m.n,1,t*w.actors.length)&&integer(m.hits,0,m.n)&&numeric(m.z,-4,4))
+      sum+=m.n
+    }
+    valid(seen===r.learned&&sum===seen&&list(r.recent,Math.min(seen,5)))
+    let last=t
+    for(const item of r.recent){
+      checkLesson(item,a.id,last,w.actors)
+      const key=item.k===5?'touch'+item.peer:item.k
+      valid(r.models[key]?.n>0&&r.ties[item.who]?.[6]>0)
+      last=item.t
+    }
+  }
   function checkActor(a,tick,n){
     const {nn,mind,body,traits,last}=a
     const width=nn.q.a.length
@@ -2742,6 +2980,16 @@ function validateWorld(world){
     valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
       ['daily','start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,n)&&e.ids.every(actorID))
     valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
+    if(isCatStory(e)){
+      const [id,peer]=e.ids,users=e.frame.actors
+      valid(catTown(world)&&isCat(id))
+      if(e.activity==='lesson'){
+        valid(e.ids.length===1&&e.lesson.t===e.t)
+        checkLesson(e.lesson,id,e.t,users)
+        const obs=e.frame.senses[id]
+        valid(users[id].act!==7&&obs.seen.includes(e.lesson.who)&&obs.seen.includes(e.lesson.peer)&&users[e.lesson.who].act===e.lesson.k)
+      }else valid(e.ids.length===2&&isCat(peer)&&id!==peer&&users[id].act===31+felineKinds.indexOf(e.activity))
+    }
     if(e.spot!==undefined)valid(locationOK(e.spot))
     if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
     if(['touch','body'].includes(e.type)){
@@ -2865,6 +3113,7 @@ function validateWorld(world){
         valid(validateProfile(w,i,profileOf(a))===''&&integer(a.lastMeal,-120,w.tick))
         valid(record(a.served)&&Object.entries(a.served).every(([id,v])=>a.cat&&w.actors[id]?.cat===false&&integer(v,1,w.tick)))
       }else valid(a.residence===initial.actors[i].residence)
+      checkFeline(a,w)
       checkActor(a,w.tick,n)
     })
     valid(integer(w.serial,1)&&list(w.events,1,120))
@@ -2935,6 +3184,18 @@ function validateWorld(world){
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }
+  const catFirsts=new Set()
+  valid(list(w.catAlbum,0,catTown(w)?cats.length*felineKinds.length:0))
+  for(const e of w.catAlbum){
+    checkEvent(e,w,roster,keys)
+    const key=e.ids[0]+'-'+e.activity
+    valid(isCatStory(e)&&!catFirsts.has(key))
+    catFirsts.add(key)
+  }
+  for(const a of cats)if(a.feline)felineKinds.forEach((kind,i)=>{
+    const occurred=Object.values(a.feline.ties).some(row=>row[i]>0)
+    valid(occurred===catFirsts.has(a.id+'-'+kind))
+  })
   if(w.coNap!==null){
     const e=w.coNap
     checkEvent(e,w,roster,keys)
@@ -2955,6 +3216,7 @@ function validateWorld(world){
   if(w.experiment!==undefined)checkExperiment(w,roster,keys)
   return w
 }
+
 
 
 
@@ -2994,6 +3256,12 @@ function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.type==='daily'&&isCatStory(e)){
+    if(e.activity==='lesson')return mine?self(e.text):outcome('private','記述なし','ほかの猫の学びはわからない。')
+    if(mine)return self(e.text)
+    if(me.act!==7&&e.ids.every(i=>i===id||obs.seen.includes(i)))return e.ids.includes(id)?self(e.text):saw(e.text)
+    return outcome('unseen','目撃なし','この出来事は、ここからは見えなかった。')
+  }
   if(e.type==='daily'&&(mine||e.ids.includes(id)))return self(e.text)
   if(mine){
     if(e.type==='depart')return self('そろそろ仕事へ。行ってきます。')
@@ -3135,6 +3403,10 @@ function poseFor(a,pair,level){
     if(a.flinch)return 'startle'
     if(a.act===12)return 'dodge'
     if(pair)return pair.parts.includes('back')?'arch':'nuzzle'
+    if(a.act===31)return 'sit'
+    if(a.act===32||a.act===36)return 'leap'
+    if(a.act===34)return 'nuzzle'
+    if(a.act===35)return 'dodge'
     if(a.act===6)return 'eat'
     if([0,20,21,22].includes(a.act))return 'sit'
     if(level&&a.act>=1&&a.act<=4)return 'leap'
@@ -3432,7 +3704,7 @@ function scene(w,chosen,ui={}){
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
     let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&a.act>=1&&a.act<=4){
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36].includes(a.act))){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -3445,7 +3717,14 @@ function scene(w,chosen,ui={}){
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
     const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*Math.max(a.cat?59:65,13*a.name.length+12):x
     const ly=Math.max(13,(other?Math.min(top,other.y-other.h):top)-50)
-    if(named)labels.push(nameBadge(a,lx,ly,active))
+    if(named){
+      // In a vertical pair the lower badge would hide the other cat's face.
+      const obscured=a.cat&&!other&&cast.some(v=>v!==d&&v.a.cat&&(v.a.act>=31||a.act>=31)&&
+        Math.abs(v.x-lx)<90&&v.y>ly&&v.y-v.h<ly+38)
+      const half=Math.max(45,a.name.length*12.5+10)
+      const bx=lx-half-70>crop[0]+half?lx-half-70:lx+half+70
+      labels.push(nameBadge(a,obscured?bx:lx,ly,active))
+    }
     if(touch){
       // The sleeper may feel contact but cannot locate the other participant.
       const hx=named?lx+side*(a.cat?58:79):x+side*41
@@ -3551,6 +3830,17 @@ function rangePage(w,a){
 }
 function ornaments(a,x,y){
  const k=a.act
+ if(k>=31&&k<=36){
+   const icon=[
+     '<circle r="13" cy="-3" fill="#dc7658"/><path stroke="#ffe8be" d="M-11-10L9 5M-12-4L5 9M-5-15L12-3"/><path d="M-4 10Q-4 19 7 14T18 11"/>',
+     '<path fill="#dc7658" d="M-9 10V-10L12-15V5H8V-8L-5-5V10Z"/><ellipse cx="-11" cy="10" rx="6" ry="5"/><ellipse cx="6" cy="5" rx="6" ry="5"/>',
+     '<path d="M-15 9Q-10-4-5 9Q-10 13-15 9M2-3Q7-16 12-3Q7 1 2-3"/><path d="M-17 0v1M-11-4v1M-4-1v1M0-12v1M7-16v1M14-13v1"/>',
+     '<path fill="#ebb545" d="M-4-15Q-3-3 7 0Q-3 3-4 15Q-6 3-16 0Q-6-3-4-15M12-15V-5M7-10H17M12 8V14M9 11H15"/>',
+     '<rect x="-16" y="5" width="32" height="10" rx="5" fill="#7ab8a4"/><path d="M13-6H-11L-3-14M-11-6L-4 1"/>',
+     '<rect x="-16" y="5" width="32" height="10" rx="5" fill="#dc7658"/><path d="M0-17V0L-8-8M0 0L8-8"/>'
+   ][k-31]
+   return '<g transform="translate('+(x+49)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fff8e6" stroke="#b68c60" stroke-width="3"/><g fill="#376c63" stroke="#376c63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+icon+'</g></g>'
+ }
  if(k===30)return '<g transform="translate('+(x+54)+' '+(y+23)+')" pointer-events="none"><circle r="27" fill="#fff7e5" stroke="#bd9065" stroke-width="3"/><path d="M-17-10L-8-4Q6-16 19 0Q6 16-8 4L-17 10Z" fill="#639998"/><circle cx="9" cy="-1" r="3" fill="#253b39"/></g>'
  if(k<18||k>26)return ''
  const mark=['▤','♢','✦','☀','…','✉','…','✉','♪'][k-18]
@@ -3588,6 +3878,59 @@ function routinePage(w,a){
 
 
 
+const oddsText=p=>Math.round(p*100)+'%'
+const observedAct=k=>k===5?'頬を寄せる':felineActs[k-31]
+function lessonText(item){
+ return observedAct(item.k)+'　'+(item.hit?'成功':'不成立')+'　'+oddsText(item.before)+' → '+oddsText(item.after)
+}
+function felineNow(w,a){
+ if(!a.feline)return ''
+ const {offer,recent}=a.feline
+ if(offer)return w.actors[offer.from].name+'から遊びのお誘い。あと'+(5-w.tick+offer.t)+'手。'
+ const item=recent[0]
+ if(item?.t===w.tick)return w.actors[item.who].name+'を見て学習。'+lessonText(item)
+ const e=w.events.find(e=>e.t===w.tick&&isCatStory(e)&&e.ids[0]===a.id)
+ return e?.text||''
+}
+function lessonList(w,a){
+ const {recent,learned}=a.feline
+ const status=!a.mind.watch?'オフ':!a.mind.learn||a.mind.online===false?'更新停止中':'学習中'
+ return '<section class="watchBook"><h3>見て覚えたこと　'+nfmt(learned)+'件</h3><b>'+status+'</b>'+
+   (recent.map(item=>'<div>'+portrait(w.actors[item.who])+'<span>'+w.actors[item.who].name+' → '+w.actors[item.peer].name+
+   '<small>T '+nfmt(item.t)+'　'+observedAct(item.k)+' ・ '+(item.hit?'成功':'不成立')+'</small></span>'+
+   '<strong>'+oddsText(item.before)+' → '+oddsText(item.after)+'</strong></div>').join('')||
+   '<p>ほかの猫が誰かに働きかけて、どうなったか。両方の姿を前後とも見届けると、ここに残ります。</p>')+
+   '<small>直近５件。矢印は行動が成功する見込みの変化です。初めは50%。頬を寄せるときは人ごとに、猫どうしでは行動ごとに覚えます。見込みは次の判断の材料になります。研究室で切り替えられます。</small></section>'
+}
+function felinePage(w,a){
+ if(!a.feline)return ''
+ const rows=w.actors.filter(b=>b.cat&&b!==a).map(b=>{
+   const counts=a.feline.ties[b.id]||[]
+   const line=counts.map((n,i)=>n?(i===6?'見て学んだ':felineNames[i])+' '+n+'回':'').filter(Boolean)
+   return '<div>'+portrait(b)+'<span><b>'+b.name+'</b><small>'+(line.join('　')||'まだ記録はありません。')+'</small></span></div>'
+ }).join('')
+ return '<div class="row"><h3>'+a.name+'から、ほかの猫へ</h3><button id="myStories">猫たちのひとコマ　›</button></div>'+
+   '<div class="catTies">'+rows+'</div>'+lessonList(w,a)
+}
+function felineAlbum(w,filter){
+ const cats=w.actors.filter(a=>a.cat)
+ const tabs=[{name:'みんな',id:-1},...cats].map(a=>'<button data-story-cat="'+a.id+'" aria-pressed="'+(filter===a.id)+'">'+a.name+'</button>').join('')
+ const cards=w.catAlbum.map((e,i)=>{
+   if(filter>=0&&!e.ids.includes(filter))return ''
+   const d=clock(e.t),name=felineNames[felineKinds.indexOf(e.activity)],actors=e.frame.actors
+   return '<button data-cat-event="'+i+'" class="'+(e.lesson?'witness':'')+'"><span class="who">'+
+     e.ids.map(id=>portrait(actors[id])).join('')+'</span><span><small>'+d.day+'日目 '+d.time+'　T '+nfmt(e.t)+'</small>'+
+     '<b>'+name+'</b>'+e.text+(e.lesson?'<small>'+lessonText(e.lesson)+'</small>':'')+'</span></button>'
+ }).join('')
+ return '<p>猫ごとに、その行動が初めて実った瞬間と、初めて見て学んだ瞬間を残します。カードを選ぶと時間を止めて見返せます。</p>'+
+   '<div class="row storyCats">'+tabs+'</div><div class="storyCards">'+(cards||'<p class="note">まだ最初のひとコマを待っています。</p>')+'</div>'
+}
+
+
+
+
+
+
 
 const stampPost=t=>clock(t).day+'日 '+clock(t).time
 const socialTitles={hello:'あいさつ',post:'投稿',read:'読んだ',check:'確かめた',keep:'内緒'}
@@ -3602,7 +3945,7 @@ function socialPage(w,id){
  const links=scenes.length?'<div class="snapRow socialSnaps">'+scenes.map(s=>
     '<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+socialTitles[s.kind]+' ›</button>').join('')+'</div>':''
  const notice='<p class="muted">数字は本人から見た親しみ（−1 〜 ＋1）。気づいたふれあいや、あいさつの経験から変わります。</p>'
- if(a?.cat)return back+members+notice+
+ if(a?.cat)return back+felinePage(w,a)+members+notice+
     '<div class="bookhead"><b>まばたきであいさつ　'+m.greetings+'回</b><b>隣で眠った回数　'+m.rests+'回</b></div>'+
     (w.coNap?'<button class="napLink" id="pairedNap">初めて並んでお昼寝　'+w.coNap.sleepers.map(i=>w.actors[i].name).join('と')+'　'+stampPost(w.coNap.t)+'　›</button>':'')+
     '<p>近くの猫にゆっくりまばたき。目の合う距離にいて、相手が起きていればあいさつが届きます。</p>'+links+
@@ -3809,6 +4152,7 @@ function studyForm(actors,prior){
     [0,1].map(i=>'<span class="subject" id="subject'+side+i+'"></span>').join('')+
     Object.entries(switches).map(([key,title])=>'<span>'+title+'</span>'+
       [0,1].map(i=>'<label><input type="checkbox" id="'+side+i+key+'" aria-label="条件'+side+'の'+(i?'人':'猫')+'の'+title+'"><span></span></label>').join('')).join('')+
+    (actors[0].feline?'<span>観察学習</span><label><input type="checkbox" id="'+side+'0watch" aria-label="条件'+side+'の猫の観察学習"><span></span></label><span>―</span>':'')+
     '</div></div>'
   return '<div class="studyBody"><div class="studyInputs">'+
     '<label>実験の起点<select id="studySource"><option value="fresh">初期の庭</option><option value="current">現在の庭をコピー</option></select></label>'+
@@ -3817,6 +4161,7 @@ function studyForm(actors,prior){
     '<label>期間<select id="studyTurns">'+[60,240,600,1200,3600].map(n=>'<option value="'+n+'">'+nfmt(n)+'手</option>').join('')+'</select></label></div>'+
     '<div class="seedLine"><label for="studySeeds">シード</label><input id="studySeeds" type="text" maxlength="160" autocomplete="off" spellcheck="false"><small>空白か読点で最大12個</small></div>'+
     '<div id="startNote" class="muted"></div><div class="gardens">'+card('A')+card('B')+'</div>'+
+    (actors[0].feline?'<button id="watchOnly">観察学習だけを比べる</button><small>　対象の猫が見て覚えたことを、Aだけで更新・使用します。他の設定はAに揃え、対象の猫の毎ターン学習を有効にします。</small>':'')+
     '<div class="studyFoot"><div><b id="differences"></b><small id="studyPlan"></small></div>'+
     (prior?'<button id="studyLast">前の結果</button>':'')+'<button id="studyStart" class="primary">実験を始める</button></div>'+
     '<div id="studyError" role="alert"></div></div>'
@@ -3831,6 +4176,7 @@ function studyChange(actors,c){
       if(c.A[i][k]!==c.B[i][k])changes.push(actors[id].name+'の'+title+'を'+(c.B[i][k]?'オン':'オフ'))
     }
   }
+  if(c.A[0].watch!==c.B[0].watch)changes.push(actors[c.cat].name+'の観察学習を'+(c.B[0].watch?'オン':'オフ'))
   return changes.length?'Bで'+changes.join('、'):'AとBは同じ条件'
 }
 function ratePanel(side,stat){
@@ -3849,13 +4195,14 @@ function studyReport(result){
     '<div class="studyHeading">'+studyChange(actors,c)+'</div><div class="gardens rates">'+ratePanel('A',A)+ratePanel('B',B)+'</div>'+
     '<table class="summaryTable"><thead><tr><th>対象のふたり</th><th>条件 A</th><th>条件 B</th></tr></thead><tbody>'+
     line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
+    (rows[0].A.watched!=null?line('猫が見て学んだ件数（相手は全員）',s=>s.watched+'件'):'')+
     line('手を伸ばした回数',s=>s.reaches+'回')+
       line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ '))+
     line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
     line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
     '<details class="how"><summary>集計方法と実験条件</summary><p>猫が自分からこの人に触れられる手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。手を伸ばした回数と中断などの結果は、それぞれが起きた手で数えます。</p>'+
     '<p>平均手数は実験開始後にその接触が起きたシードだけで計算し、括弧に到達数を示します。予測誤差は全手の予測報酬と実際の報酬の差の絶対値を平均した値です。</p>'+
-    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
+    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(!i&&rows[0].A.watched!=null?{...switches,watch:'観察学習'}:switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
     '<p>各シードで、両条件に同じ初期状態と抽選値を使います。対象以外の個体も自分で動きます。差が出た理由はこの集計だけでは決まりません。</p></details>'+
     '<div class="row studyActions"><button id="studyEdit">条件を変える</button><button id="studyCSV">CSVに保存</button></div>'+
     '<h3>ふたりの行動が分かれた手</h3><div class="seedResult caption"><span>シード</span><span>A　猫から</span><span>B　猫から</span><span>庭を比べる</span></div>'+
@@ -4061,6 +4408,8 @@ function residentForm(w,id,cat,show,back,apply){
 
 
 
+
+
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={zoom:false,manual:false,grid:false,ears:false,view:false,tool:''}
@@ -4190,12 +4539,12 @@ function draw(){
   const d=a.nn.lastDream
   const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts)
   const tactile=part.length?'　'+[...new Set(part.map(z=>z==='back'?'背中':'頬'))].join('・'):''
-  const desc=m&&a.away?(a.away==='shop'?'買うかどうか、ここで選べます。':a.away==='work'?'仕事が終わると猫用品店に寄ります。':'門の向こうが、いつもの庭です。'):
+  const desc=felineNow(w,a)||(m&&a.away?(a.away==='shop'?'買うかどうか、ここで選べます。':a.away==='work'?'仕事が終わると猫用品店に寄ります。':'門の向こうが、いつもの庭です。'):
     !a.cat&&(a.away||duty(w,a)>=0)?(w.home.tier?balanceLine(w,a):pocket(w)):a.flinch?'びくっ。少し緊張が高まりました。':
     a.hand!=null?w.actors[a.hand].name+'に手を伸ばしています。':
     a.act===7&&d?'夢の中で、第'+d.source+'ターンの「'+actionName(a,d.k)+'」を思い返しています。':
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。'+tactile:
-    a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。'
+    a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。')
   $('chosenName').textContent=a.name
   $('chosenTrait').textContent=a.label
   $('life').setAttribute?.('aria-label',a.name+'の暮らし')
@@ -4210,8 +4559,9 @@ function draw(){
   lastEvents=key
   for(const id of ['log','alllog'])$(id).disabled=m
   const due=!a.away&&duty(w,a)>=0
-  const optional=m?choices(w,a,true).filter(e=>e.k>=18).map(e=>e.k):[]
-  const mode=m?[chosen,a.hand,a.crouch,a.away,due,...optional].join('-'):'auto'
+  const optionsNow=m?choices(w,a,true).filter(e=>e.k>=18):[]
+  const optional=optionsNow.map(e=>e.k)
+  const mode=m?[chosen,a.hand,a.crouch,a.away,due,...optional,...optionsNow.filter(e=>e.feline).map(e=>e.peer)].join('-'):'auto'
   if(controlsFor===mode){
     if(m)syncActions(w,a)
     return
@@ -4220,7 +4570,8 @@ function draw(){
   $('controls').classList.toggle('manual',m)
   const moves=a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
   const button=k=>{
-    const label=k===10&&a.hand==null?'立ち上がる':actionName(a,k)
+    const target=optionsNow.find(e=>e.k===k&&e.feline)
+    const label=target?w.actors[target.peer].name+'・'+actionName(a,k):k===10&&a.hand==null?'立ち上がる':actionName(a,k)
     return '<button data-act="'+k+'" aria-label="'+label+'">'+(['待つ','↑','→','↓','←'][k]||label)+'</button>'
   }
   const manual='<button class="primary" id="manual">'+(m?'AIに戻す':'自分で操作')+'</button>'
@@ -4249,6 +4600,7 @@ function syncActions(w,a){
   const meal=menu.find(e=>e.k===30)
   const signal=menu.find(e=>e.k===23)?.signal.sight
   $('manualHint').textContent=a.away?(w.home.tier?balanceLine(w,a):pocket(w)):tip&&area(tip)!==area(a)?'目撃情報は'+districts[area(tip)]+'のものです。':tip?'掲示板の目撃場所に「？」を表示中。':signal?w.actors[signal.cat].name+'の目撃情報を投稿するか、内緒にできます。':high?'塀の上です。人の手は届きません。':
+    a.feline?.offer?felineNow(w,a):
     dodge?w.actors[dodge.peer].name+'の手が近づいています。':
     a.hand!=null?name+'に手を伸ばしています。待つこともできます。':
     meal?w.actors[meal.peer].name+'にごはんを分けられます。':
@@ -4327,6 +4679,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||b.disabled)return
   const ds=b.dataset
+  if(ds.storyCat!=null&&!ui.manual)openStories(+ds.storyCat)
+  if(ds.catEvent!=null&&!ui.manual){
+    const card=hist.w.catAlbum[+ds.catEvent]
+    if(!card)return
+    reader=card.lesson?card.ids[0]:-1
+    replay(card,openStories)
+  }
   if(ds.area!=null)lookAt(+ds.area)
   if(ds.guest!=null&&!ui.manual&&permission(hist.w,+ds.house,+ds.guest)){
     hist.mark();openAccess()
@@ -4384,8 +4743,8 @@ document.addEventListener('keydown',e=>{
 function inspect(){
   const a=active(),w=hist.w,l=a.last
   let text='<p>いま選べる行動の予測です。手動でも次の行動をAIに任せた場合の値を表示します。</p><table><tr><th>行動</th><th>選択率</th><th>予測報酬</th><th>接触予測</th></tr>'
-  for(const e of choices(w,a,ui.manual).sort((x,y)=>y.prob-x.prob))text+='<tr><td>'+actionName(a,e.k)+'</td><td>'+(e.prob*100).toFixed(1)+'%</td><td>'+signed(e.pred.model[0])+'</td><td>'+Math.round(100*Math.max(0,Math.min(1,e.pred.model[5])))+'%</td></tr>'
-  text+='</table><h3>直前の行動と身体</h3>'
+  for(const e of choices(w,a,ui.manual).sort((x,y)=>y.prob-x.prob))text+='<tr><td>'+(e.feline?w.actors[e.peer].name+'・':'')+actionName(a,e.k)+'</td><td>'+(e.prob*100).toFixed(1)+'%</td><td>'+signed(e.pred.model[0])+'</td><td>'+Math.round(100*Math.max(0,Math.min(1,e.pred.model[5])))+'%</td></tr>'
+  text+='</table>'+(a.feline?lessonList(w,a):'')+'<h3>直前の行動と身体</h3>'
   if(l)text+='<div class="note">'+(l.manual?'手動':'AI')+' · '+labelOf(a)+'　合計 '+signed(l.reward)+'<br>接触 '+signed(l.joy)+'　自己像の葛藤 '+signed(-l.conflict)+'<br>食事 '+signed(l.food)+'　休息 '+signed(l.rest)+'<br>移動と欲求 '+signed(l.tendency)+'　負担 '+signed(-l.cost)+(w.home.tier||a.id===keeper?'　暮らし '+signed(l.life):'')+'</div>'
   if(l){
     text+='<h3>自分の身体をどう予測したか</h3><table><tr><th>変化量</th><th>１手前の予測</th><th>実際</th></tr>'
@@ -4419,7 +4778,7 @@ function lab(){
   let text='<p class="muted">この個体だけを変更します。行動を変える前に日記から分岐すると、元の世界と見比べられます。</p>'
   text+='<h3>性格と身体</h3><div class="opts">'+slider('traits','desire','接触への欲求',0,2,.01)+slider('traits','conflict','自己像との葛藤',0,1,.01)+slider('traits','care','接触の感じやすさ',0,2,.01)+slider('body','stress','緊張',0,1,.01)+'</div>'
   text+='<h3>知能と学習</h3><div class="opts">'+slider('mind','rate','学習率',.001,.06,.001)+slider('mind','gamma','将来の重み',0,.98,.01)+slider('mind','plan','世界モデルの重み',0,1.5,.01)+slider('mind','temp','探索の温度',.04,.8,.01)+slider('mind','memory','経験の件数',4,64,1)+slider('mind','vision','視野の半径',2,9,1)+'</div>'
-  text+='<div class="row">'+[['mind','learn','学習全体'],['mind','online','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ']].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]!==false?'checked':'')+'>'+n+'</label>').join('')+'</div>'
+  text+='<div class="row">'+[['mind','learn','学習全体'],['mind','online','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ'],...(a.feline?[['mind','watch','猫の観察学習']]:[])].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]!==false?'checked':'')+'>'+n+'</label>').join('')+'</div>'
   text+='<h3>ネットワーク構造</h3><label>隠れ層の幅　<select id="width">'+[8,12,24,40].map(n=>'<option '+(n===a.nn.q.a.length?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p class="muted">幅を変えると、この個体の２つのNNと学習用の経験を初期化します。身体と場所の記憶は残ります。</p><div class="row"><button id="apply" class="primary">変更を適用</button></div>'
   show(a.name+'の研究室',text)
   $('content').querySelectorAll('input[type=range]').forEach(el=>el.oninput=()=>el.previousElementSibling.textContent=el.value)
@@ -4599,6 +4958,13 @@ function watchClip(p,back=diary){
   btn('back',()=>{back();$('panel').scrollTop=scroll})
   paint()
 }
+let storyCat=-1,storyOrigin=-1
+function openStories(filter=storyCat){
+  reader=-1
+  storyCat=filter
+  show('猫たちのひとコマ','<button id="storyBack">‹ '+(storyOrigin<0?'観察日記':'交流')+'に戻る</button>'+felineAlbum(hist.w,filter))
+  btn('storyBack',()=>storyOrigin<0?diary():openSocial(storyOrigin))
+}
 function diary(){
   const w=hist.w
   const visits=w.firstVisits.map((e,i)=>{
@@ -4622,13 +4988,15 @@ function diary(){
   const gardenTools=w.experiment||hist.archive?'<div class="gardenTools"><b>世界'+(w.branch+1)+'</b>'+
     (w.experiment?'<button id="trialLink">庭を比べる</button>':'')+
     (hist.archive?'<button id="swap">別の世界へ　›</button>':'')+'</div>':''
-  show(diaryName(),readers()+gardenTools+album(w)+lifeLink+misses(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button></div>'+
+  show(diaryName(),readers()+gardenTools+
+    (catTown(w)?'<button id="catStories">猫たちのひとコマ　'+w.catAlbum.length+'件　›</button>':'')+album(w)+lifeLink+misses(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button></div>'+
     (hist.earliest===w.tick?'<p>通常の日記からの分岐は、第'+nfmt(w.tick)+'ターンが起点です。</p>':
     '<p>通常の日記から「この時点から分岐」を使えるのは、第'+nfmt(hist.earliest)+'〜'+nfmt(w.tick)+'ターンです。</p>')+
     (w.events.filter(e=>diaryFilter<0||e.ids.includes(diaryFilter)).map(e=>entry(e,hist.earliest,sceneForEvent(w,e))).join('')||'<p class="note">まだ記録がありません。</p>'))
   btn('lifeLink',homeDiary)
   btn('allMoments',momentsList)
   changeReader=diary
+  if(catTown(w))btn('catStories',()=>{storyOrigin=-1;openStories(-1)})
   $('filter').onchange=()=>{diaryFilter=+$('filter').value;diary()}
   btn('split',()=>fork(w.tick))
   if(w.experiment)btn('trialLink',()=>compareGardens())
@@ -4653,14 +5021,15 @@ function replay(e,back=diary){
   if(!e)return
   const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
   if(past&&saved)return watchClip(saved)
-  let t=e.t,f,zoom=reader<0&&['touch','gesture','body','height','sleep','food','nest','spotted','depart','buy','wage'].includes(e.type)
+  let t=e.t,f,zoom=reader<0&&(isCatStory(e)&&!e.lesson||['touch','gesture','body','height','sleep','food','nest','spotted','depart','buy','wage'].includes(e.type))
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
-    '<div class="row"><button id="back">'+(back===diary?'日記一覧':'暮らしへ')+'</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
+    '<div class="row"><button id="back">'+(back===diary?'日記一覧':back===openStories?'ひとコマへ':'暮らしへ')+'</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
     experimentButton(e)+(past?'':'<button id="branch">この時点から分岐</button>')+'</div></div>')
   function paint(){
     syncExperiment(e,t===e.t)
     paintScene(e,f,'観察日記　／　場面を見返す',e.text,e.type==='edit'?null:e.ids[1],zoom)
+    if(t===e.t&&e.lesson&&(reader<0||reader===e.ids[0]))$('story').textContent+='　'+lessonText(e.lesson)
     if(reader<0)$('clues').textContent=f.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
@@ -4834,6 +5203,7 @@ function openSocial(id){
   const w=hist.w
   show(id<0?'町全体の掲示板':w.actors[id].name+'の交流',personTabs(w,id)+socialPage(w,id))
   btn('backDay',()=>openDay(displayTurn))
+  if(w.actors[id]?.feline)btn('myStories',()=>{storyOrigin=id;openStories(id)})
   if(w.actors[id]?.cat&&w.coNap)btn('pairedNap',()=>{
     const e=w.coNap,at=clock(e.t)
     show('初めて並んでお昼寝','<div class="row"><button id="backPair">‹ 交流に戻る</button><b>'+at.day+'日目　'+at.time+'　·　T '+nfmt(e.t)+'</b></div><div class="pairedView">'+still(e.frame,e.sleepers[0],e.sleepers[1],true)+'</div><small>庭全体の記録　／　停止中</small>')
@@ -4894,7 +5264,7 @@ function skipTo(shop,finish=()=>openHome(),buyer=keeper,fullDay=false){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方',(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方',(catTown(hist.w)?'<h3>猫たちのひとコマ</h3><p>観察日記で猫たちの初めての場面を開けます。遊びのお誘いに応じられるのは次の５手。相手のすぐそばで毛づくろいをしたり、寝床を譲ったりもできます。ほかの猫を見て学んだことは、猫を選んで「暮らし」→「交流」へ。</p>':'')+(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -4909,13 +5279,13 @@ function saveBlob(name,b){
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 btn('file',()=>{
-  const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length+hist.w.firstVisits.length+(hist.w.coNap?1:0)
+  const n=savedScenes(hist.w).length+hist.w.misses.length+hist.w.naps.length+hist.w.firstVisits.length+hist.w.catAlbum.length+(hist.w.coNap?1:0)
   const w=hist.w
   const seedLabel='初期シード '+w.seed
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.2の庭で保存したJSONを開けます。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.3の庭で保存したJSONを開けます。</small></div>'+
     '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')
@@ -4963,11 +5333,21 @@ function studySetup(){
     $(name).onchange=()=>{draft[key]=key==='source'?$(name).value:+$(name).value;refresh()}
   }
   $('studySeeds').value=draft.seeds.join(', ')
-  for(const side of ['A','B'])for(let i=0;i<2;i++)for(const k of Object.keys(switches)){
-    const field=$(side+i+k)
-    field.checked=draft[side][i][k]
-    field.onchange=()=>{draft[side][i][k]=field.checked;refresh()}
+  if(catTown(w))btn('watchOnly',()=>{
+    draft.A[0].online=true
+    draft.A[0].watch=true
+    draft.B=draft.A.map(v=>({...v}))
+    draft.B[0].watch=false
+    syncFields();refresh()
+  })
+  function syncFields(){
+    for(const side of ['A','B'])for(let i=0;i<2;i++)for(const k of Object.keys(!i&&catTown(w)?{...switches,watch:true}:switches)){
+      const field=$(side+i+k)
+      field.checked=draft[side][i][k]
+      field.onchange=()=>{draft[side][i][k]=field.checked;refresh()}
+    }
   }
+  syncFields()
   function refresh(){
     const labels=studySubjects(w.actors,draft)
     for(const side of ['A','B'])labels.forEach((html,i)=>$('subject'+side+i).innerHTML=html)

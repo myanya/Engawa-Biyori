@@ -1,3 +1,4 @@
+import {felineActs,felineInputs,felineMenu,felinePrior,settleMoves,isCatStory} from './feline.js'
 import {blankResident,editable,initialCommunity,mealTarget,shareFood,setProfile} from './residents.js'
 import {multi,span,area,localX,gap,sameArea,doorway,isDoor,prepareDistrict,passages,routeFeatures,arrive,allowed} from './district.js'
 import {network,conversation,socialFeatures,socialStep,reportsFor} from './social.js'
@@ -9,7 +10,7 @@ import {household,keeper,gate,workWindow,lifeInputs,lifeMenu,lifeStep,footDue,ob
 import {brain,drawAt,prediction,clamp,update} from './brain.js'
 export const W=11,H=8
 export const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける']
+export const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける',...felineActs]
 export function actionName(a,k){
   if(k===26&&a.cat)return 'まばたき'
   if(k===14&&a.id===3)return 'おやつを買う'
@@ -26,10 +27,10 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 export const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-export const gardenFormat=Object.freeze({format:'engawa-14',rules:11,rng:'split'})
+export const gardenFormat=Object.freeze({format:'engawa-15',rules:12,rng:'split'})
 export function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
-  const w={...gardenFormat,home:household(),foot:false,coNap:null,firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
+  const w={...gardenFormat,home:household(),foot:false,coNap:null,catAlbum:[],firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
     ['bed',1,0],['food',8,1],['box',8,5],['rock',3,3],['rock',7,3],['food',2,6],['bed',5,0],
     ['step',9,4],['fence',9,3],['fence',10,3],['step',2,4],['fence',1,4]
   ].map(([type,x,y])=>({type,x,y})),actors:[],events:[],pairs:[],counts:{},catch:0,serial:0}
@@ -117,7 +118,7 @@ export function sense(w,a){
   if(w.foot&&a.act!==7&&dist(a,gate)<=8)heard.push({x:Math.sign(gate.x-a.x),y:Math.sign(gate.y-a.y),gate:true})
   for(const b of w.actors)if(a!==b&&!b.away){
     if(visible(w,a,b))seen.push(b)
-    else if(dist(a,b)<=6&&b.act>=1&&b.act<=4)heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
+    else if(dist(a,b)<=6&&(b.act>=1&&b.act<=4||b.act===33||b.act===35||b.act===36))heard.push({x:Math.sign(b.x-a.x),y:Math.sign(b.y-a.y)})
   }
   for(const o of w.items)if(o.type==='food'&&dist(a,o)<=6)smell.push(o)
   return {seen,heard,smell,odor:scent(w,a)}
@@ -162,10 +163,13 @@ function options(w,a,obs,forced=false){
   if(meal)extra.push(30)
   const signal=conversation(w,a,obs)
   if(signal)extra.push(...signal.extra)
+  const catMenu=forced?null:felineMenu(w,a,obs,dirs,reachable,levelAt)
+  if(catMenu)for(const k of Object.keys(catMenu))extra.push(+k)
   extra.push(...passages(w,a))
   for(let k=0;k<actions.length;k++){
     if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
-    const [dx,dy]=dirs[k]||dirs[0],p={x:a.x+dx,y:a.y+dy},move=k>0&&k<5
+    const feline=catMenu?.[k]
+    const [dx,dy]=dirs[k]||dirs[0],p=feline?.p||{x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
     if((k===19||k===5)&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
@@ -183,11 +187,12 @@ function options(w,a,obs,forced=false){
     const local=catFeatures(w,a,p,k,g.food)
     const route=routeFeatures(w,a,k)
     const social=socialFeatures(w,a,k,p,signal,peer)
+    const target=feline?feline.id:k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care,...felineInputs(w,a,k,feline,target)]
     // JSON stores both signed zeroes as 0. Keep in-memory experience
     // vectors identical to their serialized form for exact replays.
     for(let i=0;i<x.length;i++)if(x[i]===0)x[i]=0
@@ -203,9 +208,9 @@ function options(w,a,obs,forced=false){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
     }
-    const target=k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
+    if(feline)prior+=felinePrior(k,a)
     const pred=prediction(a,x)
-    opts.push({k,x,p,pred,peer:target,prior,signal})
+    opts.push({k,x,p,pred,peer:target,prior,signal,feline})
   }
   return opts
 }
@@ -347,7 +352,7 @@ function beforeTurn(w){
   const {tick,branch,seed,serial,catch:total}=w
   // During resolution only these parts mutate in place. The networks are
   // copied once, only if a milestone occurs, before training starts.
-  const actors=w.actors.map(a=>({...a,served:{...a.served},memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
+  const actors=w.actors.map(a=>({...a,...(a.feline?{feline:clone(a.feline)}:{}),served:{...a.served},memory:{...a.memory},body:{...a.body,habit:a.body.habit.slice()}}))
   return {tick,branch,seed,serial,catch:total,home:clone(w.home),daybook:{...w.daybook,scenes:w.daybook.scenes.slice(),photos:w.daybook.photos.slice(),people:clone(w.daybook.people)},foot:w.foot,traces:w.traces,actors,counts:{...w.counts},items:w.items.slice(),
     pairs:w.pairs,events:w.events.slice(),trail:w.trail.slice()}
 }
@@ -367,7 +372,7 @@ function recordOutcome(w,frame){
 // Rolling checkpoints share sealed past records. Only the lists to which
 // subsequent turns append must be independent.
 function copyGarden(w){
-  const {origins,actors,events,daybook,firsts,moments,trail,naps,misses,homeLog,firstVisits,coNap,...rest}=w
+  const {origins,actors,events,daybook,firsts,moments,trail,naps,misses,homeLog,firstVisits,coNap,catAlbum,...rest}=w
   // Films, past journal entries and completed training samples are immutable.
   // Only the containers and mutable weights need copying at every checkpoint.
   return {...w,...clone(rest),actors:actors.map(a=>{
@@ -375,7 +380,7 @@ function copyGarden(w){
     snapshot.nn.buffer=a.nn.buffer.slice()
     return snapshot
   }),events:events.slice(),firsts:{...firsts},moments:moments.slice(),trail:trail.slice(),
-    naps:naps.slice(),misses:misses.slice(),homeLog:homeLog.slice(),firstVisits:firstVisits.slice(),coNap,
+    naps:naps.slice(),misses:misses.slice(),homeLog:homeLog.slice(),firstVisits:firstVisits.slice(),coNap,catAlbum:catAlbum.slice(),
     daybook:{...daybook,scenes:daybook.scenes.slice(),photos:daybook.photos.slice(),people:clone(daybook.people)},
     origins:origins.map(o=>({base:o.base,after:o.after.slice()}))}
 }
@@ -385,7 +390,7 @@ export function originFor(w,e){
 export function restoreOrigin(w,o){
   const t=o.base.tick
   const firsts=Object.fromEntries(Object.entries(w.firsts).filter(([,p])=>p.t<=t))
-  const past={...gardenFormat,firstVisits:w.firstVisits.filter(e=>e.t<=t),coNap:w.coNap&&w.coNap.t<=t?w.coNap:null,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
+  const past={...gardenFormat,catAlbum:w.catAlbum.filter(e=>e.t<=t),firstVisits:w.firstVisits.filter(e=>e.t<=t),coNap:w.coNap&&w.coNap.t<=t?w.coNap:null,homeLog:w.homeLog.filter(e=>e.t<=t),misses:w.misses.filter(p=>p.t<=t),...o.base,firsts,moments:w.moments.filter(p=>p.t<=t),naps:w.naps.filter(e=>e.t<=t)}
   // An older milestone can have later observations in the original world.
   // The new world must never start with those observations in its album.
   const origins=w.origins.filter(v=>v.base.tick<t).map(v=>({base:v.base,after:v.after.slice(0,t-v.base.tick)}))
@@ -416,14 +421,14 @@ export function step(w,control={},measure=null){
     const manual=Object.prototype.hasOwnProperty.call(control,a.id),list=choices(w,a,manual)
     let c=sampleChoice(w,list,a.id)
     if(manual)c=list.find(e=>e.k===control[a.id])||list.find(e=>e.k===0||e.k===15)||list[0]
-    return {a,c,list,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
+    return {a,c,list,learned:a.feline?.learned,seen:obs.seen,wasSleeping:a.act===7,away:a.away,h:a.h,f:a.f,s:a.s,x:a.x,y:a.y,sleep:a.asleep>0,manual,goal:targets(w,a,obs)}
   })
   const plans=before.map(b=>b.c)
   for(const {a,c} of before)if(c.k>=27&&c.k<=29)c.p=doorway(c.k-27,area(a))
+  const admitted=settleMoves(before)
   for(const b of before){
     const {a,c}=b
-    // Occupied entrances stay reserved even if the occupant intends to leave.
-    if(!a.away&&(c.k<27||c.k>29||!before.some(v=>!v.away&&at(v,c.p)))&&plans.filter((v,i)=>!before[i].away&&at(v.p,c.p)).length===1){
+    if(admitted.has(b)){
       if(a.x!==c.p.x)a.face=Math.sign(c.p.x-a.x)
       a.x=c.p.x;a.y=c.p.y
     }
@@ -455,7 +460,7 @@ export function step(w,control={},measure=null){
   }
   const previous=w.pairs
   w.pairs=pairs
-  const exchange=socialStep(w,before,recordEvent,visible)
+  const exchange=socialStep(w,before,recordEvent,visible,levelAt)
   const discovery=observeBeds(w,recordEvent,visible)
   let samples=[]
   for(const b of before){
@@ -534,6 +539,7 @@ export function step(w,control={},measure=null){
       keepLife(w,e)
       if(e.activity==='restPair'&&!w.coNap)w.coNap=e
       const id=e.ids[0]
+      if(isCatStory(e)&&!w.catAlbum.some(p=>p.ids[0]===id&&p.activity===e.activity))w.catAlbum.push(e)
       if((e.activity==='visit0'||e.activity==='visit2')&&area(e.spot)!==people[id].residence&&
         !w.firstVisits.some(p=>p.ids[0]===id&&p.activity===e.activity))w.firstVisits.push(e)
       if(e.type==='gesture'&&['miss','avoid'].includes(people[id].gesture.result)&&!w.misses.some(m=>m.man===id)){

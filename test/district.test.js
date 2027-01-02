@@ -16,7 +16,7 @@ const menu=(w,id)=>choices(w,w.actors[id],true).map(c=>c.k)
 const read=w=>loadWorld(JSON.stringify(w))
 test('three districts have independent grids, actors, furniture and learning inputs',()=>{
  const w=create()
- assert.equal(w.home.tier,6)
+ assert.equal(w.home.tier,7)
  assert.equal(span(w),33)
  assert.equal(w.actors.filter(a=>a.cat).length,3)
  assert.equal(w.actors.filter(a=>!a.cat).length,3)

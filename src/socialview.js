@@ -1,3 +1,4 @@
+import {felinePage} from './felineview.js'
 import {localX,multi,area} from './district.js'
 import {places,region} from './routines.js'
 import {clock} from './sim.js'
@@ -16,7 +17,7 @@ export function socialPage(w,id){
  const links=scenes.length?'<div class="snapRow socialSnaps">'+scenes.map(s=>
     '<button data-snapshot="'+s.frame.tick+'"><small>'+clock(s.frame.tick).time+'</small>'+socialTitles[s.kind]+' ›</button>').join('')+'</div>':''
  const notice='<p class="muted">数字は本人から見た親しみ（−1 〜 ＋1）。気づいたふれあいや、あいさつの経験から変わります。</p>'
- if(a?.cat)return back+members+notice+
+ if(a?.cat)return back+felinePage(w,a)+members+notice+
     '<div class="bookhead"><b>まばたきであいさつ　'+m.greetings+'回</b><b>隣で眠った回数　'+m.rests+'回</b></div>'+
     (w.coNap?'<button class="napLink" id="pairedNap">初めて並んでお昼寝　'+w.coNap.sleepers.map(i=>w.actors[i].name).join('と')+'　'+stampPost(w.coNap.t)+'　›</button>':'')+
     '<p>近くの猫にゆっくりまばたき。目の合う距離にいて、相手が起きていればあいさつが届きます。</p>'+links+

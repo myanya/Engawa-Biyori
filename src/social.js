@@ -1,3 +1,4 @@
+import {felineStep} from './feline.js'
 import {gap,sameArea,span,multi} from './district.js'
 import {clamp} from './brain.js'
 import {places,region} from './routines.js'
@@ -44,7 +45,7 @@ export function socialFeatures(w,a,k,p,call,peer){
  return {x,prior}
 }
 const learnBond=(r,id,value)=>{r.bond[id]=clamp(r.bond[id]+.09*(value-r.bond[id]),-1,1)}
-export function socialStep(w,before,record,visible){
+export function socialStep(w,before,record,visible,levelAt){
  const pay=w.actors.map(()=>0)
  if(!socialEnabled(w))return pay
  const team=w.home.social,rows=team.members,t=w.tick
@@ -63,6 +64,7 @@ export function socialStep(w,before,record,visible){
        connect(a,other,clamp(a.body.base+a.body.habit[other]-a.body.stress+.25*a.s-.34,-1,1))
    }
  }
+ felineStep(w,before,pay,record,visible,levelAt,connect)
  const sleeping=w.actors.filter(a=>a.cat&&a.act===7),rests=[]
  for(const one of sleeping)for(const two of sleeping)if(one.id<two.id&&gap(one,two)===1){
    const key=one.id+'-'+two.id

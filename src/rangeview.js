@@ -29,6 +29,17 @@ export function rangePage(w,a){
 }
 export function ornaments(a,x,y){
  const k=a.act
+ if(k>=31&&k<=36){
+   const icon=[
+     '<circle r="13" cy="-3" fill="#dc7658"/><path stroke="#ffe8be" d="M-11-10L9 5M-12-4L5 9M-5-15L12-3"/><path d="M-4 10Q-4 19 7 14T18 11"/>',
+     '<path fill="#dc7658" d="M-9 10V-10L12-15V5H8V-8L-5-5V10Z"/><ellipse cx="-11" cy="10" rx="6" ry="5"/><ellipse cx="6" cy="5" rx="6" ry="5"/>',
+     '<path d="M-15 9Q-10-4-5 9Q-10 13-15 9M2-3Q7-16 12-3Q7 1 2-3"/><path d="M-17 0v1M-11-4v1M-4-1v1M0-12v1M7-16v1M14-13v1"/>',
+     '<path fill="#ebb545" d="M-4-15Q-3-3 7 0Q-3 3-4 15Q-6 3-16 0Q-6-3-4-15M12-15V-5M7-10H17M12 8V14M9 11H15"/>',
+     '<rect x="-16" y="5" width="32" height="10" rx="5" fill="#7ab8a4"/><path d="M13-6H-11L-3-14M-11-6L-4 1"/>',
+     '<rect x="-16" y="5" width="32" height="10" rx="5" fill="#dc7658"/><path d="M0-17V0L-8-8M0 0L8-8"/>'
+   ][k-31]
+   return '<g transform="translate('+(x+49)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fff8e6" stroke="#b68c60" stroke-width="3"/><g fill="#376c63" stroke="#376c63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+icon+'</g></g>'
+ }
  if(k===30)return '<g transform="translate('+(x+54)+' '+(y+23)+')" pointer-events="none"><circle r="27" fill="#fff7e5" stroke="#bd9065" stroke-width="3"/><path d="M-17-10L-8-4Q6-16 19 0Q6 16-8 4L-17 10Z" fill="#639998"/><circle cx="9" cy="-1" r="3" fill="#253b39"/></g>'
  if(k<18||k>26)return ''
  const mark=['▤','♢','✦','☀','…','✉','…','✉','♪'][k-18]

@@ -46,7 +46,7 @@ test('a move and a new owner change access without resetting the body, brain, or
 })
 
 test('a late arrival starts a personal day, without appearing in earlier diaries or branches',()=>{
- const w=create(),h=new History(w)
+ const w=create(447,6),h=new History(w)
  for(let i=0;i<24;i++)h.advance()
  const first=Object.values(w.firsts)[0]
  assert.ok(first)

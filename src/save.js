@@ -1,3 +1,4 @@
+import {catTown,felineKinds,isCatStory} from './feline.js'
 import {editable,validateProfile,profileOf,looksLike,rosterLimit,shortName} from './residents.js'
 import {multi,span,area,isDoor,gap} from './district.js'
 import {purse} from './town.js'
@@ -56,12 +57,45 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    return editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
+    return catTown(world)&&a.cat&&integer(k,31,36)||editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
   }
   const pairOf=p=>p.cat+'-'+p.man
   const initiators=p=>list(p.by,1,2)&&new Set(p.by).size===p.by.length&&p.by.every(i=>i===p.cat||i===p.man)
   const directions=['猫から','人から','同時に']
 
+  function checkLesson(item,eye,t,people){
+    const {who,peer,k,hit,before,after}=item
+    valid(integer(item.t,1,t)&&typeof hit==='boolean'&&numeric(before,0,1)&&numeric(after,0,1))
+    valid(integer(who)&&integer(peer)&&who!==peer&&eye!==peer&&eye!==who&&people[who]?.cat)
+    valid(k===5?people[peer]?.cat===false:integer(k,31,36)&&people[peer]?.cat===true)
+    valid(hit?after>=before:after<=before)
+  }
+  function checkFeline(a,w){
+    const r=a.feline,t=w.tick
+    if(!catTown(w)||!a.cat){valid(r===undefined&&a.mind.watch===undefined);return}
+    const partner=id=>integer(id)&&id!==a.id&&w.actors[id]?.cat===true
+    valid(record(r)&&typeof a.mind.watch==='boolean'&&record(r.ties)&&record(r.models))
+    valid(list(r.done,6)&&r.done.every(v=>v===-60||integer(v,1,t)))
+    valid(r.offer===null||partner(r.offer.from)&&integer(r.offer.t,Math.max(1,t-4),t))
+    let seen=0,sum=0
+    for(const [id,row] of Object.entries(r.ties)){
+      valid(String(+id)===id&&partner(+id)&&list(row,7)&&row.every(v=>integer(v,0,t)))
+      seen+=row[6]
+    }
+    for(const [key,m] of Object.entries(r.models)){
+      valid(/^3[1-6]$/.test(key)||/^touch[0-9]+$/.test(key)&&w.actors[key.slice(5)]?.cat===false)
+      valid(integer(m.n,1,t*w.actors.length)&&integer(m.hits,0,m.n)&&numeric(m.z,-4,4))
+      sum+=m.n
+    }
+    valid(seen===r.learned&&sum===seen&&list(r.recent,Math.min(seen,5)))
+    let last=t
+    for(const item of r.recent){
+      checkLesson(item,a.id,last,w.actors)
+      const key=item.k===5?'touch'+item.peer:item.k
+      valid(r.models[key]?.n>0&&r.ties[item.who]?.[6]>0)
+      last=item.t
+    }
+  }
   function checkActor(a,tick,n){
     const {nn,mind,body,traits,last}=a
     const width=nn.q.a.length
@@ -215,6 +249,16 @@ function validateWorld(world){
     valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
       ['daily','start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,n)&&e.ids.every(actorID))
     valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
+    if(isCatStory(e)){
+      const [id,peer]=e.ids,users=e.frame.actors
+      valid(catTown(world)&&isCat(id))
+      if(e.activity==='lesson'){
+        valid(e.ids.length===1&&e.lesson.t===e.t)
+        checkLesson(e.lesson,id,e.t,users)
+        const obs=e.frame.senses[id]
+        valid(users[id].act!==7&&obs.seen.includes(e.lesson.who)&&obs.seen.includes(e.lesson.peer)&&users[e.lesson.who].act===e.lesson.k)
+      }else valid(e.ids.length===2&&isCat(peer)&&id!==peer&&users[id].act===31+felineKinds.indexOf(e.activity))
+    }
     if(e.spot!==undefined)valid(locationOK(e.spot))
     if(e.noise!==undefined)valid(e.type==='edit'&&e.noise===true)
     if(['touch','body'].includes(e.type)){
@@ -338,6 +382,7 @@ function validateWorld(world){
         valid(validateProfile(w,i,profileOf(a))===''&&integer(a.lastMeal,-120,w.tick))
         valid(record(a.served)&&Object.entries(a.served).every(([id,v])=>a.cat&&w.actors[id]?.cat===false&&integer(v,1,w.tick)))
       }else valid(a.residence===initial.actors[i].residence)
+      checkFeline(a,w)
       checkActor(a,w.tick,n)
     })
     valid(integer(w.serial,1)&&list(w.events,1,120))
@@ -408,6 +453,18 @@ function validateWorld(world){
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }
+  const catFirsts=new Set()
+  valid(list(w.catAlbum,0,catTown(w)?cats.length*felineKinds.length:0))
+  for(const e of w.catAlbum){
+    checkEvent(e,w,roster,keys)
+    const key=e.ids[0]+'-'+e.activity
+    valid(isCatStory(e)&&!catFirsts.has(key))
+    catFirsts.add(key)
+  }
+  for(const a of cats)if(a.feline)felineKinds.forEach((kind,i)=>{
+    const occurred=Object.values(a.feline.ties).some(row=>row[i]>0)
+    valid(occurred===catFirsts.has(a.id+'-'+kind))
+  })
   if(w.coNap!==null){
     const e=w.coNap
     checkEvent(e,w,roster,keys)

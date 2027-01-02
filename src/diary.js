@@ -1,3 +1,4 @@
+import {isCatStory} from './feline.js'
 import {area,districts,multi} from './district.js'
 import {bedNames,awayLabels} from './life.js'
 // Journal projections are read-only. Only the town may use the global narrative.
@@ -36,6 +37,12 @@ export function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.type==='daily'&&isCatStory(e)){
+    if(e.activity==='lesson')return mine?self(e.text):outcome('private','記述なし','ほかの猫の学びはわからない。')
+    if(mine)return self(e.text)
+    if(me.act!==7&&e.ids.every(i=>i===id||obs.seen.includes(i)))return e.ids.includes(id)?self(e.text):saw(e.text)
+    return outcome('unseen','目撃なし','この出来事は、ここからは見えなかった。')
+  }
   if(e.type==='daily'&&(mine||e.ids.includes(id)))return self(e.text)
   if(mine){
     if(e.type==='depart')return self('そろそろ仕事へ。行ってきます。')

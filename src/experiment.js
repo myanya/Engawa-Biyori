@@ -13,7 +13,7 @@ export function parseSeeds(input){
 }
 
 export function studyDefaults(){
-  const enabled=()=>({adapt:true,online:true,dream:true})
+  const enabled=()=>({adapt:true,online:true,dream:true,watch:true})
   return {source:'fresh',seeds:[447,5,221,812,2027],turns:240,cat:0,man:2,
     A:[enabled(),enabled()],B:[{...enabled(),dream:false},enabled()]}
 }
@@ -22,6 +22,7 @@ export function configurePair(w,config,side){
     const a=w.actors[id],setting=config[side][i]
     a.body.adapt=setting.adapt
     a.mind.online=setting.online
+    if(a.feline)a.mind.watch=setting.watch!==false
     a.mind.dream=setting.dream
     a.mind.learn=setting.online||setting.dream
   }
@@ -40,6 +41,7 @@ function emptyStats(){
 }
 export function measurePair(stats,config,w,before,previous){
   const {cat,man}=config
+  if(before[cat].learned!=null)stats.watched=(stats.watched||0)+w.actors[cat].feline.learned-before[cat].learned
   const target=p=>p.cat===cat&&p.man===man
   // A chance means the actual pre-decision menu let this cat reach this
   // particular person. A continuing touch cannot start a new encounter.
@@ -70,7 +72,7 @@ export function summarize(stats){
   const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
   const reached=key=>stats.filter(s=>s[key]!=null).length
   const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
-  return {reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
+  return {watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
     cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
     first:ratio(sum('first'),reached('first')),firstN:reached('first'),
     firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
@@ -130,15 +132,16 @@ export function studyCSV(result){
   const header=['版','起点','世界番号','開始ターン','シード','条件','ターン数','猫','人',
     '猫_慣れ','猫_毎ターン学習','猫_夢','人_慣れ','人_毎ターン学習','人_夢',
     '接触機会','猫から','人から','同時','猫からの接触率(0〜1)','初接触までの手数',
-    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く']
+    '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く','猫_観察学習','猫が観察して学んだ件数']
   const lines=[header]
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.6.2',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.6.3',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals])
+      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
+      f.tier>=7?+(config[side][0].watch!==false):'',s.watched])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }

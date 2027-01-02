@@ -151,7 +151,7 @@ export function scene(w,chosen,ui={}){
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
     let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&a.act>=1&&a.act<=4){
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36].includes(a.act))){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -164,7 +164,14 @@ export function scene(w,chosen,ui={}){
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
     const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*Math.max(a.cat?59:65,13*a.name.length+12):x
     const ly=Math.max(13,(other?Math.min(top,other.y-other.h):top)-50)
-    if(named)labels.push(nameBadge(a,lx,ly,active))
+    if(named){
+      // In a vertical pair the lower badge would hide the other cat's face.
+      const obscured=a.cat&&!other&&cast.some(v=>v!==d&&v.a.cat&&(v.a.act>=31||a.act>=31)&&
+        Math.abs(v.x-lx)<90&&v.y>ly&&v.y-v.h<ly+38)
+      const half=Math.max(45,a.name.length*12.5+10)
+      const bx=lx-half-70>crop[0]+half?lx-half-70:lx+half+70
+      labels.push(nameBadge(a,obscured?bx:lx,ly,active))
+    }
     if(touch){
       // The sleeper may feel contact but cannot locate the other participant.
       const hx=named?lx+side*(a.cat?58:79):x+side*41
