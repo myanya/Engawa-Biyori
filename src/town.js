@@ -2,7 +2,7 @@ import {gap,area} from './district.js'
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 import {dayTurns,keeper,workWindow,comeHome} from './life.js'
-export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち','猫社会と観察学習']
+export const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち','猫社会と観察学習','人間社会と情報交換']
 export const jobs=['','','デザイナー','本屋の店員','','写真家']
 export const hobbies=['','','お茶','読書','','写真']
 export const shiftsFor=id=>id>=5?[]:id===keeper?[375,900,1425]:[225,1200]

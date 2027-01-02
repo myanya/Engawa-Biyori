@@ -1,3 +1,4 @@
+import {discreet,myMeeting,junction} from './news.js'
 import {area,backdrops,sameArea} from './district.js'
 import {sunny} from './range.js'
 import {ornaments} from './rangeview.js'
@@ -108,6 +109,11 @@ export function scene(w,chosen,ui={}){
     if(pov&&!inSight(o))continue
     out+='<g transform="translate('+x+' '+(y+17)+')" stroke="#563f35" stroke-width="4" stroke-linejoin="round"><ellipse cy="-2" rx="49" ry="12" stroke="none" fill="#31221550"/>'+(o.bed==null?props[o.type]:cushion(o.bed))+'</g>'
   }
+  const agreed=pov?pov.rendezvous:w.home&&myMeeting(w,chosen)?.agreed!=null
+  if(zone===1&&agreed&&!me.away&&me.act!==7){
+    const [x,y]=center(junction.x,junction.y)
+    out+='<g data-meeting="square" transform="translate('+x+' '+y+')" pointer-events="none"><ellipse rx="46" ry="27" fill="#fff2d6aa" stroke="#c96338" stroke-dasharray="10 6" stroke-width="4"/><path d="M-15 3V-81" stroke="#593e31" stroke-width="6"/><path d="M-12-80H36L20-61L36-42H-12Z" fill="#d76444" stroke="#fff5d9" stroke-width="4"/></g>'
+  }
   const tip=pov?pov.reports?.[0]:w.home?.social?.members[chosen].tip
   if(here&&tip&&area(tip)===zone&&(ui.manual||ui.ears)&&!me.away&&me.act!==7){
     const [x,y]=center(tip.x,tip.y)
@@ -150,8 +156,8 @@ export function scene(w,chosen,ui={}){
     const featured=!focus.length||focus.includes(a.id)
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
-    let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36].includes(a.act))){
+    let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&discreet(a.act)?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36,69].includes(a.act))){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -159,7 +165,7 @@ export function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
-    figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&a.act>=23&&a.act<=25?'':ornaments(a,x,top))+'</g>')
+    figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&discreet(a.act)?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
     const lx=d.onFarSide?other.x+side*140:other?(x+other.x)/2+side*Math.max(a.cat?59:65,13*a.name.length+12):x

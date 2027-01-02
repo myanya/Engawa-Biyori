@@ -1,3 +1,4 @@
+import {newsTown,newsChoices,newsStep,tipTTL,lastWord} from './news.js'
 import {felineStep} from './feline.js'
 import {gap,sameArea,span,multi} from './district.js'
 import {clamp} from './brain.js'
@@ -9,7 +10,7 @@ const canLearn=a=>a.mind.learn&&a.mind.online!==false
 const links=n=>({bond:Array(n).fill(0),met:Array(n).fill(0),trustBy:Array(n).fill(.5),trust:.5,good:0,miss:0,posted:0,kept:0,read:0,
   spoke:-75,signalled:-35,greetings:0,rests:0,tip:null})
 export const network=n=>({members:Array.from({length:n},()=>links(n)),board:[],together:[]})
-export const tipTTL=42
+
 // Build an offer from private perception before any moves are resolved.
 export function conversation(w,a,obs){
  if(!socialEnabled(w)||a.away||a.hand!=null)return null
@@ -28,6 +29,7 @@ export function conversation(w,a,obs){
      extra.push(23,24)
    }
  }
+ if(newsTown(w))return newsChoices(w,a,{extra,friend,sight})
  const unread=team.board.find(p=>p.from!==a.id&&!p.receipts[a.id]&&w.tick-p.seen<tipTTL)
  if(unread&&!r.tip)extra.push(25)
  return {extra,friend,sight,unread}
@@ -36,11 +38,12 @@ export function socialFeatures(w,a,k,p,call,peer){
  if(!socialEnabled(w))return {x:[0,0,0,0,0,0,0,0],prior:0}
  const r=w.home.social.members[a.id],tip=r.tip
  const familiar=peer&&Number.isInteger(peer.id)?r.bond[peer.id]:0
- const towards=tip&&!a.away&&sameArea(a,tip)?(distance(a,tip)-distance(p,tip))*r.trustBy[tip.from]:0
+ const towards=tip&&!a.away&&sameArea(a,tip)?(distance(a,tip)-distance(p,tip))*r.trustBy[tip.from]*(tip.path?lastWord(tip).confidence/100:1):0
  const strength=tip?clamp(1-(w.tick-tip.seen)/tipTTL):0
  const direction=peer?distance(a,peer)-distance(p,peer):0
+ const friend=newsTown(w)&&call?.sight&&(k===23||k===24)?call.sight.cat:call?.friend
  const x=[+(k===23),+(k===24),+(k===25),+(k===26),towards*strength,
-   k===25?r.trustBy[call.unread.from]:0,k>=23&&k<=26&&call?r.bond[k===25?call.unread.from:call.friend]:0,direction*familiar]
+   k===25?r.trustBy[call.unread.from]:0,k>=23&&k<=26&&call?r.bond[k===25?call.unread.from:friend]:0,direction*familiar]
  const prior=k===23?-.32:k===24?-.37:k===25?-.25:k===26?-.27:0
  return {x,prior}
 }
@@ -89,6 +92,7 @@ export function socialStep(w,before,record,visible,levelAt){
     log('hello',a.name+'が'+other.name+'に'+(a.cat?'ゆっくりまばたき。':'声をかけた。'),[id,other.id])
    }else pay[id]-=.04
   }
+  if(newsTown(w))continue
   if(k===23||k===24){
    const clue=c.signal.sight
    r.spoke=t
@@ -135,18 +139,36 @@ export function socialStep(w,before,record,visible,levelAt){
   log('check',a.name+(hit?'が投稿と同じ場所に猫を見つけた。':'が見たときには、投稿と場所が違った。'),[id])
   r.tip=null
  }
- team.board.length=Math.min(team.board.length,12)
+ if(newsTown(w))newsStep(w,before,record,visible,connect,pay)
+ else team.board.length=Math.min(team.board.length,12)
  return pay
 }
 export function reportsFor(w,a){
  const p=w.home?.social?.members[a.id].tip
  return p?[{...p}]:[]
 }
+export function validRoute(p,t,w){
+ const people=w.actors
+ const person=id=>Number.isInteger(id)&&people[id]?.cat===false
+ if(!p||!Array.isArray(p.path)||!p.path.length||p.path.length>3||!person(p.from)||
+   !(p.to===null&&p.path.length===1||person(p.to))||!Number.isInteger(p.seen)||p.seen<0||p.posted>t||
+   !Number.isInteger(p.cat)||people[p.cat]?.cat!==true||!Number.isInteger(p.x)||p.x<0||p.x>=span(w)||
+   !Number.isInteger(p.y)||p.y<0||p.y>=8)return false
+ const used=new Set([p.to])
+ let prev=null
+ for(const h of p.path){
+   if(!h||!person(h.id)||used.has(h.id)||!Number.isInteger(h.confidence)||h.confidence<1||h.confidence>99||
+     !Number.isInteger(h.t)||h.t<=p.seen||h.t>p.seen+tipTTL||
+     (prev?h.t<prev.t+2||h.confidence>=prev.confidence:h.t>p.seen+7))return false
+   used.add(h.id);prev=h
+ }
+ return lastWord(p).id===p.from&&lastWord(p).t===p.posted
+}
 export function validTip(p,t,w){
  const number=(x,lo,hi)=>Number.isInteger(x)&&lo<=x&&x<=hi
  return p&&number(p.x,0,span(w)-1)&&number(p.y,0,7)&&Number.isInteger(p.cat)&&w.actors[p.cat]?.cat===true&&
    Number.isInteger(p.from)&&w.actors[p.from]?.cat===false&&
-   number(p.seen,0,t)&&number(p.posted,p.seen+1,Math.min(t,p.seen+7))&&
+   number(p.seen,0,t)&&(newsTown(w)?validRoute(p,t,w):number(p.posted,p.seen+1,Math.min(t,p.seen+7)))&&
    (p.read===null||number(p.read,p.posted+1,Math.min(t,p.seen+tipTTL)))
 }
 export function socialValid(s,t,w){
@@ -156,7 +178,7 @@ export function socialValid(s,t,w){
  const receipt=(p,v)=>Number.isInteger(v.read)&&v.read>p.posted&&v.read<=Math.min(t,p.seen+tipTTL)&&
    (v.checked===null?v.hit===null:Number.isInteger(v.checked)&&v.checked>v.read&&v.checked<=t&&typeof v.hit==='boolean')
  return s&&Array.isArray(s.together)&&s.together.every(k=>w.actors.some(a=>a.cat&&w.actors.some(b=>b.cat&&b.id>a.id&&k===a.id+'-'+b.id)))&&
-   Array.isArray(s.board)&&s.board.length<=12&&s.board.every(p=>validTip(p,t,w)&&
+   Array.isArray(s.board)&&s.board.length<=(newsTown(w)?76:12)&&s.board.every(p=>validTip(p,t,w)&&
     Object.entries(p.receipts).every(([key,v])=>w.actors[key]?.cat===false&&+key!==p.from&&receipt(p,v)))&&
    full(s.members)&&s.members.every((m,i)=>full(m.bond)&&m.bond.every(level)&&full(m.met)&&m.met.every(count)&&
     full(m.trustBy)&&m.trustBy.every(n=>level(n)&&n>=0)&&level(m.trust)&&m.trust>=0&&

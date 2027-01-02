@@ -37,6 +37,7 @@ export function diaryLine(e,id){
   const saw=text=>outcome('seen','目撃',text)
   if(e.type==='edit'&&e.noise&&e.ids.includes(id))return outcome('heard','音','近くで物音がして、びくっとした。')
   if(e.type==='start'||e.type==='edit')return outcome('private','町の記録','この時点に本人の日記はない。')
+  if(e.activity==='news'&&!e.ids.includes(id))return outcome('private','記述なし','この便りは本人の記録にはない。')
   if(e.type==='daily'&&isCatStory(e)){
     if(e.activity==='lesson')return mine?self(e.text):outcome('private','記述なし','ほかの猫の学びはわからない。')
     if(mine)return self(e.text)
@@ -114,7 +115,7 @@ export function clues(f,id){
   if(sounds.length)parts.push('足音　'+sounds.join('・'))
   if(obs.smell.length)parts.push('ごはんの匂い')
   if(obs.odor)parts.push((f.actors[id].cat?'人':'猫')+'の残り香　'+(bearing(obs.odor)||'足元')+'・'+['','弱','中','強'][obs.odor.power])
-  if(obs.reports?.length)parts.push('掲示板　'+f.actors[obs.reports[0].from].name+'の目撃談（'+(multi(f)?districts[area(obs.reports[0])]+'・':'')+'未確認）')
+  if(obs.reports?.length)parts.push((obs.reports[0].to!=null?'個別の便り　':'掲示板　')+f.actors[obs.reports[0].from].name+'の目撃談（'+(multi(f)?districts[area(obs.reports[0])]+'・':'')+'未確認）')
   if(last)parts.push('記憶　'+lastName(f,last))
   return parts.join('　/　')||(f.actors[id].act===7?'目を閉じている。':'ほかの姿や足音、ごはんの匂いはなかった。')
 }

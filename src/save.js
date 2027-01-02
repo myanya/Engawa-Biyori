@@ -1,3 +1,5 @@
+import {newsTown,newsTitles,addressee,replyWindow,meetingTime,tipTTL} from './news.js'
+import {validRoute} from './social.js'
 import {catTown,felineKinds,isCatStory} from './feline.js'
 import {editable,validateProfile,profileOf,looksLike,rosterLimit,shortName} from './residents.js'
 import {multi,span,area,isDoor,gap} from './district.js'
@@ -57,6 +59,10 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
+    if(newsTown(world)&&!a.cat&&integer(k,37,70)){
+      const to=addressee(k)
+      return to==null||to!==a.id&&isHuman(to)
+    }
     return catTown(world)&&a.cat&&integer(k,31,36)||editable(world)&&!a.cat&&k===30||multi(world)&&integer(k,27,29)||k===26||!a.cat&&integer(k,23,25)||integer(k,0,7)||!a.cat&&integer(k,13,19)||(a.cat?k===12||integer(k,20,22):integer(k,8,11))
   }
   const pairOf=p=>p.cat+'-'+p.man
@@ -69,6 +75,70 @@ function validateWorld(world){
     valid(integer(who)&&integer(peer)&&who!==peer&&eye!==peer&&eye!==who&&people[who]?.cat)
     valid(k===5?people[peer]?.cat===false:integer(k,31,36)&&people[peer]?.cat===true)
     valid(hit?after>=before:after<=before)
+  }
+  function checkEvidence(v,p,t,f){
+    const found=v.found
+    valid(integer(v.checked,p.posted+2,Math.min(t,p.seen+tipTTL))&&typeof v.hit==='boolean'&&
+      (found===null||integer(found)&&f.actors[found]?.cat===true)&&v.hit===(found===p.cat)&&
+      numeric(v.before,0,1)&&numeric(v.after,0,1)&&(v.hit?v.after>=v.before:v.after<=v.before))
+  }
+  function checkMessage(p,id,t,f){
+    valid(validTip(p,t,f)&&p.read!==null&&p.from!==id)
+    if(!newsTown(f))return
+    valid(!('actual' in p)&&!('receipts' in p)&&typeof p.closed==='boolean'&&t<=p.seen+tipTTL&&
+      (p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+  }
+  function checkNews(w){
+    const {social:s}=w.home,t=w.tick
+    const person=i=>integer(i)&&w.actors[i]?.cat===false
+    for(const a of w.actors){
+      const r=a.circle
+      if(a.cat||!newsTown(w)){valid(r===undefined&&a.mind.confuse===undefined);continue}
+      const peer=k=>String(+k)===k&&person(+k)&&+k!==a.id
+      valid(typeof a.mind.confuse==='boolean'&&record(r)&&integer(r.invited,-100,t)&&
+        [r.sent,r.passed,r.sealed,r.asked,r.agreed,r.met,r.waited].every(v=>integer(v,0,t)))
+      valid(record(r.checks)&&record(r.honor))
+      let hits=0,miss=0
+      for(const [key,pair] of Object.entries(r.checks)){
+        valid(peer(key)&&list(pair,2)&&pair.every(v=>integer(v,0,t)))
+        hits+=pair[0];miss+=pair[1]
+      }
+      const row=s.members[a.id]
+      valid(hits===row.good&&miss===row.miss&&Object.entries(r.honor).every(([k,v])=>peer(k)&&numeric(v,0,1)))
+      if(row.tip){
+        const p=row.tip
+        checkMessage(p,a.id,t,w)
+        const letter=s.board.find(b=>b.posted===p.posted&&b.from===p.from)
+        valid(letter&&['x','y','cat','seen','to'].every(k=>letter[k]===p[k])&&
+          JSON.stringify(letter.path)===JSON.stringify(p.path)&&letter.receipts[a.id]?.read===p.read&&letter.receipts[a.id].checked===null)
+      }
+    }
+    if(!newsTown(w))return
+    valid(list(s.meetings,0,Math.floor(w.actors.length/2)))
+    const busy=new Set()
+    for(const p of s.meetings){
+      valid(person(p.to)&&person(p.from)&&p.to!==p.from&&!busy.has(p.from)&&!busy.has(p.to))
+      busy.add(p.to);busy.add(p.from)
+      valid(integer(p.asked,1,t)&&w.actors[p.from].circle.invited===p.asked&&
+        (p.agreed===null?p.until===p.asked+replyWindow:integer(p.agreed,p.asked+1,Math.min(t,p.asked+replyWindow))&&p.until===p.agreed+meetingTime)&&
+        p.until>t&&list(p.waiting,0,p.agreed?2:0)&&new Set(p.waiting).size===p.waiting.length&&p.waiting.every(id=>id===p.to||id===p.from))
+    }
+    const ids=new Set()
+    for(const p of s.board){
+      const key=p.from+'-'+p.posted
+      valid(!ids.has(key)&&integer(p.actual)&&w.actors[p.actual]?.cat===true&&p.read===null&&record(p.receipts))
+      ids.add(key)
+      for(const [key,v] of Object.entries(p.receipts)){
+        valid(String(+key)===key&&person(+key)&&(p.to===null||p.to===+key)&&!p.path.some(h=>h.id===+key))
+        if(v.checked!==null)checkEvidence(v,p,t,w)
+      }
+      if(p.path.length>1&&t-p.seen<=tipTTL){
+        const prev=p.path[p.path.length-2]
+        const parent=s.board.find(b=>b.from===prev.id&&b.posted===prev.t)
+        valid(parent&&parent.receipts[p.from]?.read<p.posted&&parent.actual===p.actual&&
+          ['cat','x','y','seen'].every(k=>parent[k]===p[k])&&JSON.stringify(parent.path)===JSON.stringify(p.path.slice(0,-1)))
+      }
+    }
   }
   function checkFeline(a,w){
     const r=a.feline,t=w.tick
@@ -133,7 +203,8 @@ function validateWorld(world){
   function checkSenses(f){
     valid(list(f.senses,f.actors.length))
     for(const [id,o] of f.senses.entries()){
-      valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0,isCat(id)?0:1)&&o.reports.every(p=>validTip(p,f.tick,f)&&p.from!==id&&p.read!==null))
+      valid(integer(o.vision,2,9)&&typeof o.manual==='boolean'&&list(o.reports,0,isCat(id)?0:1))
+      for(const p of o.reports)checkMessage(p,id,f.tick,f)
       valid(list(o.memory,0,f.actors.length-1)&&o.memory.every(m=>integer(m.id,0,f.actors.length-1)&&m.id!==id&&locationOK(m)&&integer(m.t,0,f.tick-1)))
       const a=f.actors[id]
       if(o.odor!==undefined){
@@ -249,6 +320,24 @@ function validateWorld(world){
     valid(integer(e.n,1,w.serial)&&integer(e.t,0,w.tick)&&typeof e.text==='string'&&
       ['daily','start','touch','sleep','food','edit','hide','body','gesture','height',...lifeEvents].includes(e.type)&&list(e.ids,0,n)&&e.ids.every(actorID))
     valid(integer(e.branch,0,w.branch)&&e.frame?.senses)
+    if(e.activity==='news'||e.headline!==undefined){
+      valid(newsTown(world)&&e.type==='daily'&&e.activity==='news'&&e.ids.length&&e.ids.every(isHuman)&&
+        (e.headline==='read'||Object.prototype.hasOwnProperty.call(newsTitles,e.headline)))
+      const report=['public','direct','mistake','relay','read','match','different','sealed'].includes(e.headline)
+      valid(report===!!e.letter)
+      if(report){
+        const p=e.letter,id=e.ids[0]
+        valid(validRoute(p,e.t,e.frame)&&!('actual' in p)&&!('receipts' in p))
+        if(['public','direct','relay','mistake'].includes(e.headline)){
+          valid(e.t===p.posted&&id===p.from&&integer(e.actual)&&e.frame.actors[e.actual]?.cat===true)
+          if(e.headline==='mistake')valid(e.actual!==p.cat&&p.path.length===1)
+        }else valid(p.posted<e.t&&(p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+        if(e.headline==='match'||e.headline==='different'){
+          checkEvidence(e.verdict,p,e.t,e.frame)
+          valid(e.verdict.checked===e.t&&e.verdict.hit===(e.headline==='match'))
+        }
+      }
+    }
     if(isCatStory(e)){
       const [id,peer]=e.ids,users=e.frame.actors
       valid(catTown(world)&&isCat(id))
@@ -291,6 +380,7 @@ function validateWorld(world){
     valid(record(h)&&[h.money,h.income,h.spent,h.today,h.worked,h.missed,h.until,h.arrival].every(v=>integer(v)))
     valid(integer(h.tier,0,stages.length-1))
     valid(socialValid(h.social,w.tick,w))
+    checkNews(w)
     valid(list(h.rhythms,n)&&h.rhythms.every(r=>routineValid(r,w.tick)))
     valid(record(h.ranges)&&Object.keys(h.ranges).length===cats.length)
     if(multi(w)){
@@ -452,6 +542,11 @@ function validateWorld(world){
     valid(e.type==='daily'&&e.ids.length===1&&zone!==1&&zone!==who.residence&&
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
+  }
+  valid(list(w.newsAlbum,0,newsTown(w)?Object.keys(newsTitles).length:0)&&new Set(w.newsAlbum.map(e=>e.headline)).size===w.newsAlbum.length)
+  for(const e of w.newsAlbum){
+    valid(Object.prototype.hasOwnProperty.call(newsTitles,e.headline))
+    checkEvent(e,w,roster,keys)
   }
   const catFirsts=new Set()
   valid(list(w.catAlbum,0,catTown(w)?cats.length*felineKinds.length:0))

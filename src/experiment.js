@@ -13,7 +13,7 @@ export function parseSeeds(input){
 }
 
 export function studyDefaults(){
-  const enabled=()=>({adapt:true,online:true,dream:true,watch:true})
+  const enabled=()=>({adapt:true,online:true,dream:true,watch:true,confuse:true})
   return {source:'fresh',seeds:[447,5,221,812,2027],turns:240,cat:0,man:2,
     A:[enabled(),enabled()],B:[{...enabled(),dream:false},enabled()]}
 }
@@ -22,6 +22,7 @@ export function configurePair(w,config,side){
     const a=w.actors[id],setting=config[side][i]
     a.body.adapt=setting.adapt
     a.mind.online=setting.online
+    if(a.circle)a.mind.confuse=setting.confuse!==false
     if(a.feline)a.mind.watch=setting.watch!==false
     a.mind.dream=setting.dream
     a.mind.learn=setting.online||setting.dream
@@ -48,6 +49,14 @@ export function measurePair(stats,config,w,before,previous){
   const available=before[cat].list.some(c=>c.k===5&&c.peer===man)
   if(available&&!previous.some(target))stats.opportunities++
   const human=w.actors[man]
+  if(human?.circle){
+    const sent=currentLetter(w,man)
+    const self=sent&&sent.letter.path.length===1
+    stats.sent=(stats.sent||0)+Number(!!self)
+    stats.errors=(stats.errors||0)+Number(!!self&&sent.actual!==sent.letter.cat)
+    stats.relays=(stats.relays||0)+Number(!!sent&&!self)
+    stats.meets=(stats.meets||0)+Number(w.events.some(e=>e.t===w.tick&&e.headline==='meet'&&e.ids.includes(man)))
+  }
   if(human.act===9&&before[man].c.peer===cat)stats.reaches++
   if(human.gesture?.peer===cat){
     const result=human.gesture.result
@@ -72,7 +81,7 @@ export function summarize(stats){
   const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
   const reached=key=>stats.filter(s=>s[key]!=null).length
   const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
-  return {watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
+  return {sent:sum('sent'),errors:sum('errors'),relays:sum('relays'),meets:sum('meets'),watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
     cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
     first:ratio(sum('first'),reached('first')),firstN:reached('first'),
     firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
@@ -85,9 +94,17 @@ function decision(list,k){
     low+=c.prob
   }
 }
+function currentLetter(w,id){
+  return w.actors[id]?.circle?w.events.find(e=>e.t===w.tick&&e.actual!=null&&e.ids[0]===id):null
+}
+function studyObservation(w,id){
+  const note=currentLetter(w,id)
+  return note?{...observation(w),message:note.text,sender:id,actual:note.actual}:observation(w)
+}
 function diverged(a,b,config){
   for(const id of [config.cat,config.man]){
     const u=a.actors[id],v=b.actors[id]
+    if(currentLetter(a,id)?.letter.cat!==currentLetter(b,id)?.letter.cat)return id
     if(u.act!==v.act||u.x!==v.x||u.y!==v.y||u.last.peer!==v.last.peer||u.hand!==v.hand||u.gesture?.peer!==v.gesture?.peer||u.gesture?.result!==v.gesture?.result)return id
   }
   return null
@@ -112,7 +129,7 @@ export function* runStudy(live,config){
           A:decision(plansA[id].list,a.actors[id].act),
           B:decision(plansB[id].list,b.actors[id].act)
         }))
-        row.frames.push({i,scene:[observation(a),observation(b)],options})
+        row.frames.push({i,scene:[studyObservation(a,config.man),studyObservation(b,config.man)],options})
         if(row.difference===null){
           if(row.frames.length>5)row.frames.shift()
           const id=diverged(a,b,config)
@@ -133,15 +150,17 @@ export function studyCSV(result){
     '猫_慣れ','猫_毎ターン学習','猫_夢','人_慣れ','人_毎ターン学習','人_夢',
     '接触機会','猫から','人から','同時','猫からの接触率(0〜1)','初接触までの手数',
     '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く','猫_観察学習','猫が観察して学んだ件数']
+  const withNews=rows[0]?.A.sent!=null
+  if(withNews)header.push('人_目撃談での見間違い','自分の目撃談','うち見間違い','取り次ぎ','合流')
   const lines=[header]
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.6.3',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.6.4',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
-      f.tier>=7?+(config[side][0].watch!==false):'',s.watched])
+      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3','v0.6.4'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
+      f.tier>=7?+(config[side][0].watch!==false):'',s.watched,...(withNews?[+(config[side][1].confuse!==false),s.sent,s.errors,s.relays,s.meets]:[])])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }

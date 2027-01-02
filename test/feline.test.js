@@ -104,11 +104,11 @@ test('only a witness sees the outcome of a cheek contact, and only the relevant 
  move(w,4,2,1)
  const trained=option(w,4,5)
  assert.equal(trained.x.length,FEATURE_COUNT)
- assert.ok(trained.x.at(-1)>0)
- assert.equal(option(w,4,0).x.at(-1),0)
+ assert.ok(trained.x[98]>0)
+ assert.equal(option(w,4,0).x[98],0)
  w.actors[4].mind.watch=false
  const silent=option(w,4,5)
- assert.equal(silent.x.at(-1),0)
+ assert.equal(silent.x[98],0)
  assert.equal(silent.prior,trained.prior)
  assert.notEqual(silent.pred.q,trained.pred.q)
  assert.notDeepEqual(silent.pred.model,trained.pred.model)
@@ -140,7 +140,7 @@ test('a new cat builds its own model of other cats, without learning from its ow
  assert.deepEqual(copy(w).actors[6].feline,w.actors[6].feline)
 })
 test('fork and JSON preserve only the past, and first scenes outlive the rolling log',()=>{
- const h=new History(create())
+ const h=new History(create(447,7))
  for(let i=0;i<149;i++)h.advance()
  const {w}=h
  assert.deepEqual(w.catAlbum.slice(0,3).map(e=>e.t),[35,39,40])
@@ -178,7 +178,7 @@ test('reject corrupt models, private observations and duplicate cat firsts',()=>
  }
 })
 test('watch-only comparison counts new observations, never changes the live town, and exports both settings',()=>{
- const w=create(),cfg=studyDefaults()
+ const w=create(447,7),cfg=studyDefaults()
  cfg.cat=4;cfg.B[0].dream=true;cfg.B[0].watch=false
  cfg.seeds=[447];cfg.turns=149
  const rows=[...runStudy(w,cfg)].filter(Boolean)
@@ -198,7 +198,7 @@ test('watch-only comparison counts new observations, never changes the live town
 test('the documented comparison can diverge in movement while the catch totals still agree',()=>{
  const c=studyDefaults()
  c.cat=4;c.B[0].dream=true;c.B[0].watch=false
- const rows=[...runStudy(create(),c)].filter(Boolean)
+ const rows=[...runStudy(create(447,7),c)].filter(Boolean)
  assert.deepEqual(rows.map(r=>r.difference),[null,null,null,187,null])
  const example=rows.find(r=>r.seed===812)
  assert.deepEqual(example.frames[example.index].scene.map(s=>s.frame.actors[4].act),[3,7])

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>縁側日和　画面試験</title>
+<style>body{font-family:system-ui}iframe{display:block;border:0}</style>
+<pre id="result">試験中…</pre>
+<iframe title="配布版" width="768" height="1024"></iframe>
+<script>
+// Run on the same origin as the built file. All interaction stays inside a fresh frame.
+const frame=document.querySelector('iframe')
+const result=document.querySelector('#result')
+const sizes=[[768,1024],[1024,768],[820,1180],[1180,820],[834,1112],[1112,834],
+             [1024,1366],[1366,1024],[768,900],[1024,660],[744,1133],[1133,744]]
+function check(condition,message){
+  if(!condition)throw Error(message+' ('+frame.width+'×'+frame.height+')')
+}
+async function run(){
+  const d=frame.contentDocument
+  const one=s=>d.querySelector(s),click=s=>{check(one(s),'見つからない '+s);one(s).click()},box=b=>b.getBoundingClientRect()
+  const time=()=>one('#tick').textContent
+  function rotate(fn){
+    for(const [width,height] of sizes){
+      frame.width=width;frame.height=height
+      void frame.offsetWidth
+      check(d.documentElement.scrollWidth<=d.documentElement.clientWidth,'横方向にはみ出し')
+      fn(width,height)
+    }
+  }
+  function targets(selector,h){
+    for(const b of d.querySelectorAll(selector)){
+      const r=box(b)
+      check(r.width>=44&&r.height>=44&&r.bottom<=h&&r.top>=0,'タップ領域 '+(b.id||b.textContent))
+      check(b.scrollWidth<=b.clientWidth+1,'ボタン内の文字 '+b.textContent)
+    }
+  }
+  const validate=()=>{
+   check(!/undefined|NaN/.test(one('#content').textContent),'数値か名前が表示されていない')
+   check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'画面の横幅')
+  }
+  click('#play')
+  const fit=()=>rotate(()=>{
+    validate()
+    for(const b of d.querySelectorAll('#content button')){
+      if(!b.offsetWidth)continue
+      check(box(b).width>=44&&box(b).height>=44,'タップ領域 '+b.id)
+      check(b.scrollWidth<=b.clientWidth+1,'ボタン内の文字 '+b.textContent)
+    }
+  })
+  click('#log');click('#newsStories');fit()
+  check(one('#content').textContent.includes('まだこの種類'),'最初の記録')
+  click('#close')
+  click('[data-agent="2"]');click('#manual')
+  const address=one('#address')
+  check(address&&one('[data-act="40"]'),'宛先を選択')
+  address.value='5';address.onchange()
+  check(one('[data-act="42"]')&&!one('[data-act="40"]')&&one('[data-act="62"]'),'送る人を選ぶ')
+  rotate(()=>check(one('#sendTo').scrollWidth<=one('#sendTo').clientWidth+1,'個別メニューの幅'))
+  click('#manual');click('#play')
+  for(let i=0;i<86;i++)click('#step')
+  const t=time()
+  click('#log');click('#newsStories');fit()
+  check(one('.mixed').textContent.includes('実際はきなこ'),'見間違い')
+  const story=Array.from(d.querySelectorAll('[data-news]')).find(el=>el.textContent.includes('伝言リレー'))
+  check(story.textContent.includes('87%')&&story.textContent.includes('65%'),'伝言の経路')
+  story.click();rotate(validate)
+  check(one('#point').textContent.includes('T 9')&&one('.stamp').textContent.includes('停止中'),'伝言を停止して開く')
+  check(one('#clues').textContent.includes('きなこ'),'町の記録')
+  click('[data-reader="2"]')
+  check(!one('#clues').textContent.includes('目撃時の猫は'),'本人には正解を知らせない')
+  click('[data-reader="3"]')
+  check(!one('#story').textContent.includes('クロ'),'未読の伝言')
+  click('#back');click('[data-news-tab="2"]');fit()
+  check(one('#content').textContent.includes('待ち合わせの約束')&&!one('.mixed'),'約束の絞り込み')
+  click('#returnPost');click('#close')
+  click('#life');click('#relations');fit()
+  check(one('.trustRows')&&one('.mailRoute'),'交流の情報')
+  click('[data-day-person="-1"]');click('#townStories')
+  check(one('.postTabs'),'町から記録へ')
+  click('#returnPost');click('#close')
+  click('#lab');check(one('[data-key="confuse"]').checked,'見間違い設定')
+  click('#close');click('#study')
+  one('#studyMan').value='5';one('#studyMan').onchange()
+  click('#confuseOnly')
+  check(one('#A1confuse').checked&&!one('#B1confuse').checked&&one('#B0dream').checked,'見間違いだけを変更')
+  one('#studySeeds').value='447'
+  one('#studyTurns').value='60';one('#studyTurns').onchange()
+  rotate(validate)
+  click('#studyStart')
+  for(let i=0;i<200&&!one('#inspectSeed0');i++)await new Promise(resolve=>setTimeout(resolve,80))
+  check(one('.summaryTable')?.textContent.includes('見間違い'),'発言の集計')
+  click('#inspectSeed0')
+  check(one('#studyScene').textContent.includes('伝えた内容に差'),'同じ手、違う発言')
+  rotate(validate)
+  click('#close')
+  check(t===time()&&one('#play').textContent.includes('再生'),'観察で時刻が進まない')
+  return 'PASS　'+sizes.length+'画面サイズで確認'
+}
+frame.onload=async()=>{
+  try{result.textContent=await run()}
+  catch(e){result.textContent='FAIL　'+e.message}
+  document.title=result.textContent
+}
+frame.src='../engawa.html'
+</script>
+</html>

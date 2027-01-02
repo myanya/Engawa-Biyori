@@ -1,8 +1,10 @@
+import {newsTown} from './news.js'
+import {lettersPage} from './newsview.js'
 import {felinePage} from './felineview.js'
 import {localX,multi,area} from './district.js'
 import {places,region} from './routines.js'
 import {clock} from './sim.js'
-import {tipTTL} from './social.js'
+import {tipTTL} from './news.js'
 import {portrait,nfmt,signed} from './view.js'
 const stampPost=t=>clock(t).day+'日 '+clock(t).time
 const socialTitles={hello:'あいさつ',post:'投稿',read:'読んだ',check:'確かめた',keep:'内緒'}
@@ -22,6 +24,7 @@ export function socialPage(w,id){
     (w.coNap?'<button class="napLink" id="pairedNap">初めて並んでお昼寝　'+w.coNap.sleepers.map(i=>w.actors[i].name).join('と')+'　'+stampPost(w.coNap.t)+'　›</button>':'')+
     '<p>近くの猫にゆっくりまばたき。目の合う距離にいて、相手が起きていればあいさつが届きます。</p>'+links+
     '<p class="muted">隣同士の眠りは観察者の記録です。眠っている間に相手の姿を覚えることはありません。</p>'
+ if(newsTown(w))return back+lettersPage(w,id)+members+links+(all?'':notice)
  const stats=all?'<p>観察者の記録。投稿を読んだ人が自分の目で確かめた結果を表示します。</p>':
    '<div class="bookhead">'+w.actors.filter(v=>!v.cat&&v.id!==id).map(v=>'<b>'+v.name+'の情報への信頼　'+Math.round(m.trustBy[v.id]*100)+'%</b>').join('')+'<span>一致 '+m.good+'回　場所違い '+m.miss+'回</span></div>'+
    '<p>投稿 '+m.posted+'回　内緒 '+m.kept+'回　読んだ投稿 '+m.read+'件</p>'+links

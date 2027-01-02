@@ -1,3 +1,4 @@
+import {newsTown,circleRecord} from './news.js'
 import {catTown,catRecord} from './feline.js'
 // IDs only grow. Saved pictures keep the cast and appearance of their own turn.
 import {brain} from './brain.js'
@@ -25,6 +26,7 @@ export function blankResident(w,id,cat,x,y,name,label,residence,h,f,s,aff,desire
    mind:{learn:true,dream:true,rate:.024,gamma:.74,plan:.32,temp:.16,memory:20,vision:5},
    nn:brain(w,width,id),memory:{},contacts:0,init:0,last:null,
    crouch:false,hand:null,flinch:false,gesture:null}
+ if(!cat&&newsTown(w)){a.circle=circleRecord();a.mind.confuse=true}
  if(cat&&catTown(w)){a.feline=catRecord();a.mind.watch=true}
  if(cat)a.body.zones={back:0,cheek:0}
  if(!cat&&id>=5)a.hobby='写真'
