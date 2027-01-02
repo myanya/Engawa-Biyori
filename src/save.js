@@ -1,4 +1,5 @@
-import {newsTown,newsTitles,addressee,replyWindow,meetingTime,tipTTL} from './news.js'
+import {teamTown,teamOf,teamTitles,inviteLife,teamLimit,deliveredTo} from './teams.js'
+import {newsTown,newsTitles,newsKey,addressee,replyWindow,meetingTime,tipTTL} from './news.js'
 import {validRoute} from './social.js'
 import {catTown,felineKinds,isCatStory} from './feline.js'
 import {editable,validateProfile,profileOf,looksLike,rosterLimit,shortName} from './residents.js'
@@ -59,7 +60,7 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    if(newsTown(world)&&!a.cat&&integer(k,37,70)){
+    if(newsTown(world)&&!a.cat&&integer(k,37,teamTown(world)?86:70)){
       const to=addressee(k)
       return to==null||to!==a.id&&isHuman(to)
     }
@@ -86,7 +87,48 @@ function validateWorld(world){
     valid(validTip(p,t,f)&&p.read!==null&&p.from!==id)
     if(!newsTown(f))return
     valid(!('actual' in p)&&!('receipts' in p)&&typeof p.closed==='boolean'&&t<=p.seen+tipTTL&&
-      (p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+      deliveredTo(p,id)&&!p.path.some(h=>h.id===id))
+  }
+  function checkTeams(w){
+    const {teams:book,board}=w.home.social,t=w.tick
+    const person=i=>integer(i)&&w.actors[i]?.cat===false
+    if(!teamTown(w)){
+      valid(book===undefined&&w.actors.every(a=>a.circle?.squad===undefined&&a.mind.share===undefined))
+      return
+    }
+    const busy=new Set(),members=new Set(),known=new Set()
+    valid(record(book)&&integer(book.serial,0,t*n)&&list(book.clubs,0,Math.floor(n/2))&&list(book.offers,0,Math.floor(n/2)))
+    for(const c of book.clubs){
+      valid(integer(c.id,1,book.serial)&&!known.has(c.id)&&integer(c.born,2,t)&&list(c.ids,2,teamLimit)&&
+        record(c.scores)&&Object.keys(c.scores).length===c.ids.length)
+      known.add(c.id)
+      for(const id of c.ids){
+        const v=c.scores[id]
+        valid(person(id)&&!members.has(id)&&record(v)&&integer(v.since,Math.max(c.born,w.actors[id].joined),t)&&
+          [v.shares,v.runs,v.catches,v.assists].every(count=>integer(count,0,(t-v.since)*n)))
+        members.add(id)
+      }
+    }
+    for(const o of book.offers){
+      const c=teamOf(w,o.from)
+      valid(person(o.from)&&person(o.to)&&o.from!==o.to&&!busy.has(o.from)&&!busy.has(o.to)&&!members.has(o.to)&&
+        (c?c.id===o.club&&c.ids[0]===o.from&&c.ids.length<teamLimit:o.club===null)&&
+        integer(o.asked,1,t)&&o.asked===w.actors[o.from].circle.squad.asked&&o.until===o.asked+inviteLife&&o.until>t)
+      busy.add(o.from);busy.add(o.to)
+    }
+    for(const p of board)if(p.club!=null){
+      valid(p.club<=book.serial&&p.audience.every(i=>w.actors[i].joined<p.posted)&&w.actors[p.from].joined<p.posted)
+    }
+    for(const a of w.actors){
+      const r=a.circle?.squad
+      if(a.cat){valid(!r&&a.mind.share===undefined);continue}
+      valid(record(r)&&integer(r.asked,-72,t)&&integer(r.spoke,-24,t)&&typeof a.mind.share==='boolean')
+      if(r.lead===null)continue
+      const q=r.lead,c=teamOf(w,a.id),p=board.find(b=>b.from===q.from&&b.posted===q.posted)
+      valid(record(q)&&Object.keys(q).length===4&&c&&p&&p.club===c.id&&p.receipts[a.id]?.read===q.read&&
+        integer(q.read,p.posted+1,t)&&c.scores[q.from]?.since<p.posted&&c.scores[a.id].since<p.posted&&
+        t-p.seen<=tipTTL&&(q.started===null||integer(q.started,q.read+1,t)))
+    }
   }
   function checkNews(w){
     const {social:s}=w.home,t=w.tick
@@ -110,6 +152,7 @@ function validateWorld(world){
         checkMessage(p,a.id,t,w)
         const letter=s.board.find(b=>b.posted===p.posted&&b.from===p.from)
         valid(letter&&['x','y','cat','seen','to'].every(k=>letter[k]===p[k])&&
+          p.club===letter.club&&JSON.stringify(p.audience)===JSON.stringify(letter.audience)&&
           JSON.stringify(letter.path)===JSON.stringify(p.path)&&letter.receipts[a.id]?.read===p.read&&letter.receipts[a.id].checked===null)
       }
     }
@@ -129,7 +172,7 @@ function validateWorld(world){
       valid(!ids.has(key)&&integer(p.actual)&&w.actors[p.actual]?.cat===true&&p.read===null&&record(p.receipts))
       ids.add(key)
       for(const [key,v] of Object.entries(p.receipts)){
-        valid(String(+key)===key&&person(+key)&&(p.to===null||p.to===+key)&&!p.path.some(h=>h.id===+key))
+        valid(String(+key)===key&&person(+key)&&deliveredTo(p,+key)&&!p.path.some(h=>h.id===+key))
         if(v.checked!==null)checkEvidence(v,p,t,w)
       }
       if(p.path.length>1&&t-p.seen<=tipTTL){
@@ -227,7 +270,7 @@ function validateWorld(world){
     valid(roster.slice(f.actors.length).every(a=>a.joined>=tick))
     valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&(editable(world)?shortName(a.name):a.name===initial.actors[i].name)&&
       looksLike(a.look,a.cat)&&roster[i].joined<=tick&&
-      locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
+      locationOK(a)&&(a.club===undefined||(!a.cat&&teamTown(f)&&integer(a.club,1,tick*n)))&&validAction(a,a.act)&&[1,-1].includes(a.face)))
     valid(list(f.items,0,width*H)&&f.items.every(o=>locationOK(o)&&(!multi(world)||!isDoor(o))&&Object.prototype.hasOwnProperty.call(types,o.type)))
     const beds=f.items.filter(o=>o.bed!==undefined)
     valid(new Set(beds.map(o=>o.bed)).size===beds.length&&beds.every(o=>o.type==='bed'&&area(o)===0&&integer(o.bed,0,2)))
@@ -323,15 +366,34 @@ function validateWorld(world){
     if(e.activity==='news'||e.headline!==undefined){
       valid(newsTown(world)&&e.type==='daily'&&e.activity==='news'&&e.ids.length&&e.ids.every(isHuman)&&
         (e.headline==='read'||Object.prototype.hasOwnProperty.call(newsTitles,e.headline)))
-      const report=['public','direct','mistake','relay','read','match','different','sealed'].includes(e.headline)
+      const report=['dispatch','public','direct','mistake','relay','read','match','different','sealed'].includes(e.headline)
       valid(report===!!e.letter)
+      if(Object.prototype.hasOwnProperty.call(teamTitles,e.headline)){
+        valid(teamTown(world)&&new Set(e.ids).size===e.ids.length)
+        if(e.headline==='dispatch')valid(e.letter?.club!=null)
+        if(e.club!=null)valid(integer(e.club,1,w.tick*n))
+      }
+      const tracked=['assist','track','race'].includes(e.headline)
+      valid(tracked===!!e.chase)
+      if(tracked){
+        const q=e.chase
+        valid(integer(e.club,1,w.tick*n)&&isHuman(q.from)&&q.from!==e.ids[0]&&isCat(q.cat)&&isCat(q.actual)&&
+          integer(q.seen,0,e.t-1)&&integer(q.posted,q.seen+1,q.seen+7)&&integer(q.read,q.posted+1,e.t-1)&&
+          integer(q.started,q.read+1,e.t)&&integer(q.confidence,1,99)&&e.t-q.seen<=tipTTL)
+        if(e.headline==='track')valid(e.ids.length===1&&q.started===e.t)
+        else{
+          const catches=id=>e.frame.pairs.some(p=>p.cat===q.cat&&p.man===id)
+          valid(e.headline==='assist'?e.ids.length===2&&e.ids[1]===q.from&&catches(e.ids[0]):
+            e.ids.length>=2&&!catches(e.ids[0])&&e.ids.slice(1).every(catches))
+        }
+      }
       if(report){
         const p=e.letter,id=e.ids[0]
         valid(validRoute(p,e.t,e.frame)&&!('actual' in p)&&!('receipts' in p))
-        if(['public','direct','relay','mistake'].includes(e.headline)){
+        if(['dispatch','public','direct','relay','mistake'].includes(e.headline)){
           valid(e.t===p.posted&&id===p.from&&integer(e.actual)&&e.frame.actors[e.actual]?.cat===true)
           if(e.headline==='mistake')valid(e.actual!==p.cat&&p.path.length===1)
-        }else valid(p.posted<e.t&&(p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+        }else valid(p.posted<e.t&&deliveredTo(p,id)&&!p.path.some(h=>h.id===id))
         if(e.headline==='match'||e.headline==='different'){
           checkEvidence(e.verdict,p,e.t,e.frame)
           valid(e.verdict.checked===e.t&&e.verdict.hit===(e.headline==='match'))
@@ -381,6 +443,7 @@ function validateWorld(world){
     valid(integer(h.tier,0,stages.length-1))
     valid(socialValid(h.social,w.tick,w))
     checkNews(w)
+    checkTeams(w)
     valid(list(h.rhythms,n)&&h.rhythms.every(r=>routineValid(r,w.tick)))
     valid(record(h.ranges)&&Object.keys(h.ranges).length===cats.length)
     if(multi(w)){
@@ -543,7 +606,7 @@ function validateWorld(world){
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }
-  valid(list(w.newsAlbum,0,newsTown(w)?Object.keys(newsTitles).length:0)&&new Set(w.newsAlbum.map(e=>e.headline)).size===w.newsAlbum.length)
+  valid(list(w.newsAlbum,0,newsTown(w)?Object.keys(newsTitles).length+(teamTown(w)?n*(n-1):0):0)&&new Set(w.newsAlbum.map(newsKey)).size===w.newsAlbum.length)
   for(const e of w.newsAlbum){
     valid(Object.prototype.hasOwnProperty.call(newsTitles,e.headline))
     checkEvent(e,w,roster,keys)

@@ -1,3 +1,4 @@
+import {teamOf,teamTown,teamLimit} from './teams.js'
 import {newsTown,newsChoices,newsStep,tipTTL,lastWord} from './news.js'
 import {felineStep} from './feline.js'
 import {gap,sameArea,span,multi} from './district.js'
@@ -20,13 +21,13 @@ export function conversation(w,a,obs){
  if(near&&w.tick-r.signalled>=35)extra.push(26)
  if(a.cat)return {extra,friend}
  let sight=null
- if(w.tick-r.spoke>=75){
+ if(w.tick-r.spoke>=75||a.circle?.squad&&w.tick-a.circle.squad.spoke>=24&&teamOf(w,a.id)){
    const cat=obs.seen.filter(b=>b.cat).sort((x,y)=>distance(a,x)-distance(a,y))[0]
    const memory=Object.values(a.memory).filter(m=>m.cat&&w.tick-m.t<=6).sort((x,y)=>y.t-x.t)[0]
    const clue=cat||memory
    if(clue){
      sight={cat:clue.id,x:clue.x,y:clue.y,seen:cat?w.tick:memory.t}
-     extra.push(23,24)
+     if(w.tick-r.spoke>=75)extra.push(23,24)
    }
  }
  if(newsTown(w))return newsChoices(w,a,{extra,friend,sight})
@@ -154,6 +155,11 @@ export function validRoute(p,t,w){
    !(p.to===null&&p.path.length===1||person(p.to))||!Number.isInteger(p.seen)||p.seen<0||p.posted>t||
    !Number.isInteger(p.cat)||people[p.cat]?.cat!==true||!Number.isInteger(p.x)||p.x<0||p.x>=span(w)||
    !Number.isInteger(p.y)||p.y<0||p.y>=8)return false
+ if(p.club!=null||p.audience!=null){
+   if(!teamTown(w)||!Number.isInteger(p.club)||p.club<1||p.to!==null||p.path.length!==1||
+     !Array.isArray(p.audience)||!p.audience.length||p.audience.length>=teamLimit||
+     !p.audience.every(id=>person(id)&&id!==p.from)||new Set(p.audience).size!==p.audience.length)return false
+ }
  const used=new Set([p.to])
  let prev=null
  for(const h of p.path){
@@ -178,7 +184,7 @@ export function socialValid(s,t,w){
  const receipt=(p,v)=>Number.isInteger(v.read)&&v.read>p.posted&&v.read<=Math.min(t,p.seen+tipTTL)&&
    (v.checked===null?v.hit===null:Number.isInteger(v.checked)&&v.checked>v.read&&v.checked<=t&&typeof v.hit==='boolean')
  return s&&Array.isArray(s.together)&&s.together.every(k=>w.actors.some(a=>a.cat&&w.actors.some(b=>b.cat&&b.id>a.id&&k===a.id+'-'+b.id)))&&
-   Array.isArray(s.board)&&s.board.length<=(newsTown(w)?76:12)&&s.board.every(p=>validTip(p,t,w)&&
+   Array.isArray(s.board)&&s.board.length<=(teamTown(w)?112:newsTown(w)?76:12)&&s.board.every(p=>validTip(p,t,w)&&
     Object.entries(p.receipts).every(([key,v])=>w.actors[key]?.cat===false&&+key!==p.from&&receipt(p,v)))&&
    full(s.members)&&s.members.every((m,i)=>full(m.bond)&&m.bond.every(level)&&full(m.met)&&m.met.every(count)&&
     full(m.trustBy)&&m.trustBy.every(n=>level(n)&&n>=0)&&level(m.trust)&&m.trust>=0&&

@@ -92,7 +92,7 @@ export function personDay(w,id,point){
   const extra=id>=5&&!a.cat?'<button id="dayFinance">散歩の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
-  const connection=w.home.tier>=4?'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
+  const connection=w.home.tier>=4?(a.circle?.squad?'<button id="dayTeam">チーム ›</button>':'')+'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
   const first=clock(r.joined??day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small>'+connection+'</div>'+

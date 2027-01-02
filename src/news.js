@@ -1,3 +1,4 @@
+import {teamTown,teamOf,teamChoices,teamTitles,deliveredTo,resolveTeams} from './teams.js'
 import {clamp,drawAt} from './brain.js'
 import {gap,area,districts} from './district.js'
 
@@ -6,11 +7,12 @@ import {gap,area,districts} from './district.js'
 export const newsTown=w=>(w.home?.tier??w.tier)>=8
 export const newsActions=['個別に教える','伝言を送る','路地に誘う'].flatMap(v=>Array(10).fill(v))
   .concat(['誘いに応じる','今回は断る','待ち合わせへ','伝言を胸にしまう'])
-export const addressee=k=>k>=37&&k<=66?(k-37)%10:null
+export const addressee=k=>k>=71&&k<=80?k-71:k>=37&&k<=66?(k-37)%10:null
 export const discreet=k=>k>=23&&k<=25||k>=37&&k!==69
 export const newsTitles={read:'届いた便り',public:'掲示板に投稿',direct:'ふたりの内緒話',mistake:'猫の見間違い',relay:'伝言リレー',keep:'ひとりじめ',
   sealed:'胸にしまった伝言',match:'確かにいたよ',different:'あれ、いない？',ask:'路地へのお誘い',agree:'待ち合わせの約束',
-  decline:'また今度',meet:'路地で合流',waited:'待ちぼうけ',elapsed:'すれ違い',busy:'お誘い見送り'}
+  decline:'また今度',meet:'路地で合流',waited:'待ちぼうけ',elapsed:'すれ違い',busy:'お誘い見送り',...teamTitles}
+export const newsKey=e=>e.headline==='assist'?e.headline+'-'+e.ids.join('-'):e.headline
 export const circleRecord=()=>({invited:-100,sent:0,passed:0,sealed:0,asked:0,agreed:0,met:0,waited:0,checks:{},honor:{}})
 export const junction={x:16,y:4}
 export const atSquare=a=>!a.away&&a.act!==7&&gap(a,junction)<=2
@@ -38,18 +40,23 @@ function retell(w,a,raw){
 }
 // A delivery envelope carries no ground truth and no other reader's receipt.
 const envelope=p=>({cat:p.cat,x:p.x,y:p.y,seen:p.seen,from:p.from,posted:p.posted,to:p.to,
- path:p.path.map(h=>({...h}))})
+ path:p.path.map(h=>({...h})),...(p.club?{club:p.club,audience:p.audience.slice() }:{})})
 export function newsChoices(w,a,call){
  const {board,members}=w.home.social,r=members[a.id],t=w.tick,tip=r.tip
  const others=w.actors.filter(b=>!b.cat&&b!==a)
  const plan=myMeeting(w,a.id)
- const allow=p=>p.from!==a.id&&(p.to===null||p.to===a.id)&&!p.receipts[a.id]&&t-p.seen<tipTTL&&
+ const club=teamOf(w,a.id)
+ const allow=p=>p.from!==a.id&&deliveredTo(p,a.id)&&(!p.club||club?.id===p.club&&club.scores[p.from]?.since<p.posted&&club.scores[a.id].since<p.posted&&!a.circle.squad.lead)&&!p.receipts[a.id]&&t-p.seen<tipTTL&&
    !p.path.some(h=>h.id===a.id)&&!board.some(b=>b.receipts[a.id]&&ownsStory(b,p))
- const letter=!tip&&(board.find(p=>p.to===a.id&&allow(p))||board.find(allow))
+ const letter=!tip&&(board.find(p=>p.to===a.id&&allow(p))||board.find(p=>p.club&&allow(p))||board.find(allow))
  // Prior to opening, only the sender and the type of delivery are known.
- if(letter){call.unread={from:letter.from,posted:letter.posted,personal:letter.to!==null};call.extra.push(25)}
+ if(letter){call.unread={from:letter.from,posted:letter.posted,personal:letter.to!==null,club:letter.club};call.extra.push(25)}
  if(call.sight)call.sight=retell(w,a,call.sight)
- const forward=tip&&!tip.closed&&t+1-tip.seen<tipTTL&&tip.path.length<3
+ if(a.circle.squad){
+   if(club&&a.mind.share)call.teamSight=call.sight
+   if(!call.extra.includes(23))call.sight=null
+ }
+ const forward=tip&&!tip.club&&!tip.closed&&t+1-tip.seen<tipTTL&&tip.path.length<3
  const canPass=forward?others.filter(b=>!tip.path.some(h=>h.id===b.id)):[]
  if(canPass.length)call.extra.push(70)
  if(plan&&plan.agreed===null&&plan.to===a.id)call.extra.push(67,68)
@@ -60,6 +67,7 @@ export function newsChoices(w,a,call){
    if(!plan&&t-a.circle.invited>=100)call.extra.push(57+b.id)
  }
  call.audience=others.length;call.forwardCount=canPass.length
+ if(a.circle.squad)teamChoices(w,a,call)
  return call
 }
 const noNews=Array(13).fill(0)
@@ -95,7 +103,7 @@ function bulletin(w,record,kind,text,ids,letter=null){
 }
 function publish(w,b,record,pay){
  const {a,c}=b,k=c.k,id=a.id,r=w.home.social.members[id],to=addressee(k),t=w.tick
- const relay=k>=47&&k<57
+ const relay=k>=47&&k<57,club=k===85?teamOf(w,id):null
  let cat,x,y,seen,confidence,actual,path
  if(relay){
    const tip=r.tip
@@ -106,18 +114,23 @@ function publish(w,b,record,pay){
    path=tip.path
    tip.closed=true;a.circle.passed++
  }else{
-   ;({cat,x,y,seen,confidence}=c.signal.sight)
+   ;({cat,x,y,seen,confidence}=club?c.signal.teamSight:c.signal.sight)
    // For the town's retrospective only. Kept out of the recipient's memory.
    actual=Object.values(a.memory).find(m=>m.cat&&m.t===seen&&m.x===x&&m.y===y)?.id??cat
    path=[]
    r.spoke=t
-   if(k===23)r.posted++
+   if(club){a.circle.squad.spoke=t;club.scores[id].shares++}
+   else if(k===23)r.posted++
    else a.circle.sent++
  }
  const p={cat,x,y,seen,from:id,to,posted:t,read:null,receipts:{},actual,path:[...path,{id,t,confidence}]}
+ if(club){
+   p.club=club.id
+   p.audience=club.ids.filter(i=>i!==id)
+ }
  w.home.social.board.unshift(p)
- const kind=relay?'relay':to===null?'public':'direct'
- const target=to===null?'掲示板に':nameOf(w,to)+(relay?'に伝言':'だけに')
+ const kind=club?'dispatch':relay?'relay':to===null?'public':'direct'
+ const target=club?'仲間だけに':to===null?'掲示板に':nameOf(w,to)+(relay?'に伝言':'だけに')
  const text=a.name+'が'+target+'「'+districts[area(p)]+'に'+nameOf(w,cat)+(confidence<75?'かも':'がいたよ')+'」。'
  const e=bulletin(w,record,kind,text,[id],p)
  e.actual=actual
@@ -153,8 +166,9 @@ export function newsStep(w,before,record,visible,connect,pay){
  for(const b of before){
    const {a,c}=b,id=a.id,k=c.k,r=team.members[id]
    if(!a.circle)continue
-   if(k===23||k>=37&&k<57)publish(w,b,record,pay)
+   if(k===23||k===85||k>=37&&k<57)publish(w,b,record,pay)
    if(k===24){
+     if(a.circle.squad)a.circle.squad.spoke=t
      r.spoke=t;r.kept++;pay[id]+=.06*a.s
      bulletin(w,record,'keep',a.name+'は'+nameOf(w,c.signal.sight.cat)+'の目撃情報をひとりじめ。',[id])
    }
@@ -167,14 +181,16 @@ export function newsStep(w,before,record,visible,connect,pay){
      const p=team.board.find(v=>v.from===m.from&&v.posted===m.posted)
      p.receipts[id]={read:t,checked:null,hit:null}
      r.tip={...envelope(p),read:t,closed:false}
+     if(p.club)a.circle.squad.lead={from:p.from,posted:p.posted,read:t,started:null}
      r.read++;pay[id]+=.08*r.trustBy[p.from]
-     bulletin(w,record,'read',a.name+'が'+nameOf(w,p.from)+(p.to===null?'の投稿':'からの便り')+'を読んだ。',[id],p)
+     bulletin(w,record,'read',a.name+'が'+nameOf(w,p.from)+(p.club?'からのチーム便':p.to===null?'の投稿':'からの便り')+'を読んだ。',[id],p)
    }
    verifyNews(w,a,record,visible,connect,pay)
  }
  // Retain every actionable original even if a burst of relays fills the feed.
  team.board=team.board.filter((p,i)=>i<12||t-p.seen<=tipTTL)
  settleMeetings(w,before,record,visible,connect,pay)
+ if(teamTown(w))resolveTeams(w,before,record,connect,pay,tipTTL)
 }
 function settleMeetings(w,before,record,visible,connect,pay){
  const team=w.home.social,t=w.tick

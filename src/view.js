@@ -1,3 +1,4 @@
+import {teamOf,teamColor,teamName} from './teams.js'
 import {discreet,myMeeting,junction} from './news.js'
 import {area,backdrops,sameArea} from './district.js'
 import {sunny} from './range.js'
@@ -157,7 +158,7 @@ export function scene(w,chosen,ui={}){
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
     let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&discreet(a.act)?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36,69].includes(a.act))){
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36,69,86].includes(a.act))){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -165,6 +166,10 @@ export function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
+    const club=a.club??teamOf(w,a.id)?.id
+    if(club&&!ui.manual){
+      shadows.push('<g pointer-events="none" data-club="'+club+'"><title>'+teamName(club)+'</title><ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+2)+'" ry="15" stroke="'+teamColor(club)+'" stroke-width="6" fill="none"/><path d="M'+(x-rx-3)+' '+baseY+'v-33l25 8-25 9" stroke="#fffae7" stroke-width="4" stroke-linejoin="round" fill="'+teamColor(club)+'"/></g>')
+    }
     figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&discreet(a.act)?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)

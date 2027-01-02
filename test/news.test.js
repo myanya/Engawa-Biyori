@@ -20,7 +20,7 @@ const opt=(w,id,k)=>choices(w,w.actors[id],true).find(c=>c.k===k)
 const received=(w,id)=>row(w,id).tip
 const first=(w,kind)=>w.newsAlbum.find(e=>e.headline===kind)
 test('a mistaken recollection is stable for preview, not leaked in envelopes and can be turned off',()=>{
- const w=create(),clear=create()
+ const w=create(447,8),clear=create(447,8)
  clear.actors[5].mind.confuse=false
  const say=opt(w,5,23).signal.sight
  assert.equal(say.cat,1)
@@ -42,7 +42,7 @@ test('a mistaken recollection is stable for preview, not leaked in envelopes and
  assert.equal(read(w).home.social.board[0].actual,4)
 })
 test('addressed information takes a full turn to arrive and private notes do not leak to bystanders',()=>{
- const w=create()
+ const w=create(447,8)
  assert.equal(opt(w,2,40).peer,3)
  turn(w,{2:40,3:25,5:25})
  assert.ok(!received(w,3))
@@ -76,7 +76,7 @@ test('addressed information takes a full turn to arrive and private notes do not
  assert.equal(read(w).home.social.board[0].to,5)
 })
 test('reading cannot lower trust; a witness updates only the last sender, never an unseen original',()=>{
- const w=create()
+ const w=create(447,8)
  w.actors[5].mind.confuse=false
  turn(w,{5:39});turn(w,{2:25});turn(w,{2:50})
  move(w,3,15,4)
@@ -105,7 +105,7 @@ test('reading cannot lower trust; a witness updates only the last sender, never 
  assert.equal(received(sleep,3),null)
 })
 test('withholding a sighting does not make a post, or reveal who the favourite is',()=>{
- const w=create()
+ const w=create(447,8)
  turn(w,{5:24})
  assert.equal(row(w,5).kept,1)
  assert.equal(w.home.social.board.length,0)
@@ -115,7 +115,7 @@ test('withholding a sighting does not make a post, or reveal who the favourite i
  assert.ok(!choices(w,w.actors[2],true).some(c=>[0,1,2,4].includes(addressee(c.k))))
 })
 test('reply, refusal and silence are independent choices and a meeting never teleports the participants',()=>{
- const w=create()
+ const w=create(447,8)
  move(w,2,15,4);move(w,3,17,4)
  turn(w,{2:60,3:67})
  assert.equal(myMeeting(w,3).agreed,null)
@@ -143,7 +143,7 @@ test('reply, refusal and silence are independent choices and a meeting never tel
  assert.equal(w.catch,0)
 })
 test('only someone who waited can revise their assessment of a missed date',()=>{
- const w=create()
+ const w=create(447,8)
  move(w,2,15,4)
  turn(w,{2:60});turn(w,{3:67})
  assert.equal(w.actors[3].x,29)
@@ -158,7 +158,7 @@ test('only someone who waited can revise their assessment of a missed date',()=>
  assert.equal(read(w).actors[2].circle.waited,1)
 })
 test('invitations cannot overlap; new residents use the full recipient range and four-party relays',()=>{
- const w=create()
+ const w=create(447,8)
  for(let id=6;id<10;id++)updateResident(w,id,{...profileOf(w.actors[5]),name:'旅人'+id,start:1,width:12,access:[0,2]})
  turn(w,{2:66,3:66})
  assert.equal(myMeeting(w,9).from,2)
@@ -172,7 +172,7 @@ test('invitations cannot overlap; new residents use the full recipient range and
  assert.deepEqual(received(read(w),9),p)
 })
 test('the first relay survives log rollover and the original sender remains private after a fork',()=>{
- const h=new History(create())
+ const h=new History(create(447,8))
  for(let i=0;i<350;i++)h.advance()
  const a=read(h.w),p=first(a,'relay')
  assert.equal(p.t,9)
@@ -194,12 +194,12 @@ test('the first relay survives log rollover and the original sender remains priv
  assert.equal(read(h.w).actors[3].circle.agreed,0)
 })
 test('the actual meeting and archived address replay at the same time on seed 5',()=>{
- const h=new History(create(5))
+ const h=new History(create(5,8))
  for(let i=0;i<42;i++)h.advance()
  assert.deepEqual(['ask','agree','meet'].map(k=>first(h.w,k).t),[32,33,42])
  assert.deepEqual(first(h.w,'meet').ids,[2,5])
  assert.deepEqual(read(h.w).home.social,h.read(42).home.social)
- const m=new History(create())
+ const m=new History(create(447,8))
  m.advance({...idle(m.w),2:40});m.advance({...idle(m.w),3:25})
  const plan=m.prepare(first(m.w,'direct'))
  m.tryChange(plan,2,'same')
@@ -207,7 +207,7 @@ test('the actual meeting and archived address replay at the same time on seed 5'
  assert.equal(read(m.w).home.social.board[0].to,3)
 })
 test('reject corrupt routes, false receipts, hidden truth in memory, duplicate meetings and invalid photos',()=>{
- const w=create()
+ const w=create(447,8)
  turn(w,{5:39});turn(w,{2:25});turn(w,{2:50});turn(w,{3:25});turn(w,{2:60})
  for(const damage of [
    v=>v.home.social.board[0].path[1].confidence=100,
@@ -224,7 +224,7 @@ test('reject corrupt routes, false receipts, hidden truth in memory, duplicate m
  }
 })
 test('controlled comparison shows the spoken name diverging before the action, with separate CSV counts',()=>{
- const cfg=studyDefaults(),w=create()
+ const cfg=studyDefaults(),w=create(447,8)
  cfg.man=5;cfg.B[0].dream=true;cfg.B[1].confuse=false;cfg.turns=60;cfg.seeds=[447]
  const rows=[...runStudy(w,cfg)].filter(Boolean),r=rows[0]
  assert.equal(r.difference,1)

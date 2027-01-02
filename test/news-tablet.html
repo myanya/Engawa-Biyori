@@ -38,6 +38,8 @@ async function run(){
    check(one('#panel').scrollWidth<=one('#panel').clientWidth+1,'画面の横幅')
   }
   click('#play')
+  frame.contentWindow.confirm=()=>true
+  click('#file');one('#gardenMode').value='8';click('#new');click('#play')
   const fit=()=>rotate(()=>{
     validate()
     for(const b of d.querySelectorAll('#content button')){

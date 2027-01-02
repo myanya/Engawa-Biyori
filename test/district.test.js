@@ -16,7 +16,7 @@ const menu=(w,id)=>choices(w,w.actors[id],true).map(c=>c.k)
 const read=w=>loadWorld(JSON.stringify(w))
 test('three districts have independent grids, actors, furniture and learning inputs',()=>{
  const w=create()
- assert.equal(w.home.tier,8)
+ assert.equal(w.home.tier,9)
  assert.equal(span(w),33)
  assert.equal(w.actors.filter(a=>a.cat).length,3)
  assert.equal(w.actors.filter(a=>!a.cat).length,3)
@@ -139,8 +139,8 @@ test('two people can each read the same report, and only the witness revises sou
  assert.doesNotMatch(socialPage(w,5),/同じ場所にいた/)
  assert.doesNotMatch(personalStill(captureFrame(w),5),/data-report=/)
 })
-test('seed 447 retains every first catch and first visit through the next morning',()=>{
- const w=create()
+for(const tier of [8,9])test('seed 447 retains every first catch and first visit through the next morning, tier '+tier,()=>{
+ const w=create(447,tier)
  while(w.tick<3600)step(w)
  assert.equal(Object.keys(w.firsts).length,9)
  assert.ok(w.origins.length<=11)
@@ -149,7 +149,15 @@ test('seed 447 retains every first catch and first visit through the next mornin
  const saved=loadWorld(text),e=saved.firstVisits[0]
  assert.deepEqual([e.t,e.ids[0],area(e.spot),clock(e.t).time],[4,4,0,'08:01'])
  assert.equal(saved.daybook.scenes.length,0)
- assert.equal(saved.coNap.sleepers.length,2)
+ // Team activity changes the schedule. A day without a shared nap is valid too.
+ if(tier===8)assert.equal(saved.coNap.sleepers.length,2)
+ else{
+   assert.equal(w.coNap,null)
+   assert.equal(saved.coNap,null)
+   assert.deepEqual(saved.home.social.teams,w.home.social.teams)
+   assert.ok(saved.newsAlbum.some(e=>e.headline==='race'&&e.t===81))
+   assert.equal(saved.newsAlbum.filter(e=>e.headline==='assist'&&e.t===24).length,2)
+ }
  for(const p of Object.values(saved.firsts)){
    assert.ok(new History(saved).canTry(momentEvent(p)))
    const picture=still(p.frames.at(-1),p.cat,p.man,true)

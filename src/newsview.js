@@ -1,3 +1,5 @@
+import {teamTitles,teamName} from './teams.js'
+import {teamHint} from './teamview.js'
 import {area,localX,districts} from './district.js'
 import {portrait,nfmt} from './view.js'
 import {actionName,clock} from './sim.js'
@@ -6,9 +8,9 @@ import {newsTitles,addressee,lastWord,myMeeting,partnerOf,tipTTL} from './news.j
 const pctWord=value=>Math.round(100*value)+'%'
 const postTime=t=>clock(t).time+'　T '+nfmt(t)
 const atPlace=p=>districts[area(p)]+'（'+(localX(p)+1)+'列 '+(p.y+1)+'行）'
-const wordRoute=(w,p)=>p.path.map(h=>w.actors[h.id].name+' '+h.confidence+'%').join(' → ')+(p.to==null?' → 掲示板':' → '+w.actors[p.to].name+'宛')
+const wordRoute=(w,p)=>p.club?w.actors[p.from].name+' '+p.path[0].confidence+'% → '+teamName(p.club)+'（'+p.audience.map(i=>w.actors[i].name).join('・')+'）':p.path.map(h=>w.actors[h.id].name+' '+h.confidence+'%').join(' → ')+(p.to==null?' → 掲示板':' → '+w.actors[p.to].name+'宛')
 const receiptLine=v=>v.hit===null?'既読・未確認':(v.hit?'同じ場所にいた':'場所が違った')+'　信頼 '+pctWord(v.before)+' → '+pctWord(v.after)
-export const specificAct=(w,a,k)=>addressee(k)==null?actionName(a,k):w.actors[addressee(k)].name+['だけに教える','に取り次ぐ','を路地に誘う'][Math.floor((k-37)/10)]
+export const specificAct=(w,a,k)=>addressee(k)==null?actionName(a,k):w.actors[addressee(k)].name+(k>=71?'をチームに誘う':['だけに教える','に取り次ぐ','を路地に誘う'][Math.floor((k-37)/10)])
 export function newsNow(w,a){
  if(!a.circle||a.away)return ''
  const plan=myMeeting(w,a.id)
@@ -23,10 +25,11 @@ export function newsNow(w,a){
 }
 export function newsHint(w,a,menu){
  const call=menu.find(c=>c.signal)?.signal,tip=w.home.social.members[a.id].tip
- const list=[]
+ const list=[teamHint(w,a)].filter(Boolean)
  if(myMeeting(w,a.id))list.push(newsNow(w,a))
- if(call?.sight)list.push('目撃談　'+w.actors[call.sight.cat].name+'らしい（'+call.sight.confidence+'%）')
- if(call?.unread)list.push(w.actors[call.unread.from].name+'の'+(call.unread.personal?'個別の便り':'投稿')+'が届いています。')
+ const sight=call?.sight||(menu.some(c=>c.k===85)&&call?.teamSight)
+ if(sight)list.push('目撃談　'+w.actors[sight.cat].name+'らしい（'+sight.confidence+'%）')
+ if(call?.unread)list.push(w.actors[call.unread.from].name+'の'+(call.unread.club?'チーム便':call.unread.personal?'個別の便り':'投稿')+'が届いています。')
  if(tip)list.push('伝聞　'+w.actors[tip.cat].name+'・'+atPlace(tip)+'　'+lastWord(tip).confidence+'%')
  return list.join('　')
 }
@@ -39,14 +42,14 @@ export function trailLine(w,e,observer){
 function routeArt(w,p){
  const box=(id,tag)=>'<span>'+portrait(w.actors[id])+'<b>'+w.actors[id].name+'</b><small>'+tag+'</small></span>'
  const path=p.path.map(h=>box(h.id,'T '+h.t+' ・ '+h.confidence+'%'))
- path.push(p.to==null?'<span><b>掲示板</b><small>みんな宛</small></span>':box(p.to,'宛先'))
+ path.push(p.club?'<span><b>'+teamName(p.club)+'</b><small>'+p.audience.map(i=>w.actors[i].name).join('・')+'宛</small></span>':p.to==null?'<span><b>掲示板</b><small>みんな宛</small></span>':box(p.to,'宛先'))
  return '<div class="mailRoute">'+path.join('<i aria-hidden="true">→</i>')+'</div>'
 }
 function reportCard(w,p,id){
  const town=id<0,own=id===p.from,actual=town&&p.actual!==p.cat
  const readers=Object.entries(p.receipts).map(([i,v])=>w.actors[i].name+'　'+receiptLine(v)).join('　／　')
  const by=town?readers||'まだ誰も読んでいません':own?'自分が送った便り':receiptLine(p.receipts[id])
- const kind=p.path.length>1?'伝言':p.to==null?'掲示板':'個別の便り'
+ const kind=p.club?'チーム便':p.path.length>1?'伝言':p.to==null?'掲示板':'個別の便り'
  return '<article class="letterCard"><small>'+postTime(p.posted)+'　'+kind+'</small><b>'+atPlace(p)+' に'+w.actors[p.cat].name+'の姿</b>'+
    routeArt(w,p)+'<small>目撃 '+postTime(p.seen)+(actual?'　<em>実際は'+w.actors[p.actual].name+'</em>':'')+'</small><small>'+by+
    (w.tick-p.seen>tipTTL?'　・　期限終了':'')+'</small></article>'
@@ -75,6 +78,7 @@ export function newsPage(w,filter){
  const tabs=['すべて','目撃と伝言','誘いと約束']
  const list=w.newsAlbum,shown=new Set(list.filter(e=>e.headline==='mistake').map(e=>e.n))
  const cards=list.map((e,i)=>{
+   if(teamTitles[e.headline])return ''
    if(shown.has(e.n)&&e.headline!=='mistake')return ''
    const meet=['ask','agree','decline','meet','waited','elapsed'].includes(e.headline)
    if(filter&&filter!==(meet?2:1))return ''

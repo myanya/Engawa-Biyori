@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縁側日和 v0.6.4 ｜ 猫と人の観察日記</title>
+<title>縁側日和 v0.6.5 ｜ 猫と人の観察日記</title>
 <style>*{box-sizing:border-box}
 :root{--green:#21584d;--ink:#273e39;--soft:#e5ecdf;--faint:#64766d;--c:#b55530;--line:#dfdfd2;--bg:#f6f5ed}
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.63}
@@ -504,7 +504,7 @@ dialog.wide{width:min(1000px,94vw)}
 .snapRow span{grid-column:1/-1}
 #gardenMode{max-width:100%;font-size:14px}
 #controls .activities{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}
-.activities button{flex:auto;font-size:12px}
+.activities button{flex:auto;font-size:12px;white-space:normal;line-height:1.3;min-width:46px}
 .rangeGrid{display:grid;grid-template-columns:58% 1fr;gap:18px;align-items:center;margin:12px auto}
 .rangeMap{display:block;border-radius:12px;width:100%;margin-bottom:7px}
 .taste{display:grid;gap:9px;padding:12px;background:#f1f3e6;border-radius:12px;font-size:13px}
@@ -713,7 +713,7 @@ button.letterCard:hover{border-color:#246456;box-shadow:0 3px 8px #1e453916}
 .briefPost{font-size:14px;line-height:1.9}
 #controls .postBox{grid-column:1/-1;padding:5px;border-radius:12px;background:#e6f1e9}
 #controls .postBox select{font:inherit;min-height:44px;max-width:100%}
-#controls .postBox button{flex:1 1 72px;min-height:44px}
+#controls .postBox button{flex:1 1 54px;min-height:44px}
 #controls .postBox label{display:flex;align-items:center;gap:6px}
 #controls .postBox .activities{margin-top:4px}
 @media(max-width:540px){
@@ -728,6 +728,34 @@ button.letterCard:hover{border-color:#246456;box-shadow:0 3px 8px #1e453916}
 }
 @media(orientation:portrait) and (min-width:661px) and (max-height:965px){
  #map.piloting.posting{max-width:calc(150vh - 865px)}
+}
+
+/* Team register and paired memories */
+.teamBoard{border:1px solid #cadccd;border-radius:18px;overflow:hidden;margin:14px 0;background:#fffef8}
+.clubRibbon{display:flex;align-items:center;gap:12px;padding:13px 16px;color:#fff}
+.clubRibbon small,.scoreRow small{display:block;margin-top:3px;font-size:12px}
+.clubRibbon small{color:#fff7e6}
+.clubRibbon strong{font-size:22px;letter-spacing:2px}
+.clubRibbon>b{margin-left:auto;background:#ffffff22;padding:6px 14px;border-radius:20px;white-space:nowrap}
+.clubStamp{width:55px;height:55px}
+.scoreRow{display:grid;align-items:center;grid-template-columns:2.3fr repeat(4,1fr);padding:10px 12px;text-align:center;color:#225548;font-size:18px}
+.scoreRow.cap{color:#586954;background:#eff4e9;font-size:13px;font-weight:bold}
+.scoreRow>span:first-child{display:flex;align-items:center;text-align:left;gap:9px;font-size:14px}
+.scoreRow .portrait{width:46px;height:46px;margin:0;flex-shrink:0}
+.scoreRow small{color:#677164;font-size:11px}
+.scoreRow+.scoreRow{border-top:1px solid #e1e7da}
+.scoreRow.me{background:#fff7df}
+.smallCrew{font-size:14px;color:#546f69}
+.teamCard strong{color:#286653}
+.teamCard.won{background:#ecf6f0;border-color:#aacfb6}
+.teamCard .mailRoute b{display:block;font-size:14px}
+.teamCard .mailRoute small{font-size:12px}
+#teamStories{background:#e2f0e7;color:#215b4e;border-color:#b2d4bf}
+@media(max-width:520px){
+ .scoreRow{padding:9px 4px;font-size:14px;grid-template-columns:2.3fr 1fr 1fr 1.1fr 1.4fr}
+ .scoreRow>span:first-child{font-size:12px;gap:2px}
+ .scoreRow .portrait{width:30px;height:34px}
+ .scoreRow.cap,.teamCard .mailRoute b,.teamCard .mailRoute small{font-size:11px}
 }
 </style>
 </head>
@@ -780,7 +808,7 @@ button.letterCard:hover{border-color:#246456;box-shadow:0 3px 8px #1e453916}
 </symbol>
 <symbol id="paw" viewBox="0 0 32 32"><path fill="currentColor" d="M4 9h4v2h2v6H4v-2H2v-4h2zM10 3h5v9h-5v-2H8V5h2zM18 3h5v2h2v5h-2v2h-5zM26 9h4v2h2v4h-2v2h-6v-6h2zM12 14h9v2h3v3h3v3h2v5h-3v2h-6v-2h-7v2H7v-2H4v-5h2v-3h3v-3h3z"/></symbol>
 </defs></svg>
-<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.4</span></div>
+<header><nav><div class="brand"><svg width="32" height="32"><use href="#paw"/></svg>縁側日和<small>猫と人の観察日記</small><span class="version">v0.6.5</span></div>
 <div class="tools"><button id="help" title="遊び方">遊び方</button><button id="sharedBeds">庭の寝床</button><button id="study">比較実験</button><button id="file">保存・読込</button><button id="log">観察日記</button></div>
 </nav></header>
 <main>
@@ -819,7 +847,7 @@ button.letterCard:hover{border-color:#246456;box-shadow:0 3px 8px #1e453916}
 </aside>
 </div>
 <section class="recent"><div class="row"><h2>町のできごと</h2><button id="alllog" class="link">日記を開く　›</button></div><div id="events"></div></section>
-<footer>縁側日和　試作 v0.6.4　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
+<footer>縁側日和　試作 v0.6.5　 /　 観察データはこの端末だけで処理されます。終了前に保存してください。</footer>
 </main>
 <dialog id="panel">
 <div class="row title"><h2 id="dtitle"></h2><button id="close" aria-label="閉じる">閉じる ×</button></div>
@@ -836,7 +864,7 @@ const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
 // Simulation draws are addressed by their purpose, individual, turn and slot.
 // No cursor is shared between decisions. The branch number is deliberately
 // absent, so both sides of an experiment use the same draws.
-const streams={weights:1,action:2,recall:3,alternative:4,environment:5,sighting:6}
+const streams={weights:1,action:2,recall:3,alternative:4,environment:5,sighting:6,recruit:7}
 function mix32(x){
   x=Math.imul(x^(x>>>16),0x7feb352d)
   x=Math.imul(x^(x>>>15),0x846ca68b)
@@ -852,7 +880,7 @@ function drawAt(seed,stream,id,turn,slot=0){
   return mix32(x+Math.imul(slot+1,0xc2b2ae35))/4294967296
 }
 const baseInputs=45
-const FEATURE_COUNT=baseInputs+10+4+8+5+8+8+2+9+13
+const FEATURE_COUNT=baseInputs+10+4+8+5+8+8+2+9+13+15
 function net(next,width,count){
   const row=(n,k)=>[...Array(n)].map(()=>k*(next()*2-1))
   return {a:Array.from({length:width},()=>row(baseInputs,.19)), b:Array.from({length:count},()=>row(width,.09)), bias:row(count,0)}
@@ -863,7 +891,7 @@ function brain(w,width,id){
   // Append household inputs after drawing the existing weights. Adding a
   // new situation must not reshuffle the policy for an ordinary morning.
   const q=net(next,width,1),world=net(next,width,6)
-  for(const end of [55,59,67,72,80,88,90,99,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
+  for(const end of [55,59,67,72,80,88,90,99,112,FEATURE_COUNT])for(const n of [q,world])for(const row of n.a)while(row.length<end)row.push(.19*(next()*2-1))
   return {q,world,updates:0,dreams:0,loss:0,buffer:[],lastDream:null}
 }
 function product(xs,ys){let v=0;for(let i=0;i<xs.length;i++)v+=xs[i]*ys[i];return v}
@@ -1133,7 +1161,7 @@ function keepLife(w,e){
 // Each household makes its own choices. An earlier stage is also selectable
 // for paired observations of the same random draws with fewer mechanisms.
 
-const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち','猫社会と観察学習','人間社会と情報交換']
+const stages=['留守番の庭','ふたりの仕事','猫の一日','身につく習慣','みんなの交流','路地のある町','町の仲間たち','猫社会と観察学習','人間社会と情報交換','猫キャッチチーム']
 const jobs=['','','デザイナー','本屋の店員','','写真家']
 const hobbies=['','','お茶','読書','','写真']
 const shiftsFor=id=>id>=5?[]:id===keeper?[375,900,1425]:[225,1200]
@@ -1522,16 +1550,195 @@ function felineStep(w,before,pay,record,visible,levelAt,connect){
 
 
 
+// Invitation actions encode the addressee. IDs 0..9 are stable even after edits.
+const teamTown=w=>(w.home?.tier??w.tier)>=9
+const teamActs=[...Array(10).fill('チームに誘う'),'参加する','参加を断る','脱退する','解散する','仲間に知らせる','手がかりを追う']
+const teamTitles={invite:'チームへの誘い',form:'チーム結成',join:'新しい仲間',pass:'今回はひとりで',timeout:'招待の期限',occupied:'誘えなかった日',
+  quit:'チームを離れて',close:'チーム解散',dispatch:'仲間に知らせた',track:'手がかりを追って',assist:'連携キャッチ',race:'仲間に先を越された',tie:'ふたり以上で同時に'}
+const teamBook=()=>({serial:0,clubs:[],offers:[]})
+const teamRecord=()=>({asked:-72,spoke:-24,lead:null})
+const teamOf=(w,id)=>w.home?.social?.teams?.clubs.find(c=>c.ids.includes(id))
+const offerFor=(w,id)=>w.home.social.teams.offers.find(o=>o.from===id||o.to===id)
+const teamColor=n=>['#246455','#9c5550','#795294','#375e89'][(n-1)%4]
+const teamName=n=>['ひなた','たんぽぽ','夕やけ','こもれび','すずらん','ほたる','あじさい'][ (n-1)%7 ]+'組'+(n>7?'・'+n:'')
+const inviteLife=24
+const teamLimit=4
+const deliveredTo=(p,id)=>p.club!=null?p.audience.includes(id):p.to===null||p.to===id
+const teamLead=(w,a)=>{
+ const lead=a.circle?.squad?.lead
+ if(!lead)return null
+ const message=w.home.social.board.find(p=>p.from===lead.from&&p.posted===lead.posted)
+ if(!message)return null
+ const {x,y,cat,seen,from}=message
+ return {x,y,cat,seen,from}
+}
+function memberScore(t){return {since:t,shares:0,runs:0,catches:0,assists:0}}
+function teamChoices(w,a,call){
+ const id=a.id,r=a.circle.squad,c=teamOf(w,id),offer=offerFor(w,id)
+ call.club=c?.id
+ if(offer?.to===id){
+   call.inviter=offer.from
+   call.extra.push(81,82)
+ }
+ if(!offer&&(!c||c.ids[0]===id&&c.ids.length<teamLimit)&&w.tick-r.asked>=72){
+   // Do not reveal other people's memberships or pending decisions in this menu.
+   for(const b of w.actors)if(!b.cat&&b.id!==id&&!c?.ids.includes(b.id))call.extra.push(71+b.id)
+ }
+ if(!c)return
+ call.extra.push(83)
+ if(c.ids[0]===id)call.extra.push(84)
+ if(call.teamSight&&w.tick-r.spoke>=24&&a.mind.share)call.extra.push(85)
+ const p=teamLead(w,a)
+ if(p&&area(a)===area(p))call.extra.push(86)
+}
+// Look only at the received coordinates and one's own field of view.
+// Crossing a threshold still requires a normal, permitted travel action.
+function followStep(w,a,obs,dirs,reachable){
+ const lead=teamLead(w,a),goal=obs.seen.find(b=>b.id===lead.cat)||lead
+ const open=dirs.slice(1).map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>
+   reachable(w,a,p)&&!obs.seen.some(b=>gap(p,b)===0)&&gap(p,goal)<gap(a,goal))
+ return open[0]||{x:a.x,y:a.y}
+}
+const noClub=Array(15).fill(0)
+function teamFeatures(w,a,k,call){
+ if(!a.circle?.squad||!call)return {x:noClub,prior:0}
+ const ask=k>=71&&k<=80,r=w.home.social.members[a.id]
+ const other=ask?k-71:call.inviter,club=teamOf(w,a.id),lead=teamLead(w,a)
+ const to=lead&&area(a)!==area(lead)?(area(a)===1?area(lead):1):-1
+ const travel=to>=0&&k===27+to&&allowed(w,a,area(lead))
+ const trust=other==null?0:r.trustBy[other],bond=other==null?0:r.bond[other]
+ const honor=other==null?0:(a.circle.honor[other]??.5)
+ const ready=k===25&&call.unread.club!=null
+ const x=[+ask,+(k===81),+(k===82),+(k===83),+(k===84),+(k===85),+(k===86),+ready,+!!club,
+   bond,trust,honor,+(!!lead),+travel,k===85?call.teamSight.confidence/100:0]
+ let prior=ask?-.12-a.mind.temp*Math.log(Math.max(1,call.audience-(club?club.ids.length-1:0))):
+   k===81?.17:k===82?-.23:k===83||k===84?-1.02:k===85?.22:k===86?.24:ready?.61:travel?.87:0
+ if(ask||k===81)prior+=.09*bond+.08*(trust+honor-1)
+ return {x,prior}
+}
+function teamNote(w,record,kind,text,ids,club){
+ const e=record(w,'daily',text,ids.slice())
+ e.activity='news';e.headline=kind
+ if(club)e.club=club.id
+ return e
+}
+function settleSearch(w,club,before,record,connect,pay,ttl){
+ const {ids,scores}=club,t=w.tick,at=id=>w.actors[id],name=id=>at(id).name
+ const say=(kind,line,who)=>{
+   const e=teamNote(w,record,kind,line,who,club)
+   if(kind==='tie')return
+   const a=at(who[0]),lead=a.circle.squad.lead
+   const p=w.home.social.board.find(b=>b.from===lead.from&&b.posted===lead.posted)
+   // Preserve the route for the observer even after the bulletin expires.
+   e.chase={...a.circle.squad.lead,cat:p.cat,actual:p.actual,seen:p.seen,confidence:p.path[0].confidence}
+ }
+ const hits=w.pairs.filter(p=>p.start&&ids.includes(p.man))
+ for(const {man} of hits)scores[man].catches++
+ for(const id of ids){
+   const a=at(id),r=a.circle.squad,lead=teamLead(w,a)
+   if(!lead){r.lead=null;continue}
+   if(t-lead.seen>ttl){r.lead=null;continue}
+   const b=before[id],to=area(a)
+   const arrived=area(b)!==area(lead)&&to!==area(b)&&to===(area(b)===1?area(lead):1)
+   if(!r.lead.started&&(a.act===86||arrived&&allowed(w,a,area(lead)))&&r.lead.read<t){
+     r.lead.started=t;scores[id].runs++
+     say('track',a.name+'が'+name(lead.from)+'の便りを頼りに、'+districts[area(lead)]+'で目撃されたという'+name(lead.cat)+'を探し始めた。',[id])
+     pay[id]+=.055
+   }
+ }
+ // A result is reported to the people involved. Never pick a winner by array order.
+ for(const cat of new Set(hits.map(h=>h.cat))){
+   const winners=hits.filter(p=>p.cat===cat).map(p=>p.man)
+   const runners=ids.filter(i=>at(i).circle.squad.lead?.started&&teamLead(w,at(i))?.cat===cat)
+   if(winners.length>1)say('tie',winners.map(name).join('と')+'が同じ手で'+name(cat)+'をキャッチ！',winners)
+   for(const id of runners){
+     const source=teamLead(w,at(id)).from
+     if(winners.includes(id)){
+       scores[source].assists++
+       const voluntary=hits.find(p=>p.cat===cat&&p.man===id).by[0]===cat
+       say('assist',name(source)+'が知らせた'+name(cat)+(voluntary?'が、'+name(id)+'にすりすり！':'を、'+name(id)+'がキャッチ！'),[id,source])
+       pay[id]+=.21;pay[source]+=.32*at(source).traits.care
+       connect(at(id),source,.92);connect(at(source),id,.7)
+     }else{
+       say('race',name(id)+'も探していた'+name(cat)+'を、'+winners.map(name).join('と')+'が先にキャッチ。',[id,...winners])
+       pay[id]-=.065*at(id).s
+     }
+     at(id).circle.squad.lead=null
+   }
+ }
+}
+function enroll(w,book,o,record,connect,pay){
+ const t=w.tick,{from,to}=o,one=w.actors[from],two=w.actors[to]
+ let c=teamOf(w,from)
+ if(!c){
+   c={id:++book.serial,born:t,ids:[from],scores:{[from]:memberScore(t)}}
+   book.clubs.push(c)
+ }
+ c.ids.push(to);c.scores[to]=memberScore(t)
+ const text=o.club?two.name+'が'+teamName(c.id)+'に加わった。':one.name+'と'+two.name+'が「'+teamName(c.id)+'」を結成！'
+ teamNote(w,record,o.club?'join':'form',text,c.ids,c)
+ for(const [id,peer] of [[from,to],[to,from]]){
+   connect(w.actors[id],peer,.57);pay[id]+=.12*w.actors[id].traits.care
+ }
+}
+function resolveTeams(w,before,record,connect,pay,ttl){
+ const book=w.home.social.teams,t=w.tick,actor=id=>w.actors[id]
+ // All deliveries and catches use the roster at decision time. Departures
+ // and replies become effective only after this turn's work has been counted.
+ for(const c of book.clubs.slice()){
+   settleSearch(w,c,before,record,connect,pay,ttl)
+   const left=c.ids.filter(id=>actor(id).act===83),close=actor(c.ids[0]).act===84||c.ids.length-left.length<2
+   for(const id of left)teamNote(w,record,'quit',actor(id).name+'が'+teamName(c.id)+'を離れた。',c.ids,c)
+   if(close){
+     teamNote(w,record,'close',teamName(c.id)+'は解散。また会おうね。',c.ids,c)
+     book.clubs.splice(book.clubs.indexOf(c),1)
+   }
+   for(const id of close?c.ids:left){
+     actor(id).circle.squad.lead=null
+     delete c.scores[id]
+   }
+   c.ids=c.ids.filter(id=>!left.includes(id))
+   for(const id of c.ids)if(left.includes(actor(id).circle.squad.lead?.from))actor(id).circle.squad.lead=null
+ }
+ for(const o of book.offers.slice()){
+   const {from,to}=o,a=actor(from),b=actor(to),c=teamOf(w,from)
+   const cancelled=(c?.id??null)!==o.club
+   if(!cancelled&&b.act===81)enroll(w,book,o,record,connect,pay)
+   else if(!cancelled&&b.act===82)teamNote(w,record,'pass',b.name+'は'+a.name+'の勧誘に「今日はひとりで」。',[to,from],c)
+   else if(cancelled||t>=o.until)teamNote(w,record,'timeout',a.name+'から'+b.name+'への招待が終了した。',[from,to],c)
+   else continue
+   book.offers.splice(book.offers.indexOf(o),1)
+ }
+ // Resolve clashing invitations by a dedicated seed draw, never by NN priority.
+ const asking=before.filter(b=>b.c.k>=71&&b.c.k<=80)
+ for(const b of asking)b.lot=drawAt(w.seed,'recruit',b.a.id,t)
+ for(const {a,c} of asking.sort((l,r)=>l.lot-r.lot)){
+   const from=a.id,to=c.k-71,club=teamOf(w,from)
+   a.circle.squad.asked=t
+   if(offerFor(w,from)||offerFor(w,to)||teamOf(w,to)||(club?.id??null)!==(c.signal.club??null)){
+     teamNote(w,record,'occupied',a.name+'は'+actor(to).name+'を今回は誘えなかった。',[from],club)
+     pay[from]-=.035;continue
+   }
+   book.offers.push({from,to,asked:t,until:t+inviteLife,club:club?.id??null})
+   teamNote(w,record,'invite',a.name+'が'+actor(to).name+'を'+(club?teamName(club.id)+'に誘った。':'「一緒に猫を探さない？」と誘った。'),[from,to],club)
+ }
+}
+
+
+
+
+
 // The action itself carries the chosen recipient. Manual histories, dream
 // samples and alternative branches can thus replay an exact delivery.
 const newsTown=w=>(w.home?.tier??w.tier)>=8
 const newsActions=['個別に教える','伝言を送る','路地に誘う'].flatMap(v=>Array(10).fill(v))
   .concat(['誘いに応じる','今回は断る','待ち合わせへ','伝言を胸にしまう'])
-const addressee=k=>k>=37&&k<=66?(k-37)%10:null
+const addressee=k=>k>=71&&k<=80?k-71:k>=37&&k<=66?(k-37)%10:null
 const discreet=k=>k>=23&&k<=25||k>=37&&k!==69
 const newsTitles={read:'届いた便り',public:'掲示板に投稿',direct:'ふたりの内緒話',mistake:'猫の見間違い',relay:'伝言リレー',keep:'ひとりじめ',
   sealed:'胸にしまった伝言',match:'確かにいたよ',different:'あれ、いない？',ask:'路地へのお誘い',agree:'待ち合わせの約束',
-  decline:'また今度',meet:'路地で合流',waited:'待ちぼうけ',elapsed:'すれ違い',busy:'お誘い見送り'}
+  decline:'また今度',meet:'路地で合流',waited:'待ちぼうけ',elapsed:'すれ違い',busy:'お誘い見送り',...teamTitles}
+const newsKey=e=>e.headline==='assist'?e.headline+'-'+e.ids.join('-'):e.headline
 const circleRecord=()=>({invited:-100,sent:0,passed:0,sealed:0,asked:0,agreed:0,met:0,waited:0,checks:{},honor:{}})
 const junction={x:16,y:4}
 const atSquare=a=>!a.away&&a.act!==7&&gap(a,junction)<=2
@@ -1559,18 +1766,23 @@ function retell(w,a,raw){
 }
 // A delivery envelope carries no ground truth and no other reader's receipt.
 const envelope=p=>({cat:p.cat,x:p.x,y:p.y,seen:p.seen,from:p.from,posted:p.posted,to:p.to,
- path:p.path.map(h=>({...h}))})
+ path:p.path.map(h=>({...h})),...(p.club?{club:p.club,audience:p.audience.slice() }:{})})
 function newsChoices(w,a,call){
  const {board,members}=w.home.social,r=members[a.id],t=w.tick,tip=r.tip
  const others=w.actors.filter(b=>!b.cat&&b!==a)
  const plan=myMeeting(w,a.id)
- const allow=p=>p.from!==a.id&&(p.to===null||p.to===a.id)&&!p.receipts[a.id]&&t-p.seen<tipTTL&&
+ const club=teamOf(w,a.id)
+ const allow=p=>p.from!==a.id&&deliveredTo(p,a.id)&&(!p.club||club?.id===p.club&&club.scores[p.from]?.since<p.posted&&club.scores[a.id].since<p.posted&&!a.circle.squad.lead)&&!p.receipts[a.id]&&t-p.seen<tipTTL&&
    !p.path.some(h=>h.id===a.id)&&!board.some(b=>b.receipts[a.id]&&ownsStory(b,p))
- const letter=!tip&&(board.find(p=>p.to===a.id&&allow(p))||board.find(allow))
+ const letter=!tip&&(board.find(p=>p.to===a.id&&allow(p))||board.find(p=>p.club&&allow(p))||board.find(allow))
  // Prior to opening, only the sender and the type of delivery are known.
- if(letter){call.unread={from:letter.from,posted:letter.posted,personal:letter.to!==null};call.extra.push(25)}
+ if(letter){call.unread={from:letter.from,posted:letter.posted,personal:letter.to!==null,club:letter.club};call.extra.push(25)}
  if(call.sight)call.sight=retell(w,a,call.sight)
- const forward=tip&&!tip.closed&&t+1-tip.seen<tipTTL&&tip.path.length<3
+ if(a.circle.squad){
+   if(club&&a.mind.share)call.teamSight=call.sight
+   if(!call.extra.includes(23))call.sight=null
+ }
+ const forward=tip&&!tip.club&&!tip.closed&&t+1-tip.seen<tipTTL&&tip.path.length<3
  const canPass=forward?others.filter(b=>!tip.path.some(h=>h.id===b.id)):[]
  if(canPass.length)call.extra.push(70)
  if(plan&&plan.agreed===null&&plan.to===a.id)call.extra.push(67,68)
@@ -1581,6 +1793,7 @@ function newsChoices(w,a,call){
    if(!plan&&t-a.circle.invited>=100)call.extra.push(57+b.id)
  }
  call.audience=others.length;call.forwardCount=canPass.length
+ if(a.circle.squad)teamChoices(w,a,call)
  return call
 }
 const noNews=Array(13).fill(0)
@@ -1616,7 +1829,7 @@ function bulletin(w,record,kind,text,ids,letter=null){
 }
 function publish(w,b,record,pay){
  const {a,c}=b,k=c.k,id=a.id,r=w.home.social.members[id],to=addressee(k),t=w.tick
- const relay=k>=47&&k<57
+ const relay=k>=47&&k<57,club=k===85?teamOf(w,id):null
  let cat,x,y,seen,confidence,actual,path
  if(relay){
    const tip=r.tip
@@ -1627,18 +1840,23 @@ function publish(w,b,record,pay){
    path=tip.path
    tip.closed=true;a.circle.passed++
  }else{
-   ;({cat,x,y,seen,confidence}=c.signal.sight)
+   ;({cat,x,y,seen,confidence}=club?c.signal.teamSight:c.signal.sight)
    // For the town's retrospective only. Kept out of the recipient's memory.
    actual=Object.values(a.memory).find(m=>m.cat&&m.t===seen&&m.x===x&&m.y===y)?.id??cat
    path=[]
    r.spoke=t
-   if(k===23)r.posted++
+   if(club){a.circle.squad.spoke=t;club.scores[id].shares++}
+   else if(k===23)r.posted++
    else a.circle.sent++
  }
  const p={cat,x,y,seen,from:id,to,posted:t,read:null,receipts:{},actual,path:[...path,{id,t,confidence}]}
+ if(club){
+   p.club=club.id
+   p.audience=club.ids.filter(i=>i!==id)
+ }
  w.home.social.board.unshift(p)
- const kind=relay?'relay':to===null?'public':'direct'
- const target=to===null?'掲示板に':nameOf(w,to)+(relay?'に伝言':'だけに')
+ const kind=club?'dispatch':relay?'relay':to===null?'public':'direct'
+ const target=club?'仲間だけに':to===null?'掲示板に':nameOf(w,to)+(relay?'に伝言':'だけに')
  const text=a.name+'が'+target+'「'+districts[area(p)]+'に'+nameOf(w,cat)+(confidence<75?'かも':'がいたよ')+'」。'
  const e=bulletin(w,record,kind,text,[id],p)
  e.actual=actual
@@ -1674,8 +1892,9 @@ function newsStep(w,before,record,visible,connect,pay){
  for(const b of before){
    const {a,c}=b,id=a.id,k=c.k,r=team.members[id]
    if(!a.circle)continue
-   if(k===23||k>=37&&k<57)publish(w,b,record,pay)
+   if(k===23||k===85||k>=37&&k<57)publish(w,b,record,pay)
    if(k===24){
+     if(a.circle.squad)a.circle.squad.spoke=t
      r.spoke=t;r.kept++;pay[id]+=.06*a.s
      bulletin(w,record,'keep',a.name+'は'+nameOf(w,c.signal.sight.cat)+'の目撃情報をひとりじめ。',[id])
    }
@@ -1688,14 +1907,16 @@ function newsStep(w,before,record,visible,connect,pay){
      const p=team.board.find(v=>v.from===m.from&&v.posted===m.posted)
      p.receipts[id]={read:t,checked:null,hit:null}
      r.tip={...envelope(p),read:t,closed:false}
+     if(p.club)a.circle.squad.lead={from:p.from,posted:p.posted,read:t,started:null}
      r.read++;pay[id]+=.08*r.trustBy[p.from]
-     bulletin(w,record,'read',a.name+'が'+nameOf(w,p.from)+(p.to===null?'の投稿':'からの便り')+'を読んだ。',[id],p)
+     bulletin(w,record,'read',a.name+'が'+nameOf(w,p.from)+(p.club?'からのチーム便':p.to===null?'の投稿':'からの便り')+'を読んだ。',[id],p)
    }
    verifyNews(w,a,record,visible,connect,pay)
  }
  // Retain every actionable original even if a burst of relays fills the feed.
  team.board=team.board.filter((p,i)=>i<12||t-p.seen<=tipTTL)
  settleMeetings(w,before,record,visible,connect,pay)
+ if(teamTown(w))resolveTeams(w,before,record,connect,pay,tipTTL)
 }
 function settleMeetings(w,before,record,visible,connect,pay){
  const team=w.home.social,t=w.tick
@@ -1758,6 +1979,7 @@ function settleMeetings(w,before,record,visible,connect,pay){
 
 
 
+
 const distance=gap
 const socialEnabled=w=>w.home.tier>=4
 const canLearn=a=>a.mind.learn&&a.mind.online!==false
@@ -1774,13 +1996,13 @@ function conversation(w,a,obs){
  if(near&&w.tick-r.signalled>=35)extra.push(26)
  if(a.cat)return {extra,friend}
  let sight=null
- if(w.tick-r.spoke>=75){
+ if(w.tick-r.spoke>=75||a.circle?.squad&&w.tick-a.circle.squad.spoke>=24&&teamOf(w,a.id)){
    const cat=obs.seen.filter(b=>b.cat).sort((x,y)=>distance(a,x)-distance(a,y))[0]
    const memory=Object.values(a.memory).filter(m=>m.cat&&w.tick-m.t<=6).sort((x,y)=>y.t-x.t)[0]
    const clue=cat||memory
    if(clue){
      sight={cat:clue.id,x:clue.x,y:clue.y,seen:cat?w.tick:memory.t}
-     extra.push(23,24)
+     if(w.tick-r.spoke>=75)extra.push(23,24)
    }
  }
  if(newsTown(w))return newsChoices(w,a,{extra,friend,sight})
@@ -1908,6 +2130,11 @@ function validRoute(p,t,w){
    !(p.to===null&&p.path.length===1||person(p.to))||!Number.isInteger(p.seen)||p.seen<0||p.posted>t||
    !Number.isInteger(p.cat)||people[p.cat]?.cat!==true||!Number.isInteger(p.x)||p.x<0||p.x>=span(w)||
    !Number.isInteger(p.y)||p.y<0||p.y>=8)return false
+ if(p.club!=null||p.audience!=null){
+   if(!teamTown(w)||!Number.isInteger(p.club)||p.club<1||p.to!==null||p.path.length!==1||
+     !Array.isArray(p.audience)||!p.audience.length||p.audience.length>=teamLimit||
+     !p.audience.every(id=>person(id)&&id!==p.from)||new Set(p.audience).size!==p.audience.length)return false
+ }
  const used=new Set([p.to])
  let prev=null
  for(const h of p.path){
@@ -1932,7 +2159,7 @@ function socialValid(s,t,w){
  const receipt=(p,v)=>Number.isInteger(v.read)&&v.read>p.posted&&v.read<=Math.min(t,p.seen+tipTTL)&&
    (v.checked===null?v.hit===null:Number.isInteger(v.checked)&&v.checked>v.read&&v.checked<=t&&typeof v.hit==='boolean')
  return s&&Array.isArray(s.together)&&s.together.every(k=>w.actors.some(a=>a.cat&&w.actors.some(b=>b.cat&&b.id>a.id&&k===a.id+'-'+b.id)))&&
-   Array.isArray(s.board)&&s.board.length<=(newsTown(w)?76:12)&&s.board.every(p=>validTip(p,t,w)&&
+   Array.isArray(s.board)&&s.board.length<=(teamTown(w)?112:newsTown(w)?76:12)&&s.board.every(p=>validTip(p,t,w)&&
     Object.entries(p.receipts).every(([key,v])=>w.actors[key]?.cat===false&&+key!==p.from&&receipt(p,v)))&&
    full(s.members)&&s.members.every((m,i)=>full(m.bond)&&m.bond.every(level)&&full(m.met)&&m.met.every(count)&&
     full(m.trustBy)&&m.trustBy.every(n=>level(n)&&n>=0)&&level(m.trust)&&m.trust>=0&&
@@ -2008,6 +2235,7 @@ function noteDay(w,before,frame,snapshot){
 
 
 
+
 // IDs only grow. Saved pictures keep the cast and appearance of their own turn.
 
 
@@ -2035,6 +2263,7 @@ function blankResident(w,id,cat,x,y,name,label,residence,h,f,s,aff,desire,n,widt
    nn:brain(w,width,id),memory:{},contacts:0,init:0,last:null,
    crouch:false,hand:null,flinch:false,gesture:null}
  if(!cat&&newsTown(w)){a.circle=circleRecord();a.mind.confuse=true}
+ if(!cat&&teamTown(w)){a.circle.squad=teamRecord();a.mind.share=true}
  if(cat&&catTown(w)){a.feline=catRecord();a.mind.watch=true}
  if(cat)a.body.zones={back:0,cheek:0}
  if(!cat&&id>=5)a.hobby='写真'
@@ -2169,9 +2398,10 @@ function shareFood(w,before,record,reach){
 
 
 
+
 const W=11,H=8
 const dirs=[[0,0],[0,-1],[1,0],[0,1],[-1,0]]
-const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける',...felineActs,...newsActions]
+const actions=['待つ','北へ','東へ','南へ','西へ','触れる','食べる','眠る','しゃがむ','手を伸ばす','手を引く','頬を撫でる','身をかわす','仕事に行く','ベッドを買う','買わずに帰る','働く','家に向かう','休憩','おやつを出す','毛づくろい','日向ぼっこ','見回す','掲示板に投稿','内緒にする','投稿を読む','あいさつ','田中家に入る','路地に出る','佐藤家に入る','ごはんを分ける',...felineActs,...newsActions,...teamActs]
 function actionName(a,k){
   if(k===26&&a.cat)return 'まばたき'
   if(k===14&&a.id===3)return 'おやつを買う'
@@ -2188,7 +2418,7 @@ const at=(a,b)=>a.x===b.x&&a.y===b.y
 const near=(a,xs)=>xs.reduce((v,x)=>!v||dist(a,x)<dist(a,v)?x:v,null)
 const clock=t=>{let m=Math.floor(480+t*.4);return {day:1+Math.floor(m/1440),time:[Math.floor(m/60)%24,m%60].map(x=>String(x).padStart(2,'0')).join(':')}}
 // One supported garden. These tags identify the snapshot, never select code paths.
-const gardenFormat=Object.freeze({format:'engawa-16',rules:13,rng:'split'})
+const gardenFormat=Object.freeze({format:'engawa-17',rules:14,rng:'split'})
 function create(seed=447,tier=stages.length-1){
   if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('invalid garden seed')
   const w={...gardenFormat,home:household(),foot:false,coNap:null,newsAlbum:[],catAlbum:[],firstVisits:[],homeLog:[],traces:[],misses:[],branch:0,origins:[],naps:[],firsts:{},moments:[],trail:[],seed:seed>>>0,tick:0,items:[
@@ -2203,6 +2433,7 @@ function create(seed=447,tier=stages.length-1){
   w.daybook=startDay(0,n)
   Object.assign(w.home,personalFunds(2),{tier,sato:personalFunds(3),social:network(n),ranges:{},rhythms:Array.from({length:n},makeRoutine)})
   if(newsTown(w))w.home.social.meetings=[]
+  if(teamTown(w))w.home.social.teams=teamBook()
   if(multi(w)){prepareDistrict(w);w.home.mori=personalFunds(5)}
   for(const [i,[name,label,x,y,h,f,s,aff,desire,cat,base]] of spec.entries()){
     const residence=multi(w)?base:0
@@ -2331,7 +2562,7 @@ function options(w,a,obs,forced=false){
   for(let k=0;k<actions.length;k++){
     if(outside?!outside.includes(k):k>12&&!(k===13&&onDuty)&&!extra.includes(k))continue
     const feline=catMenu?.[k]
-    const [dx,dy]=dirs[k]||dirs[0],p=k===69?meetingStep(w,a,obs,dirs,reachable):feline?.p||{x:a.x+dx,y:a.y+dy},move=k>0&&k<5
+    const [dx,dy]=dirs[k]||dirs[0],p=k===86?followStep(w,a,obs,dirs,reachable):k===69?meetingStep(w,a,obs,dirs,reachable):feline?.p||{x:a.x+dx,y:a.y+dy},move=k>0&&k<5
     if(forced&&k!==7)continue
     if(move&&(!reachable(w,a,p)||obs.seen.some(b=>at(p,b))))continue
     if((k===19||k===5)&&!close||k===6&&(!nearFood||levelAt(w,a)===2))continue
@@ -2349,13 +2580,13 @@ function options(w,a,obs,forced=false){
     const local=catFeatures(w,a,p,k,g.food)
     const route=routeFeatures(w,a,k)
     const social=socialFeatures(w,a,k,p,signal,peer)
-    const news=newsFeatures(w,a,k,p,signal)
+    const news=newsFeatures(w,a,k,p,signal),club=teamFeatures(w,a,k,signal)
     const target=k>=37?addressee(k):feline?feline.id:k===30?meal.id:k===12?threat.id:k===10?a.hand:k===5||k===9||k===11||k===19?peer.id:null
     const x=[1,a.h,a.f,a.s,+close,+!!inBed,feel,a.body.stress,df,db,dp,dir,a.h*df,a.f*db,a.s*dp,
       +(k===5)*a.s,+(k===6)*a.h,+(k===7)*a.f,+(k===5)*feel,...actions.slice(0,13).map((_,i)=>+(k===i)),
       +a.crouch,+raised,+(seen&&peer.crouch),+(seen&&peer.hand!=null||!!threat),
       +a.flinch,+(seen&&peer.flinch),levelAt(w,a)/2,a.away?0:levelAt(w,p)/2,seen?levelAt(w,peer)/2:0,
-      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care,...felineInputs(w,a,k,feline,target),...news.x]
+      o?o.power/3:0,o?dx*o.x+dy*o.y:0,a.body.zones?.back||0,a.body.zones?.cheek||0,...life.x,...daily.x,...local.x,...routineFeatures(w,a,p,k),...social.x,...route.x,+(k===30),+(k===30)*a.traits.care,...felineInputs(w,a,k,feline,target),...news.x,...club.x]
     // JSON stores both signed zeroes as 0. Keep in-memory experience
     // vectors identical to their serialized form for exact replays.
     for(let i=0;i<x.length;i++)if(x[i]===0)x[i]=0
@@ -2366,7 +2597,7 @@ function options(w,a,obs,forced=false){
     if(k===9)prior+=.18*a.s
     if(k===5||k===11)prior+=.1*a.s
     if(raised&&k===0)prior+=.04
-    prior+=life.prior+daily.prior+local.prior+social.prior+route.prior+news.prior
+    prior+=life.prior+daily.prior+local.prior+social.prior+route.prior+news.prior+club.prior
     if(a.cat&&g.bed?.bed!=null){
       if(move)prior+=.31*db*a.f
       if(inBed&&k===7)prior+=.49*a.f
@@ -2471,7 +2702,7 @@ function captureFrame(w){
   return {
     tick:w.tick,tier:w.home.tier,foot:w.foot,items:w.items.map(o=>({...o})),
     actors:w.actors.map(({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,away,bag,look,residence,hobby})=>
-      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,look,residence,...(hobby?{hobby}:{}),...(away?{away}:{}),...(bag?{bag}:{})})),
+      ({id,cat,name,x,y,act,face,crouch,hand,flinch,gesture,look,residence,...(teamOf(w,id)?{club:teamOf(w,id).id}:{}),...(hobby?{hobby}:{}),...(away?{away}:{}),...(bag?{bag}:{})})),
     pairs:w.pairs.map(({cat,man,by,parts})=>({cat,man,by:[...by],parts:[...parts]})),
     senses:w.actors.map(a=>recordSenses(w,a))
   }
@@ -2703,7 +2934,10 @@ function step(w,control={},measure=null){
       if(e.activity==='restPair'&&!w.coNap)w.coNap=e
       const id=e.ids[0]
       if(e.headline){
-        const keep=(kind)=>{if(newsTitles[kind]&&!w.newsAlbum.some(p=>p.headline===kind))w.newsAlbum.push({...e,headline:kind})}
+        const keep=kind=>{
+          const memory={...e,headline:kind},key=newsKey(memory)
+          if(newsTitles[kind]&&!w.newsAlbum.some(p=>newsKey(p)===key))w.newsAlbum.push(memory)
+        }
         keep(e.headline)
         if(e.letter&&e.actual!=null&&e.actual!==e.letter.cat&&e.letter.path.length===1)keep('mistake')
       }
@@ -2903,7 +3137,7 @@ function parseSeeds(input){
 }
 
 function studyDefaults(){
-  const enabled=()=>({adapt:true,online:true,dream:true,watch:true,confuse:true})
+  const enabled=()=>({adapt:true,online:true,dream:true,watch:true,confuse:true,share:true})
   return {source:'fresh',seeds:[447,5,221,812,2027],turns:240,cat:0,man:2,
     A:[enabled(),enabled()],B:[{...enabled(),dream:false},enabled()]}
 }
@@ -2912,6 +3146,7 @@ function configurePair(w,config,side){
     const a=w.actors[id],setting=config[side][i]
     a.body.adapt=setting.adapt
     a.mind.online=setting.online
+    if(a.circle?.squad)a.mind.share=setting.share!==false
     if(a.circle)a.mind.confuse=setting.confuse!==false
     if(a.feline)a.mind.watch=setting.watch!==false
     a.mind.dream=setting.dream
@@ -2940,6 +3175,13 @@ function measurePair(stats,config,w,before,previous){
   if(available&&!previous.some(target))stats.opportunities++
   const human=w.actors[man]
   if(human?.circle){
+    if(human.circle.squad){
+      const events=w.events.filter(e=>e.t===w.tick)
+      stats.shared=(stats.shared||0)+Number(human.act===85)
+      stats.assists=(stats.assists||0)+events.filter(e=>e.headline==='assist'&&e.ids[1]===man).length
+      stats.teamCatches=(stats.teamCatches||0)+events.filter(e=>e.headline==='assist'&&e.ids[0]===man).length
+      stats.races=(stats.races||0)+events.filter(e=>e.headline==='race'&&e.ids[0]===man).length
+    }
     const sent=currentLetter(w,man)
     const self=sent&&sent.letter.path.length===1
     stats.sent=(stats.sent||0)+Number(!!self)
@@ -2971,7 +3213,7 @@ function summarize(stats){
   const sum=key=>stats.reduce((total,s)=>total+(s[key]??0),0)
   const reached=key=>stats.filter(s=>s[key]!=null).length
   const cat=sum('cat'),human=sum('human'),both=sum('both'),opportunities=sum('opportunities')
-  return {sent:sum('sent'),errors:sum('errors'),relays:sum('relays'),meets:sum('meets'),watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
+  return {shared:sum('shared'),assists:sum('assists'),teamCatches:sum('teamCatches'),races:sum('races'),sent:sum('sent'),errors:sum('errors'),relays:sum('relays'),meets:sum('meets'),watched:sum('watched'),reaches:sum('reaches'),misses:sum('misses'),dodges:sum('dodges'),withdrawals:sum('withdrawals'),
     cat,human,both,opportunities,count:cat+human+both,rate:ratio(cat,opportunities),
     first:ratio(sum('first'),reached('first')),firstN:reached('first'),
     firstCat:ratio(sum('firstCat'),reached('firstCat')),firstCatN:reached('firstCat'),
@@ -3042,18 +3284,22 @@ function studyCSV(result){
     '初めて猫から触れるまでの手数','猫の報酬予測MAE','対象ペアの最初の行動差までの手数','庭のルール','手を伸ばす','猫が離れる','身をかわす','手を引く','猫_観察学習','猫が観察して学んだ件数']
   const withNews=rows[0]?.A.sent!=null
   if(withNews)header.push('人_目撃談での見間違い','自分の目撃談','うち見間違い','取り次ぎ','合流')
+  const withTeams=rows[0]?.A.shared!=null
+  if(withTeams)header.push('人_仲間への目撃共有','仲間に共有','手助け','連携キャッチ','仲間に先を越された')
   const lines=[header]
   for(const row of rows)for(const side of ['A','B']){
     const f=row.frames[row.index].scene[0].frame,s=row[side]
     const settings=config[side].flatMap(c=>[+c.adapt,+c.online,+c.dream])
-    lines.push(['v0.6.4',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
+    lines.push(['v0.6.5',config.source==='fresh'?'初期の庭':'現在の庭',branch==null?'':branch+1,start,row.seed,side,
       s.turns,f.actors[config.cat].name,f.actors[config.man].name,...settings,s.opportunities,s.cat,s.human,s.both,
       ratio(s.cat,s.opportunities),s.first,s.firstCat,ratio(s.error,s.turns),row.difference,
-      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3','v0.6.4'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
-      f.tier>=7?+(config[side][0].watch!==false):'',s.watched,...(withNews?[+(config[side][1].confuse!==false),s.sent,s.errors,s.relays,s.meets]:[])])
+      ['v0.5','v0.5.2','v0.5.3','v0.5.4','v0.6','v0.6.1','v0.6.2','v0.6.3','v0.6.4','v0.6.5'][f.tier],s.reaches,s.misses,s.dodges,s.withdrawals,
+      f.tier>=7?+(config[side][0].watch!==false):'',s.watched,...(withNews?[+(config[side][1].confuse!==false),s.sent,s.errors,s.relays,s.meets]:[]),
+      ...(withTeams?[+(config[side][1].share!==false),s.shared,s.assists,s.teamCatches,s.races]:[])])
   }
   return '\uFEFF'+lines.map(line=>line.join(',')).join('\r\n')+'\r\n'
 }
+
 
 
 
@@ -3116,7 +3362,7 @@ function validateWorld(world){
   const locationOK=o=>integer(o.x,0,width-1)&&integer(o.y,0,H-1)
   const actorID=i=>integer(i,0,n-1)
   function validAction(a,k){
-    if(newsTown(world)&&!a.cat&&integer(k,37,70)){
+    if(newsTown(world)&&!a.cat&&integer(k,37,teamTown(world)?86:70)){
       const to=addressee(k)
       return to==null||to!==a.id&&isHuman(to)
     }
@@ -3143,7 +3389,48 @@ function validateWorld(world){
     valid(validTip(p,t,f)&&p.read!==null&&p.from!==id)
     if(!newsTown(f))return
     valid(!('actual' in p)&&!('receipts' in p)&&typeof p.closed==='boolean'&&t<=p.seen+tipTTL&&
-      (p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+      deliveredTo(p,id)&&!p.path.some(h=>h.id===id))
+  }
+  function checkTeams(w){
+    const {teams:book,board}=w.home.social,t=w.tick
+    const person=i=>integer(i)&&w.actors[i]?.cat===false
+    if(!teamTown(w)){
+      valid(book===undefined&&w.actors.every(a=>a.circle?.squad===undefined&&a.mind.share===undefined))
+      return
+    }
+    const busy=new Set(),members=new Set(),known=new Set()
+    valid(record(book)&&integer(book.serial,0,t*n)&&list(book.clubs,0,Math.floor(n/2))&&list(book.offers,0,Math.floor(n/2)))
+    for(const c of book.clubs){
+      valid(integer(c.id,1,book.serial)&&!known.has(c.id)&&integer(c.born,2,t)&&list(c.ids,2,teamLimit)&&
+        record(c.scores)&&Object.keys(c.scores).length===c.ids.length)
+      known.add(c.id)
+      for(const id of c.ids){
+        const v=c.scores[id]
+        valid(person(id)&&!members.has(id)&&record(v)&&integer(v.since,Math.max(c.born,w.actors[id].joined),t)&&
+          [v.shares,v.runs,v.catches,v.assists].every(count=>integer(count,0,(t-v.since)*n)))
+        members.add(id)
+      }
+    }
+    for(const o of book.offers){
+      const c=teamOf(w,o.from)
+      valid(person(o.from)&&person(o.to)&&o.from!==o.to&&!busy.has(o.from)&&!busy.has(o.to)&&!members.has(o.to)&&
+        (c?c.id===o.club&&c.ids[0]===o.from&&c.ids.length<teamLimit:o.club===null)&&
+        integer(o.asked,1,t)&&o.asked===w.actors[o.from].circle.squad.asked&&o.until===o.asked+inviteLife&&o.until>t)
+      busy.add(o.from);busy.add(o.to)
+    }
+    for(const p of board)if(p.club!=null){
+      valid(p.club<=book.serial&&p.audience.every(i=>w.actors[i].joined<p.posted)&&w.actors[p.from].joined<p.posted)
+    }
+    for(const a of w.actors){
+      const r=a.circle?.squad
+      if(a.cat){valid(!r&&a.mind.share===undefined);continue}
+      valid(record(r)&&integer(r.asked,-72,t)&&integer(r.spoke,-24,t)&&typeof a.mind.share==='boolean')
+      if(r.lead===null)continue
+      const q=r.lead,c=teamOf(w,a.id),p=board.find(b=>b.from===q.from&&b.posted===q.posted)
+      valid(record(q)&&Object.keys(q).length===4&&c&&p&&p.club===c.id&&p.receipts[a.id]?.read===q.read&&
+        integer(q.read,p.posted+1,t)&&c.scores[q.from]?.since<p.posted&&c.scores[a.id].since<p.posted&&
+        t-p.seen<=tipTTL&&(q.started===null||integer(q.started,q.read+1,t)))
+    }
   }
   function checkNews(w){
     const {social:s}=w.home,t=w.tick
@@ -3167,6 +3454,7 @@ function validateWorld(world){
         checkMessage(p,a.id,t,w)
         const letter=s.board.find(b=>b.posted===p.posted&&b.from===p.from)
         valid(letter&&['x','y','cat','seen','to'].every(k=>letter[k]===p[k])&&
+          p.club===letter.club&&JSON.stringify(p.audience)===JSON.stringify(letter.audience)&&
           JSON.stringify(letter.path)===JSON.stringify(p.path)&&letter.receipts[a.id]?.read===p.read&&letter.receipts[a.id].checked===null)
       }
     }
@@ -3186,7 +3474,7 @@ function validateWorld(world){
       valid(!ids.has(key)&&integer(p.actual)&&w.actors[p.actual]?.cat===true&&p.read===null&&record(p.receipts))
       ids.add(key)
       for(const [key,v] of Object.entries(p.receipts)){
-        valid(String(+key)===key&&person(+key)&&(p.to===null||p.to===+key)&&!p.path.some(h=>h.id===+key))
+        valid(String(+key)===key&&person(+key)&&deliveredTo(p,+key)&&!p.path.some(h=>h.id===+key))
         if(v.checked!==null)checkEvidence(v,p,t,w)
       }
       if(p.path.length>1&&t-p.seen<=tipTTL){
@@ -3284,7 +3572,7 @@ function validateWorld(world){
     valid(roster.slice(f.actors.length).every(a=>a.joined>=tick))
     valid(f.actors.every((a,i)=>a.id===i&&a.cat===roster[i].cat&&(editable(world)?shortName(a.name):a.name===initial.actors[i].name)&&
       looksLike(a.look,a.cat)&&roster[i].joined<=tick&&
-      locationOK(a)&&validAction(a,a.act)&&[1,-1].includes(a.face)))
+      locationOK(a)&&(a.club===undefined||(!a.cat&&teamTown(f)&&integer(a.club,1,tick*n)))&&validAction(a,a.act)&&[1,-1].includes(a.face)))
     valid(list(f.items,0,width*H)&&f.items.every(o=>locationOK(o)&&(!multi(world)||!isDoor(o))&&Object.prototype.hasOwnProperty.call(types,o.type)))
     const beds=f.items.filter(o=>o.bed!==undefined)
     valid(new Set(beds.map(o=>o.bed)).size===beds.length&&beds.every(o=>o.type==='bed'&&area(o)===0&&integer(o.bed,0,2)))
@@ -3380,15 +3668,34 @@ function validateWorld(world){
     if(e.activity==='news'||e.headline!==undefined){
       valid(newsTown(world)&&e.type==='daily'&&e.activity==='news'&&e.ids.length&&e.ids.every(isHuman)&&
         (e.headline==='read'||Object.prototype.hasOwnProperty.call(newsTitles,e.headline)))
-      const report=['public','direct','mistake','relay','read','match','different','sealed'].includes(e.headline)
+      const report=['dispatch','public','direct','mistake','relay','read','match','different','sealed'].includes(e.headline)
       valid(report===!!e.letter)
+      if(Object.prototype.hasOwnProperty.call(teamTitles,e.headline)){
+        valid(teamTown(world)&&new Set(e.ids).size===e.ids.length)
+        if(e.headline==='dispatch')valid(e.letter?.club!=null)
+        if(e.club!=null)valid(integer(e.club,1,w.tick*n))
+      }
+      const tracked=['assist','track','race'].includes(e.headline)
+      valid(tracked===!!e.chase)
+      if(tracked){
+        const q=e.chase
+        valid(integer(e.club,1,w.tick*n)&&isHuman(q.from)&&q.from!==e.ids[0]&&isCat(q.cat)&&isCat(q.actual)&&
+          integer(q.seen,0,e.t-1)&&integer(q.posted,q.seen+1,q.seen+7)&&integer(q.read,q.posted+1,e.t-1)&&
+          integer(q.started,q.read+1,e.t)&&integer(q.confidence,1,99)&&e.t-q.seen<=tipTTL)
+        if(e.headline==='track')valid(e.ids.length===1&&q.started===e.t)
+        else{
+          const catches=id=>e.frame.pairs.some(p=>p.cat===q.cat&&p.man===id)
+          valid(e.headline==='assist'?e.ids.length===2&&e.ids[1]===q.from&&catches(e.ids[0]):
+            e.ids.length>=2&&!catches(e.ids[0])&&e.ids.slice(1).every(catches))
+        }
+      }
       if(report){
         const p=e.letter,id=e.ids[0]
         valid(validRoute(p,e.t,e.frame)&&!('actual' in p)&&!('receipts' in p))
-        if(['public','direct','relay','mistake'].includes(e.headline)){
+        if(['dispatch','public','direct','relay','mistake'].includes(e.headline)){
           valid(e.t===p.posted&&id===p.from&&integer(e.actual)&&e.frame.actors[e.actual]?.cat===true)
           if(e.headline==='mistake')valid(e.actual!==p.cat&&p.path.length===1)
-        }else valid(p.posted<e.t&&(p.to===null||p.to===id)&&!p.path.some(h=>h.id===id))
+        }else valid(p.posted<e.t&&deliveredTo(p,id)&&!p.path.some(h=>h.id===id))
         if(e.headline==='match'||e.headline==='different'){
           checkEvidence(e.verdict,p,e.t,e.frame)
           valid(e.verdict.checked===e.t&&e.verdict.hit===(e.headline==='match'))
@@ -3438,6 +3745,7 @@ function validateWorld(world){
     valid(integer(h.tier,0,stages.length-1))
     valid(socialValid(h.social,w.tick,w))
     checkNews(w)
+    checkTeams(w)
     valid(list(h.rhythms,n)&&h.rhythms.every(r=>routineValid(r,w.tick)))
     valid(record(h.ranges)&&Object.keys(h.ranges).length===cats.length)
     if(multi(w)){
@@ -3600,7 +3908,7 @@ function validateWorld(world){
       e.activity==='visit'+zone&&who.act===zone+27&&gap(who,e.spot)===0&&!visits.has(key))
     visits.add(key)
   }
-  valid(list(w.newsAlbum,0,newsTown(w)?Object.keys(newsTitles).length:0)&&new Set(w.newsAlbum.map(e=>e.headline)).size===w.newsAlbum.length)
+  valid(list(w.newsAlbum,0,newsTown(w)?Object.keys(newsTitles).length+(teamTown(w)?n*(n-1):0):0)&&new Set(w.newsAlbum.map(newsKey)).size===w.newsAlbum.length)
   for(const e of w.newsAlbum){
     valid(Object.prototype.hasOwnProperty.call(newsTitles,e.headline))
     checkEvent(e,w,roster,keys)
@@ -3755,7 +4063,7 @@ function clues(f,id){
   if(sounds.length)parts.push('足音　'+sounds.join('・'))
   if(obs.smell.length)parts.push('ごはんの匂い')
   if(obs.odor)parts.push((f.actors[id].cat?'人':'猫')+'の残り香　'+(bearing(obs.odor)||'足元')+'・'+['','弱','中','強'][obs.odor.power])
-  if(obs.reports?.length)parts.push((obs.reports[0].to!=null?'個別の便り　':'掲示板　')+f.actors[obs.reports[0].from].name+'の目撃談（'+(multi(f)?districts[area(obs.reports[0])]+'・':'')+'未確認）')
+  if(obs.reports?.length)parts.push((obs.reports[0].club?'チーム便　':obs.reports[0].to!=null?'個別の便り　':'掲示板　')+f.actors[obs.reports[0].from].name+'の目撃談（'+(multi(f)?districts[area(obs.reports[0])]+'・':'')+'未確認）')
   if(last)parts.push('記憶　'+lastName(f,last))
   return parts.join('　/　')||(f.actors[id].act===7?'目を閉じている。':'ほかの姿や足音、ごはんの匂いはなかった。')
 }
@@ -3981,6 +4289,7 @@ function bookArt(a,attrs){
 
 
 
+
 const center=(x,y)=>[238+x%W*106,[233,331,454,537,620,703,786,869][y]]
 function cell(x,y){
   const r=Math.round((x-238)/106)
@@ -4132,7 +4441,7 @@ function scene(w,chosen,ui={}){
     const baseY=y-6+(pose==='leap'?14:0)
     const rx=Math.min(48,d.w*.44)
     let figure='<g data-who="'+a.id+'"><title>'+a.name+'　'+(ui.manual&&!active&&discreet(a.act)?'':pose==='stand'?labelOf(a):poseNames[pose])+'</title>'
-    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36,69].includes(a.act))){
+    if(ui.prev&&sameArea(ui.prev[a.id],a)&&!ui.manual&&(a.act>=1&&a.act<=4||[33,35,36,69,86].includes(a.act))){
       const prev=ui.prev[a.id]
       const [px,gy]=center(prev.x,prev.y),py=gy-levelAt(w,prev)*39+30
       const dx=px-d.cx,dy=py-d.ground
@@ -4140,6 +4449,10 @@ function scene(w,chosen,ui={}){
     }
     shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+rx+'" ry="13" fill="#42251952"/>')
     if(active)shadows.push('<ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+6)+'" ry="17" stroke="#fffaf0" stroke-width="5" fill="#fff3b039"/>')
+    const club=a.club??teamOf(w,a.id)?.id
+    if(club&&!ui.manual){
+      shadows.push('<g pointer-events="none" data-club="'+club+'"><title>'+teamName(club)+'</title><ellipse cx="'+x+'" cy="'+baseY+'" rx="'+(rx+2)+'" ry="15" stroke="'+teamColor(club)+'" stroke-width="6" fill="none"/><path d="M'+(x-rx-3)+' '+baseY+'v-33l25 8-25 9" stroke="#fffae7" stroke-width="4" stroke-linejoin="round" fill="'+teamColor(club)+'"/></g>')
+    }
     figures.push(figure+drawPose(a,pose,x,y,left)+accents(d)+(ui.manual&&!active&&discreet(a.act)?'':ornaments(a,x,top))+'</g>')
     const side=other?Math.sign(x-other.x):a.cat?-1:1
     const named=active||ui.names&&featured&&(!ui.zoom||subjects.includes(a.id)||!!touch)
@@ -4258,6 +4571,12 @@ function rangePage(w,a){
 }
 function ornaments(a,x,y){
  const k=a.act
+ if(k>=71&&k<=86){
+   const shape=k===86?'<circle cx="-4" cy="-4" r="11" fill="#a4dcd6"/><path d="M4 4L16 16" stroke-width="6"/>':
+     k===85?'<path d="M-17-11H17V12H-17Z" fill="#ffce7a"/><path d="M-17-11L0 3L17-11" fill="none"/><circle cy="5" r="5" fill="#d37868"/>':
+     '<path d="M-16 16V-15H8L1-7L8 1H-16" fill="#e4a447"/><path d="'+(k===81?'M-1 10L5 16L17 3':k>81?'M2 4L15 17M15 4L2 17':'M2 11H17M10 4V18')+'" fill="none"/>'
+   return '<g transform="translate('+(x+52)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fffae8" stroke="#4f8978" stroke-width="4"/><g stroke="#27584a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g></g>'
+ }
  if(k>=37&&k<=70){
    const mail=k<57||k===70
    const icon=mail?'<rect x="-17" y="-11" width="34" height="23" rx="3" fill="#f4c983"/><path d="M-16-10L0 3L16-10" fill="none"/>':
@@ -4365,12 +4684,78 @@ function felineAlbum(w,filter){
 
 
 
+
+const memberStamp=n=>'<svg class="clubStamp" aria-hidden="true" viewBox="0 0 60 60"><path d="M30 2 L53 10 V33 Q51 48 30 58 Q9 48 7 33 V10Z" fill="#fff1c2"/><path d="M30 7 L48 13 V32 Q46 43 30 52 Q14 43 12 32 V13Z" stroke="#be7f46" stroke-width="2" fill="none"/><g fill="'+teamColor(n)+'"><path d="M21 34q9-16 18 0q4 9-9 6q-13 3-9-6"/><ellipse cx="20" cy="25" rx="3.2" ry="4.2"/><ellipse cx="26" cy="20" rx="3.2" ry="4.2"/><ellipse cx="34" cy="20" rx="3.2" ry="4.2"/><ellipse cx="40" cy="25" rx="3.2" ry="4.2"/></g></svg>'
+function teamHint(w,a){
+ if(!a.circle?.squad)return ''
+ const c=teamOf(w,a.id),o=offerFor(w,a.id),p=teamLead(w,a)
+ const items=[]
+ if(c)items.push(teamName(c.id)+(a.id===c.ids[0]?'のまとめ役':'の仲間'))
+ if(o)items.push((o.from===a.id?w.actors[o.to].name+'の参加返事待ち':w.actors[o.from].name+'からチームのお誘い')+'（あと'+(o.until-w.tick)+'手）')
+ if(p)items.push(w.actors[p.from].name+'の手がかり　'+districts[area(p)]+'の'+w.actors[p.cat].name+'（あと'+(tipTTL+p.seen-w.tick)+'手）')
+ return items.join('　')
+}
+function rosterCard(w,c,id){
+ const name=i=>w.actors[i].name
+ const list=c.ids.map((i,j)=>{
+   const r=c.scores[i]
+   return '<div class="scoreRow'+(id===i?' me':'')+'"><span>'+portrait(w.actors[i])+'<span><b>'+name(i)+'</b><small>'+(j?'仲間':'まとめ役')+' · T '+nfmt(r.since)+'</small></span></span>'+
+    [r.shares,r.runs,r.assists,r.catches].map(n=>'<b>'+nfmt(n)+'</b>').join('')+'</div>'
+ }).join('')
+ const stamp=clock(c.born)
+ return '<section class="teamBoard"><div class="clubRibbon" style="background:'+teamColor(c.id)+'">'+memberStamp(c.id)+
+   '<span><strong>'+teamName(c.id)+'</strong><small>'+stamp.day+'日目 '+stamp.time+' 結成　·　T '+nfmt(c.born)+'</small></span><b>'+c.ids.length+' 人</b></div>'+
+   '<div class="scoreRow cap"><span>メンバー</span><span>共有</span><span>捜索</span><span>手助け</span><span>キャッチ</span></div>'+list+'</section>'
+}
+function chaseLine(e){
+ const q=e.chase,f=e.frame
+ return '目撃は'+f.actors[q.actual].name+'　→　'+f.actors[q.from].name+'「'+f.actors[q.cat].name+'」'+q.confidence+'%　→　'+f.actors[e.ids[0]].name+'が捜索'
+}
+function achievement(e,observer){
+ const q=e.chase,f=e.frame
+ const face=(id,tag)=>'<span>'+portrait(f.actors[id])+'<b>'+f.actors[id].name+'</b><small>'+tag+'</small></span>'
+ const mismatch=observer&&q.actual!==q.cat?'<em>目撃時にいたのは'+f.actors[q.actual].name+'。</em>':''
+ return '<span class="mailRoute">'+face(q.from,'T '+q.posted+'　共有')+'<i>→</i>'+face(e.ids[0],'T '+q.started+'　捜索')+'<i>→</i>'+face(q.cat,'T '+e.t+'　キャッチ')+'</span>'+
+  '<small>'+mismatch+'伝わった名前は'+f.actors[q.cat].name+'（'+q.confidence+'%）。'+f.actors[e.ids[0]].name+'が読んだのはT '+q.read+'。</small>'
+}
+function teamPage(w,id=-1,filter=0){
+ const all=id<0,book=w.home.social.teams,clubs=book.clubs.filter(c=>all||c.ids.includes(id))
+ const cards=clubs.map(c=>rosterCard(w,c,id)).join('')
+ const offers=book.offers.filter(o=>all||[o.from,o.to].includes(id)).map(o=>'<p class="note">'+w.actors[o.from].name+' → '+w.actors[o.to].name+
+   '　'+(o.club?teamName(o.club)+'に招待中':'結成のお誘い')+'　あと'+(o.until-w.tick)+'手</p>').join('')
+ const solo=w.actors.filter(a=>a.circle&&!teamOf(w,a.id)).map(a=>a.name)
+ const status=all?(solo.length?'<p class="smallCrew">単独で行動中　'+solo.join('・')+'</p>':''):'<p class="note">'+(teamHint(w,w.actors[id])||'いまはひとりで行動中。')+'</p>'
+ const keys=['すべて','協力と競争','結成と別れ']
+ const list=w.newsAlbum.map((e,i)=>({e,i})).filter(({e})=>teamTitles[e.headline]&&(all||e.ids.includes(id)))
+  .sort((a,b)=>b.e.t-a.e.t)
+ const shown=list.map(({e,i})=>{
+   const kind=e.headline,assist=kind==='assist',work=['assist','race','track','dispatch','tie'].includes(kind)
+   if(filter&&filter!==(work?1:2))return ''
+   const extra=assist?achievement(e,all):kind==='dispatch'?'<small>宛先　'+e.letter.audience.map(j=>e.frame.actors[j].name).join('・')+'　確信度 '+e.letter.path[0].confidence+'%</small>':''
+   return '<button class="letterCard teamCard '+(assist?'won':kind==='race'?'mixed':'')+'" data-team-story="'+i+'"><small><strong>'+
+    teamTitles[kind]+'</strong>　'+clock(e.t).time+'　T '+nfmt(e.t)+'　›</small><b>'+e.text+'</b>'+extra+'</button>'
+ }).join('')
+ return '<div class="row"><button id="teamBack">‹ '+(all?'観察日記':'暮らし')+'に戻る</button><small>いま　'+clock(w.tick).time+'　T '+nfmt(w.tick)+'</small></div>'+
+  (cards||(!offers&&all?'<p class="note">まだチームはありません。最初に誰が声をかけるでしょう？</p>':''))+offers+status+
+  '<details class="how"><summary>チームの作り方と記録の読み方</summary><p>人を操作して宛先を選び「チームに誘う」。相手が24手以内に「参加する」を選ぶと結成です。まとめ役は４人になるまで誘えます。まとめ役が抜けると次の仲間が引き継ぎます。ひとりになると解散します。</p>'+
+  '<p>「仲間に知らせる」で目撃を共有。チーム便を読んだ人は、目撃された庭へ移動したり「手がかりを追う」で近づけます。捜索を始めた人が目撃から42手以内にその名前の猫をキャッチすると、教えた人に手助け１回。各人の数字は今のチームに加わってからの累計です。</p></details>'+
+  '<h3>チームの思い出</h3><div class="row postTabs">'+keys.map((key,i)=>'<button data-club-tab="'+i+'" aria-pressed="'+(filter===i)+'">'+key+'</button>').join('')+'</div>'+
+  (shown||'<p class="note">まだ該当する場面はありません。</p>')+'<small>町で初めての場面を種類ごとに、連携キャッチは教えた人と触れた人の組み合わせごとに保存します。</small>'
+}
+
+
+
+
+
+
+
+
 const pctWord=value=>Math.round(100*value)+'%'
 const postTime=t=>clock(t).time+'　T '+nfmt(t)
 const atPlace=p=>districts[area(p)]+'（'+(localX(p)+1)+'列 '+(p.y+1)+'行）'
-const wordRoute=(w,p)=>p.path.map(h=>w.actors[h.id].name+' '+h.confidence+'%').join(' → ')+(p.to==null?' → 掲示板':' → '+w.actors[p.to].name+'宛')
+const wordRoute=(w,p)=>p.club?w.actors[p.from].name+' '+p.path[0].confidence+'% → '+teamName(p.club)+'（'+p.audience.map(i=>w.actors[i].name).join('・')+'）':p.path.map(h=>w.actors[h.id].name+' '+h.confidence+'%').join(' → ')+(p.to==null?' → 掲示板':' → '+w.actors[p.to].name+'宛')
 const receiptLine=v=>v.hit===null?'既読・未確認':(v.hit?'同じ場所にいた':'場所が違った')+'　信頼 '+pctWord(v.before)+' → '+pctWord(v.after)
-const specificAct=(w,a,k)=>addressee(k)==null?actionName(a,k):w.actors[addressee(k)].name+['だけに教える','に取り次ぐ','を路地に誘う'][Math.floor((k-37)/10)]
+const specificAct=(w,a,k)=>addressee(k)==null?actionName(a,k):w.actors[addressee(k)].name+(k>=71?'をチームに誘う':['だけに教える','に取り次ぐ','を路地に誘う'][Math.floor((k-37)/10)])
 function newsNow(w,a){
  if(!a.circle||a.away)return ''
  const plan=myMeeting(w,a.id)
@@ -4385,10 +4770,11 @@ function newsNow(w,a){
 }
 function newsHint(w,a,menu){
  const call=menu.find(c=>c.signal)?.signal,tip=w.home.social.members[a.id].tip
- const list=[]
+ const list=[teamHint(w,a)].filter(Boolean)
  if(myMeeting(w,a.id))list.push(newsNow(w,a))
- if(call?.sight)list.push('目撃談　'+w.actors[call.sight.cat].name+'らしい（'+call.sight.confidence+'%）')
- if(call?.unread)list.push(w.actors[call.unread.from].name+'の'+(call.unread.personal?'個別の便り':'投稿')+'が届いています。')
+ const sight=call?.sight||(menu.some(c=>c.k===85)&&call?.teamSight)
+ if(sight)list.push('目撃談　'+w.actors[sight.cat].name+'らしい（'+sight.confidence+'%）')
+ if(call?.unread)list.push(w.actors[call.unread.from].name+'の'+(call.unread.club?'チーム便':call.unread.personal?'個別の便り':'投稿')+'が届いています。')
  if(tip)list.push('伝聞　'+w.actors[tip.cat].name+'・'+atPlace(tip)+'　'+lastWord(tip).confidence+'%')
  return list.join('　')
 }
@@ -4401,14 +4787,14 @@ function trailLine(w,e,observer){
 function routeArt(w,p){
  const box=(id,tag)=>'<span>'+portrait(w.actors[id])+'<b>'+w.actors[id].name+'</b><small>'+tag+'</small></span>'
  const path=p.path.map(h=>box(h.id,'T '+h.t+' ・ '+h.confidence+'%'))
- path.push(p.to==null?'<span><b>掲示板</b><small>みんな宛</small></span>':box(p.to,'宛先'))
+ path.push(p.club?'<span><b>'+teamName(p.club)+'</b><small>'+p.audience.map(i=>w.actors[i].name).join('・')+'宛</small></span>':p.to==null?'<span><b>掲示板</b><small>みんな宛</small></span>':box(p.to,'宛先'))
  return '<div class="mailRoute">'+path.join('<i aria-hidden="true">→</i>')+'</div>'
 }
 function reportCard(w,p,id){
  const town=id<0,own=id===p.from,actual=town&&p.actual!==p.cat
  const readers=Object.entries(p.receipts).map(([i,v])=>w.actors[i].name+'　'+receiptLine(v)).join('　／　')
  const by=town?readers||'まだ誰も読んでいません':own?'自分が送った便り':receiptLine(p.receipts[id])
- const kind=p.path.length>1?'伝言':p.to==null?'掲示板':'個別の便り'
+ const kind=p.club?'チーム便':p.path.length>1?'伝言':p.to==null?'掲示板':'個別の便り'
  return '<article class="letterCard"><small>'+postTime(p.posted)+'　'+kind+'</small><b>'+atPlace(p)+' に'+w.actors[p.cat].name+'の姿</b>'+
    routeArt(w,p)+'<small>目撃 '+postTime(p.seen)+(actual?'　<em>実際は'+w.actors[p.actual].name+'</em>':'')+'</small><small>'+by+
    (w.tick-p.seen>tipTTL?'　・　期限終了':'')+'</small></article>'
@@ -4437,6 +4823,7 @@ function newsPage(w,filter){
  const tabs=['すべて','目撃と伝言','誘いと約束']
  const list=w.newsAlbum,shown=new Set(list.filter(e=>e.headline==='mistake').map(e=>e.n))
  const cards=list.map((e,i)=>{
+   if(teamTitles[e.headline])return ''
    if(shown.has(e.n)&&e.headline!=='mistake')return ''
    const meet=['ask','agree','decline','meet','waited','elapsed'].includes(e.headline)
    if(filter&&filter!==(meet?2:1))return ''
@@ -4657,7 +5044,7 @@ function personDay(w,id,point){
   const extra=id>=5&&!a.cat?'<button id="dayFinance">散歩の手帳</button>':w.home.tier>=2&&a.cat?'<button id="dayFinance">散歩地図</button>':w.home.tier&&!a.cat?'<button id="dayFinance">手帳と家計簿</button><button id="toShop">次のお店まで</button>':id===keeper?'<button id="dayFinance">家計簿</button><button id="toShop">次のお店まで</button>':''
   const tabCaption=w.home.tier&&!a.cat?workSummary(w,a):id===keeper?scheduleText(w):a.cat?'塀に上がった回数　'+r.climbed+'回':'食事 '+r.ate+'回　ひと休み '+r.napped+'回'
   const rhythm=w.home.tier>=3?'<button id="routine">生活習慣</button>':''
-  const connection=w.home.tier>=4?'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
+  const connection=w.home.tier>=4?(a.circle?.squad?'<button id="dayTeam">チーム ›</button>':'')+'<button id="relations">'+(a.cat?'交流':'交流・掲示板')+' ›</button>':''
   const first=clock(r.joined??day.start)
   const html=personTabs(w,id)+picture+
     '<div class="dayTitle"><b>'+first.day+'日目　'+first.time+' 〜 '+(stamp.day>first.day?'翌 ':'')+stamp.time+'</b><small>'+tabCaption+'</small>'+connection+'</div>'+
@@ -4683,6 +5070,7 @@ function studyForm(actors,prior){
     Object.entries(switches).map(([key,title])=>'<span>'+title+'</span>'+
       [0,1].map(i=>'<label><input type="checkbox" id="'+side+i+key+'" aria-label="条件'+side+'の'+(i?'人':'猫')+'の'+title+'"><span></span></label>').join('')).join('')+
     (actors[0].feline?'<span>観察学習</span><label><input type="checkbox" id="'+side+'0watch" aria-label="条件'+side+'の猫の観察学習"><span></span></label><span>―</span>':'')+
+    (actors[2].circle?.squad?'<span>仲間に共有</span><span>―</span><label><input type="checkbox" id="'+side+'1share" aria-label="条件'+side+'の人の仲間への目撃共有"><span></span></label>':'')+
     (actors[2].circle?'<span>見間違い</span><span>―</span><label><input type="checkbox" id="'+side+'1confuse" aria-label="条件'+side+'の人の見間違い"><span></span></label>':'')+
     '</div></div>'
   return '<div class="studyBody"><div class="studyInputs">'+
@@ -4693,6 +5081,7 @@ function studyForm(actors,prior){
     '<div class="seedLine"><label for="studySeeds">シード</label><input id="studySeeds" type="text" maxlength="160" autocomplete="off" spellcheck="false"><small>空白か読点で最大12個</small></div>'+
     '<div id="startNote" class="muted"></div><div class="gardens">'+card('A')+card('B')+'</div>'+
     (actors[0].feline?'<button id="watchOnly">観察学習だけを比べる</button><small>　対象の猫が見て覚えたことを、Aだけで更新・使用します。他の設定はAに揃え、対象の猫の毎ターン学習を有効にします。</small>':'')+
+    (actors[2].circle?.squad?'<p><button id="shareOnly">仲間への共有だけを比べる</button>　Bだけ対象者の「仲間に知らせる」を外します。掲示板や個別の便りは使えます。</p>':'')+
     (actors[2].circle?'<p><button id="confuseOnly">見間違いだけを比べる</button>　対象の人が目撃談で猫を取り違えるのはAだけです。ほかの設定はAに揃えます。</p>':'')+
     '<div class="studyFoot"><div><b id="differences"></b><small id="studyPlan"></small></div>'+
     (prior?'<button id="studyLast">前の結果</button>':'')+'<button id="studyStart" class="primary">実験を始める</button></div>'+
@@ -4709,6 +5098,7 @@ function studyChange(actors,c){
     }
   }
   if(c.A[0].watch!==c.B[0].watch)changes.push(actors[c.cat].name+'の観察学習を'+(c.B[0].watch?'オン':'オフ'))
+  if(c.A[1].share!==c.B[1].share)changes.push(actors[c.man].name+'の仲間への共有を'+(c.B[1].share?'オン':'オフ'))
   if(c.A[1].confuse!==c.B[1].confuse)changes.push(actors[c.man].name+'の見間違いを'+(c.B[1].confuse?'オン':'オフ'))
   return changes.length?'Bで'+changes.join('、'):'AとBは同じ条件'
 }
@@ -4730,13 +5120,14 @@ function studyReport(result){
     line('キャッチ数',s=>s.count+'回')+line('猫から ／ 人から ／ 同時',s=>[s.cat,s.human,s.both].join(' ／ '))+
     (rows[0].A.watched!=null?line('猫が見て学んだ件数（相手は全員）',s=>s.watched+'件'):'')+
     (rows[0].A.sent!=null?line('本人の目撃談 ／ うち見間違い',s=>s.sent+' ／ '+s.errors)+line('取り次ぎ ／ 路地で合流',s=>s.relays+' ／ '+s.meets):'')+
+    (rows[0].A.shared!=null?line('本人から仲間に共有 ／ 手助け',s=>s.shared+' ／ '+s.assists)+line('連携でキャッチ ／ 先を越された',s=>s.teamCatches+' ／ '+s.races):'')+
     line('手を伸ばした回数',s=>s.reaches+'回')+
       line('猫が離れた ／ かわした ／ 人が中断',s=>[s.misses,s.dodges,s.withdrawals].join(' ／ '))+
     line('初接触までの平均',time('first'))+line('初めて猫から触れるまで',time('firstCat'))+
     line('猫の報酬予測誤差',s=>s.error.toFixed(4))+'</tbody></table>'+
     '<details class="how"><summary>集計方法と実験条件</summary><p>猫が自分からこの人に触れられる手を機会とし、猫だけが働きかけて接触が成立した割合を示します。分子と分母は全シードの合計で、接触の継続中は除きます。機会ゼロは未算出です。手を伸ばした回数と中断などの結果は、それぞれが起きた手で数えます。</p>'+
     '<p>平均手数は実験開始後にその接触が起きたシードだけで計算し、括弧に到達数を示します。予測誤差は全手の予測報酬と実際の報酬の差の絶対値を平均した値です。</p>'+
-    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(!i&&rows[0].A.watched!=null?{...switches,watch:'観察学習'}:i&&rows[0].A.sent!=null?{...switches,confuse:'見間違い'}:switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
+    ['A','B'].map(side=>'<p>条件 '+side+'　'+[c.cat,c.man].map((id,i)=>actors[id].name+'　'+(Object.entries(!i&&rows[0].A.watched!=null?{...switches,watch:'観察学習'}:i&&rows[0].A.sent!=null?{...switches,confuse:'見間違い',...(rows[0].A.shared!=null?{share:'仲間に共有'}:{})}:switches).filter(([k])=>c[side][i][k]).map(([,label])=>label).join('・')||'すべてオフ')).join('<br>　　　　')+'</p>').join('')+
     '<p>各シードで、両条件に同じ初期状態と抽選値を使います。対象以外の個体も自分で動きます。差が出た理由はこの集計だけでは決まりません。</p></details>'+
     '<div class="row studyActions"><button id="studyEdit">条件を変える</button><button id="studyCSV">CSVに保存</button></div>'+
     '<h3>ふたりの行動が分かれた手</h3><div class="seedResult caption"><span>シード</span><span>A　猫から</span><span>B　猫から</span><span>庭を比べる</span></div>'+
@@ -4947,6 +5338,8 @@ function residentForm(w,id,cat,show,back,apply){
 
 
 
+
+
 const $=id=>document.getElementById(id)
 let hist=new History(create()),chosen=0,playing=true,rate=1,timer=null
 let ui={zoom:false,manual:false,grid:false,ears:false,view:false,tool:''}
@@ -5077,12 +5470,13 @@ function draw(){
   const d=a.nn.lastDream
   const level=levelAt(w,a),part=w.pairs.filter(p=>a.id===p.man||a.id===p.cat).flatMap(p=>p.parts)
   const tactile=part.length?'　'+[...new Set(part.map(z=>z==='back'?'背中':'頬'))].join('・'):''
-  const desc=newsNow(w,a)||felineNow(w,a)||(m&&a.away?(a.away==='shop'?'買うかどうか、ここで選べます。':a.away==='work'?'仕事が終わると猫用品店に寄ります。':'門の向こうが、いつもの庭です。'):
+  const club=teamOf(w,a.id)
+  const desc=(club?teamName(club.id)+'　':'')+(newsNow(w,a)||felineNow(w,a)||(m&&a.away?(a.away==='shop'?'買うかどうか、ここで選べます。':a.away==='work'?'仕事が終わると猫用品店に寄ります。':'門の向こうが、いつもの庭です。'):
     !a.cat&&(a.away||duty(w,a)>=0)?(w.home.tier?balanceLine(w,a):pocket(w)):a.flinch?'びくっ。少し緊張が高まりました。':
     a.hand!=null?w.actors[a.hand].name+'に手を伸ばしています。':
     a.act===7&&d?'夢の中で、第'+d.source+'ターンの「'+actionName(a,d.k)+'」を思い返しています。':
     a.last?.peer!=null?w.actors[a.last.peer].name+'と触れ合っています。'+tactile:
-    a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。')
+    a.last?'直前の報酬　'+signed(a.last.reward)+'<br>世界モデルの予測　'+signed(a.last.predicted[0]):'最初の一歩を選んでいます。'))
   $('chosenName').textContent=a.name
   $('chosenTrait').textContent=a.label
   $('life').setAttribute?.('aria-label',a.name+'の暮らし')
@@ -5110,7 +5504,7 @@ function draw(){
   const moves=a.cat?[5,12]:a.hand!=null?[5,11,10]:[a.crouch?10:8,9]
   const button=k=>{
     const target=optionsNow.find(e=>e.k===k&&e.feline)
-    const label=target?w.actors[target.peer].name+'・'+actionName(a,k):k===10&&a.hand==null?'立ち上がる':actionName(a,k)
+    const label=k===25&&optionsNow.find(e=>e.k===k)?.signal?.unread?.club?'チーム便を読む':target?w.actors[target.peer].name+'・'+actionName(a,k):k===10&&a.hand==null?'立ち上がる':actionName(a,k)
     return '<button data-act="'+k+'" aria-label="'+label+'">'+(['待つ','↑','→','↓','←'][k]||label)+'</button>'
   }
   const recipients=[...new Set(targets.map(c=>c.peer))]
@@ -5228,6 +5622,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||b.disabled)return
   const ds=b.dataset
+  if(ds.clubTab!=null&&!ui.manual)openTeam(teamPerson,+ds.clubTab)
+  if(ds.teamStory!=null&&!ui.manual){
+    reader=teamPerson
+    replay(hist.w.newsAlbum[+ds.teamStory],openTeam)
+  }
   if(ds.newsTab!=null&&!ui.manual)openNews(+ds.newsTab)
   if(ds.news!=null&&!ui.manual){
     reader=-1
@@ -5332,7 +5731,7 @@ function lab(){
   let text='<p class="muted">この個体だけを変更します。行動を変える前に日記から分岐すると、元の世界と見比べられます。</p>'
   text+='<h3>性格と身体</h3><div class="opts">'+slider('traits','desire','接触への欲求',0,2,.01)+slider('traits','conflict','自己像との葛藤',0,1,.01)+slider('traits','care','接触の感じやすさ',0,2,.01)+slider('body','stress','緊張',0,1,.01)+'</div>'
   text+='<h3>知能と学習</h3><div class="opts">'+slider('mind','rate','学習率',.001,.06,.001)+slider('mind','gamma','将来の重み',0,.98,.01)+slider('mind','plan','世界モデルの重み',0,1.5,.01)+slider('mind','temp','探索の温度',.04,.8,.01)+slider('mind','memory','経験の件数',4,64,1)+slider('mind','vision','視野の半径',2,9,1)+'</div>'
-  text+='<div class="row">'+[['mind','learn','学習全体'],['mind','online','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ'],...(a.feline?[['mind','watch','猫の観察学習']]:[]),...(a.circle?[['mind','confuse','目撃談での見間違い']]:[])].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]!==false?'checked':'')+'>'+n+'</label>').join('')+'</div>'
+  text+='<div class="row">'+[['mind','learn','学習全体'],['mind','online','毎ターン学習'],['mind','dream','夢の再学習'],['body','adapt','身体の慣れ'],...(a.feline?[['mind','watch','猫の観察学習']]:[]),...(a.circle?[['mind','confuse','目撃談での見間違い']]:[]),...(a.circle?.squad?[['mind','share','仲間への目撃共有']]:[])].map(([g,k,n])=>'<label><input type="checkbox" data-group="'+g+'" data-key="'+k+'" '+(a[g][k]!==false?'checked':'')+'>'+n+'</label>').join('')+'</div>'
   text+='<h3>ネットワーク構造</h3><label>隠れ層の幅　<select id="width">'+[8,12,24,40].map(n=>'<option '+(n===a.nn.q.a.length?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p class="muted">幅を変えると、この個体の２つのNNと学習用の経験を初期化します。身体と場所の記憶は残ります。</p><div class="row"><button id="apply" class="primary">変更を適用</button></div>'
   show(a.name+'の研究室',text)
   $('content').querySelectorAll('input[type=range]').forEach(el=>el.oninput=()=>el.previousElementSibling.textContent=el.value)
@@ -5396,7 +5795,10 @@ function naps(w){
 function paintScene(e,f,title,caption,partner,zoom){
   const town=reader<0,atEvent=f.tick===e.t
   $('dtitle').textContent=town?title:diaryName()
-  const target=e.ids[0]??e.sleepers?.[0]??chosen
+  const teamCatch=atEvent&&['assist','tie','race'].includes(e.headline)
+  const target=teamCatch&&e.headline==='race'?e.ids[1]:e.ids[0]??e.sleepers?.[0]??chosen
+  // The other human is the source of a tip, not the cat in this encounter.
+  if(teamCatch)partner=e.chase?.cat??f.pairs.find(p=>p.man===target&&e.ids.every(id=>f.pairs.some(v=>v.cat===p.cat&&v.man===id)))?.cat
   const actor=f.actors[target]?target:f.actors[partner]?partner:0
   const observed=f.actors[town?actor:reader]
   if(!observed){
@@ -5512,6 +5914,12 @@ function watchClip(p,back=diary){
   btn('back',()=>{back();$('panel').scrollTop=scroll})
   paint()
 }
+let teamPerson=-1,teamTab=0
+function openTeam(id=teamPerson,filter=teamTab){
+  reader=-1;teamPerson=id;teamTab=filter
+  show(id<0?'猫キャッチチーム':hist.w.actors[id].name+'のチーム',teamPage(hist.w,id,filter))
+  btn('teamBack',()=>id<0?diary():openDay(displayTurn))
+}
 let newsTab=0,newsOrigin=false
 function openNews(filter=newsTab){
   reader=-1;newsTab=filter
@@ -5549,6 +5957,7 @@ function diary(){
     (w.experiment?'<button id="trialLink">庭を比べる</button>':'')+
     (hist.archive?'<button id="swap">別の世界へ　›</button>':'')+'</div>':''
   show(diaryName(),readers()+gardenTools+
+    (teamTown(w)?'<button id="teamStories">猫キャッチチーム　›</button>':'')+
     (newsTown(w)?'<button id="newsStories">うわさと約束　›</button>':'')+
     (catTown(w)?'<button id="catStories">猫たちのひとコマ　'+w.catAlbum.length+'件　›</button>':'')+album(w)+lifeLink+misses(w)+naps(w)+'<div class="row diarytools">'+filter+'<button id="split">いま分岐する</button></div>'+
     (hist.earliest===w.tick?'<p>通常の日記からの分岐は、第'+nfmt(w.tick)+'ターンが起点です。</p>':
@@ -5557,6 +5966,7 @@ function diary(){
   btn('lifeLink',homeDiary)
   btn('allMoments',momentsList)
   changeReader=diary
+  if(teamTown(w))btn('teamStories',()=>openTeam(-1,0))
   if(newsTown(w))btn('newsStories',()=>{newsOrigin=false;openNews(0)})
   if(catTown(w))btn('catStories',()=>{storyOrigin=-1;openStories(-1)})
   $('filter').onchange=()=>{diaryFilter=+$('filter').value;diary()}
@@ -5583,16 +5993,17 @@ function replay(e,back=diary){
   if(!e)return
   const saved=sceneForEvent(hist.w,e),past=e.t<hist.earliest
   if(past&&saved)return watchClip(saved)
-  let t=e.t,f,zoom=reader<0&&(isCatStory(e)&&!e.lesson||['touch','gesture','body','height','sleep','food','nest','spotted','depart','buy','wage'].includes(e.type))
+  let t=e.t,f,zoom=reader<0&&(['assist','race','tie'].includes(e.headline)||isCatStory(e)&&!e.lesson||['touch','gesture','body','height','sleep','food','nest','spotted','depart','buy','wage'].includes(e.type))
   show('','<div class="clip">'+sceneHeader()+
     '<div class="row stamp">'+(past?'':'<button id="prev">前の１手</button>')+'<b id="point"></b><span class="tag">停止中</span>'+(past?'<small>保存した一場面</small>':'<button id="next">次の１手</button>')+'</div>'+
-    '<div class="row"><button id="back">'+(back===diary?'日記一覧':back===openNews?'うわさと約束へ':back===openStories?'ひとコマへ':'暮らしへ')+'</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
+    '<div class="row"><button id="back">'+(back===diary?'日記一覧':back===openTeam?'チームへ':back===openNews?'うわさと約束へ':back===openStories?'ひとコマへ':'暮らしへ')+'</button>'+(saved?'<button id="savedClip">▶ 保存した場面</button>':'')+
     experimentButton(e)+(past?'':'<button id="branch">この時点から分岐</button>')+'</div></div>')
   function paint(){
     syncExperiment(e,t===e.t)
-    paintScene(e,f,'観察日記　／　場面を見返す',e.text,e.type==='edit'?null:e.ids[1],zoom)
+    paintScene(e,f,'観察日記　／　場面を見返す',e.text,e.type==='edit'||e.activity==='news'?null:e.ids[1],zoom)
     if(t===e.t&&e.lesson&&(reader<0||reader===e.ids[0]))$('story').textContent+='　'+lessonText(e.lesson)
     if(reader<0)$('clues').textContent=f.actors.map(a=>a.name+' · '+labelOf(a)).join('　')
+    if(e.chase&&reader<0&&t===e.t)$('clues').textContent=chaseLine(e)
     if(e.letter&&t===e.t&&(reader<0||e.ids.includes(reader)))$('clues').textContent=trailLine(f,e,reader<0)
     if(saved)$('savedClip').hidden=reader>=0&&(t!==e.t||!diaryLine(e,reader).known)
   }
@@ -5612,7 +6023,7 @@ function replay(e,back=diary){
   }
   if(hist.canTry(e))btn('whatIf',()=>setupTrial(e,()=>replay(e,back)))
   if(saved)btn('savedClip',()=>watchClip(saved))
-  btn('back',back)
+  btn('back',()=>back())
   btn('clipZoom',()=>{zoom=!zoom;paint()})
   changeReader=()=>{zoom=false;paint()}
   frame()
@@ -5749,6 +6160,7 @@ function openDay(t=null){
   displayTurn=d.at
   show(person.name+'の暮らし',d.html+(multi(w)?destinations(w,chosen):'')+(editable(w)&&!ui.tool?profileLink(w,person):''))
   if(editable(w)&&!ui.tool)btn('residentEdit',()=>editMember(chosen,person.cat))
+  if(person.circle?.squad)btn('dayTeam',()=>openTeam(chosen,0))
   if(w.home.tier>=4)btn('relations',()=>openSocial(chosen))
   if(w.home.tier>=3)btn('routine',openRoutine)
   btn('dayBack',()=>openDay(d.prev))
@@ -5828,7 +6240,7 @@ function skipTo(shop,finish=()=>openHome(),buyer=keeper,fullDay=false){
 }
 btn('life',()=>openDay())
 btn('sharedBeds',()=>{displayTurn=null;openHome()})
-btn('help',()=>show('遊び方',(newsTown(hist.w)?'<h3>うわさと約束</h3><p>「観察日記」から、町に広まった話と実際の目撃を見比べられます。人の「暮らし」→「交流・掲示板」では本人の情報と信頼を確認できます。手動では宛先を選んで、目撃談を教えたり路地に誘ったりできます。返事は14手以内。約束したら36手以内に「路地に出る」で移動し、「待ち合わせへ」で中央の旗に近づきます。</p>':'')+(catTown(hist.w)?'<h3>猫たちのひとコマ</h3><p>観察日記で猫たちの初めての場面を開けます。遊びのお誘いに応じられるのは次の５手。相手のすぐそばで毛づくろいをしたり、寝床を譲ったりもできます。ほかの猫を見て学んだことは、猫を選んで「暮らし」→「交流」へ。</p>':'')+(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
+btn('help',()=>show('遊び方',(teamTown(hist.w)?'<h3>猫キャッチチーム</h3><p>「観察日記 → 猫キャッチチーム」で、仲間の目撃がキャッチにつながった場面を見返せます。同じ色の足元の旗が仲間の印。人を選んだときは「暮らし → チーム」へ。自分で操作する場合は宛先を選んで「チームに誘う」から始めます。</p>':'')+(newsTown(hist.w)?'<h3>うわさと約束</h3><p>「観察日記」から、町に広まった話と実際の目撃を見比べられます。人の「暮らし」→「交流・掲示板」では本人の情報と信頼を確認できます。手動では宛先を選んで、目撃談を教えたり路地に誘ったりできます。返事は14手以内。約束したら36手以内に「路地に出る」で移動し、「待ち合わせへ」で中央の旗に近づきます。</p>':'')+(catTown(hist.w)?'<h3>猫たちのひとコマ</h3><p>観察日記で猫たちの初めての場面を開けます。遊びのお誘いに応じられるのは次の５手。相手のすぐそばで毛づくろいをしたり、寝床を譲ったりもできます。ほかの猫を見て学んだことは、猫を選んで「暮らし」→「交流」へ。</p>':'')+(editable(hist.w)?'<h3>町の仲間たち</h3><p>「住民帳」で猫や人を迎えたり、プロフィールを編集したりできます。飼い主と世話役は、そばにいる猫にごはんを分けられます。食べてもらえた回数は住民帳に残ります。</p>':'')+'<h3>路地のある町</h3><p>「追跡」は選んだ子についていきます。家や路地のボタンでカメラを固定し、「町全体」で３か所を同時に見られます。顔を押すと追跡に戻ります。「出入り」で訪問を許可できます。</p><p>「自分で操作」では、どのマスからでも１手で路地へ、次の１手で許可された家へ行けます。手を伸ばしているときは先に引きましょう。入口がふさがっていたり、行き先が重なったりすると移動は失敗します。家ごとに視野、足音、匂いが分かれています。家と路地はそれぞれ編集できます。</p><h3>みんなの交流</h3><p>猫や人を選んで「暮らし」から「交流」を開きます。人は猫の目撃を投稿する、内緒にする、投稿を読む、猫はまばたきであいさつすることを選べます。隣で眠ったら、猫の「交流」から「初めて並んでお昼寝」を見返せます。掲示板は「庭全体」で全員の投稿、「名前」で本人が読んだ投稿と自分の投稿を表示します。手動や「音・匂い」では、読んだ目撃談の場所に「？」が付きます。</p><h3>生活習慣</h3><p>暮らしの「生活習慣」で昨日と今日の居場所を比べます。「翌日の同じ時刻へ」は3,600手ぶんの行動と学習を進めます。途中で止められます。</p><h3>猫の散歩道</h3><p>猫の「暮らし」から「散歩地図」を開きます。黄色の丸は滞在時間、白い点線は最近の道順です。左の器はかつお、右はささみ。日だまりは朝から夕方にかけて右に移ります。身づくろいや日向ぼっこを手動でも選べます。</p><h3>ふたりの仕事</h3><p>人を選んで「暮らし」から「手帳と家計簿」を開くと、仕事や趣味の場面を振り返れます。田中さんはベッド、佐藤さんはおやつを買えます。仕事や休日、財布は別々です。保存・読込から新しい庭の設定を変えられます。</p><h3>田中さんの留守に</h3><p>猫か人を選んで、名前の横の「暮らし」を押してください。上の絵は記録した時刻、下の数字は今朝８時から現在までの集計です。別の子に切り替えても絵の時刻は同じです。「庭全体」では留守中も含めた寝床の利用回数がわかります。「次のお店まで進める」では店頭で手動に切り替わり、１手の買い物を選べます。庭に戻すには「AIに戻す」を押します。</p><h3>まずは眺める</h3><p>猫も人もそれぞれ学びます。「拡大」を押すと、選んだ子や人の仕草を近くで追いかけられます。思い出では「庭全体」と「拡大」を切り替えられます。猫と人が触れ合うと１キャッチ。続けて触れている間は１回と数えます。</p><h3>触れてみる</h3><p>好きな個体を選び「自分で操作」。十字キーで上下左右に歩きます。人は猫の隣で「手を伸ばす」。次の手で背中か頬を撫でるか、待つか、手を引きます。先にしゃがむと猫は驚きにくくなります。</p><p>猫は人の隣で「頬を寄せる」。人が手を伸ばしたら身をかわすこともできます。驚いても次の行動は自由です。「届かなかった手」に、人ごとに最初の空振りを残します。</p><p>食べ物の隣で「食べる」、どこでも「眠る」。１手ごとにほかの猫や人も動きます。選択した行動の結果はその個体の経験になります。AIに戻すと自動で進みます。</p><h3>実験する</h3><p>観察日記で世界を分岐してから「庭を編集」で物を置いたり、研究室で身体の慣れや将来の重みを変えたりできます。「音・匂い」で足音の方向は♪、餌は点線、残り香は紫の波線で表示します。猫は踏み台を経由して塀に登れます。塀の上は見晴らしがよく、人の手が届きません。植木鉢は視線を遮り、段ボールに入った猫は遠くから見えません。</p><p>「夢の記録」では最後に再学習した記憶を見られます。「学習全体」を止めると夢での更新も止まります。「毎ターン学習」を止めて夢だけで学習させることもできます。</p><h3>同じ場面を読み比べる</h3><p>観察日記で「町全体」や名前を選ぶと、その視点で知っていることが並びます。「あの日のお昼寝」には、少なくとも１人が見逃した最初のお昼寝を猫ごとに残します。場面を開いたまま名前を切り替えると、そのときの視野や音、匂い、記憶を比べられます。表示中は世界も学習も止まります。</p><h3>もしも、あのとき</h3><p>「路地のある町」では各ペアの初キャッチ、最初のベッド購入と門の足音の直前を長期保存します。ほかの思い出にも直前の記録がある間は、「直前から分岐」を押すと、１手前に戻り、１人か１匹の行動や設定を１つ変えて試せます。「庭を比べる」で、元の庭に残っている最大16手と同じ時点を並べます。自分で庭を編集するときは「直前の庭で止める」を使ってください。元の庭は「別の世界へ」で開けます。</p><h3>比較実験</h3><p>初期の庭か、いまの庭のコピーを選び、猫と人の設定を２通り試します。個体・ターン・用途ごとに抽選値をそろえます。シードの行を開くと、選んだふたりの行動や位置に最初の違いが出た手を見比べられます。結果はCSVに保存できます。</p><h3>中断する</h3><p>「保存・読込」から現在の世界を書き出せます。「観察日記」の「大切な場面をすべて見る」で猫から、人から、ふたり同時の初キャッチと、身体が接触に慣れた瞬間を見返せます。思い出はハートが出た瞬間で止まります。「最初から再生」で出会う前から見返せます。「１手前」で少しずつ戻ることもできます。日記の右に ▶ がある場面は、巻き戻しの期限が過ぎても再生できます。通常の巻き戻しは最大320ターン、比較できる世界は２つ。終了前に残したい世界をそれぞれ保存してください。</p>'))
 function defaultName(){
   return 'engawa-W'+(hist.w.branch+1)+'-T'+hist.w.tick+'-'+new Date().toISOString().replace(/[-:.TZ]/g,'')
 }
@@ -5849,7 +6261,7 @@ btn('file',()=>{
   show('世界を保存・読込','<div class="row"><b>世界'+(w.branch+1)+' ・ 第'+nfmt(w.tick)+'ターン</b><span class="tag">'+seedLabel+'</span></div>'+
     '<p>この庭の学習状態と日記、思い出'+n+'件、分岐用の記録'+w.origins.length+'件を保存します。２つの庭を残すにはそれぞれ別名で保存してください。</p>'+
     '<label for="savename">保存名</label><div class="row saveas"><input type="text" id="savename" maxlength="70" value="'+defaultName()+'"><span>.json</span><button id="export" class="primary">JSONに保存</button></div>'+
-    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.4の庭で保存したJSONを開けます。</small></div>'+
+    '<div class="row loadGarden"><button id="load">JSONを読み込む</button><small>v0.6.5の庭で保存したJSONを開けます。</small></div>'+
     '<h3>新しい庭の設定</h3><label>暮らし　<select id="gardenMode">'+stages.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label><div class="seedRow"><input type="text" inputmode="numeric" aria-label="初期シード" id="gardenSeed"><button id="new" class="primary">このシードで開始</button></div>'+
     '<p class="muted">0〜4294967295。新しい庭の既定値は447です。読込と新規作成で、現在の庭と分岐先を置き換えます。</p>'+
     '<div class="row"><button id="random">ランダムで開始</button></div>')
@@ -5904,6 +6316,12 @@ function studySetup(){
     draft.B[0].watch=false
     syncFields();refresh()
   })
+  if(teamTown(w))btn('shareOnly',()=>{
+    draft.A[1].share=true
+    draft.B=draft.A.map(v=>({...v}))
+    draft.B[1].share=false
+    syncFields();refresh()
+  })
   if(newsTown(w))btn('confuseOnly',()=>{
     draft.A[1].confuse=true
     draft.B=draft.A.map(v=>({...v}))
@@ -5911,7 +6329,7 @@ function studySetup(){
     syncFields();refresh()
   })
   function syncFields(){
-    for(const side of ['A','B'])for(let i=0;i<2;i++)for(const k of Object.keys(!i&&catTown(w)?{...switches,watch:true}:i&&newsTown(w)?{...switches,confuse:true}:switches)){
+    for(const side of ['A','B'])for(let i=0;i<2;i++)for(const k of Object.keys(!i&&catTown(w)?{...switches,watch:true}:i&&newsTown(w)?{...switches,confuse:true,...(teamTown(w)?{share:true}:{})}:switches)){
       const field=$(side+i+k)
       field.checked=draft[side][i][k]
       field.onchange=()=>{draft[side][i][k]=field.checked;refresh()}

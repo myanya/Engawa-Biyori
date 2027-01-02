@@ -29,6 +29,12 @@ export function rangePage(w,a){
 }
 export function ornaments(a,x,y){
  const k=a.act
+ if(k>=71&&k<=86){
+   const shape=k===86?'<circle cx="-4" cy="-4" r="11" fill="#a4dcd6"/><path d="M4 4L16 16" stroke-width="6"/>':
+     k===85?'<path d="M-17-11H17V12H-17Z" fill="#ffce7a"/><path d="M-17-11L0 3L17-11" fill="none"/><circle cy="5" r="5" fill="#d37868"/>':
+     '<path d="M-16 16V-15H8L1-7L8 1H-16" fill="#e4a447"/><path d="'+(k===81?'M-1 10L5 16L17 3':k>81?'M2 4L15 17M15 4L2 17':'M2 11H17M10 4V18')+'" fill="none"/>'
+   return '<g transform="translate('+(x+52)+' '+(y+20)+')" pointer-events="none"><circle r="27" fill="#fffae8" stroke="#4f8978" stroke-width="4"/><g stroke="#27584a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g></g>'
+ }
  if(k>=37&&k<=70){
    const mail=k<57||k===70
    const icon=mail?'<rect x="-17" y="-11" width="34" height="23" rx="3" fill="#f4c983"/><path d="M-16-10L0 3L16-10" fill="none"/>':
